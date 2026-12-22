@@ -1,0 +1,43 @@
+{
+  "training_races": 72,
+  "validation_races": 14,
+  "test_races": 20,
+  "simulation_only": true,
+  "temperature": 0.95,
+  "features": [
+    "rank_fraction",
+    "gap_30s",
+    "progress",
+    "age_20",
+    "soft",
+    "medium",
+    "hard",
+    "wet_tyre",
+    "stopped",
+    "pace_delta",
+    "neutralised",
+    "rain",
+    "grid_fraction",
+    "stops_2"
+  ],
+  "metrics": {
+    "GRU": {
+      "log_loss": 0.636355,
+      "field_brier": 0.358517,
+      "top1": 0.75814,
+      "pit_brier": 0.038768
+    },
+    "rank": {
+      "log_loss": 1.331585,
+      "field_brier": 0.596116,
+      "top1": 0.665116,
+      "pit_brier": 0.046934
+    },
+    "uniform": {
+      "log_loss": 2.995732,
+      "field_brier": 0.95,
+      "top1": 0.05,
+      "pit_brier": 0.046934
+    }
+  }
+}

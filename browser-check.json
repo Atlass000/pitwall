@@ -1,0 +1,189 @@
+{
+  "utc": "2026-12-22T17:19:38.287452+00:00",
+  "checks": [
+    {
+      "width": 1414,
+      "height": 867,
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "tabs": [
+        {
+          "name": "Race control",
+          "cards": 4
+        },
+        {
+          "name": "Sectors",
+          "cards": 5
+        },
+        {
+          "name": "Tyres & pits",
+          "cards": 3
+        },
+        {
+          "name": "Session lab",
+          "cards": 2
+        },
+        {
+          "name": "Championship",
+          "cards": 3
+        },
+        {
+          "name": "Model check",
+          "cards": 2
+        },
+        {
+          "name": "Archive",
+          "cards": 1
+        },
+        {
+          "name": "Deep learning",
+          "cards": 4
+        },
+        {
+          "name": "Strategy test",
+          "cards": 3
+        },
+        {
+          "name": "Decision lab",
+          "cards": 2
+        },
+        {
+          "name": "Race forecast",
+          "cards": 4
+        },
+        {
+          "name": "Pit planner",
+          "cards": 3
+        },
+        {
+          "name": "Driver lab",
+          "cards": 3
+        },
+        {
+          "name": "SHAP",
+          "cards": 3
+        },
+        {
+          "name": "Title scenarios",
+          "cards": 4
+        },
+        {
+          "name": "3D engineering",
+          "cards": 3
+        },
+        {
+          "name": "Race engineer",
+          "cards": 2
+        },
+        {
+          "name": "Network lab",
+          "cards": 4
+        },
+        {
+          "name": "Double DQN",
+          "cards": 2
+        },
+        {
+          "name": "Race twin",
+          "cards": 5
+        },
+        {
+          "name": "Historical test",
+          "cards": 4
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 496,
+      "height": 751,
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "tabs": [
+        {
+          "name": "Race control",
+          "cards": 4
+        },
+        {
+          "name": "Sectors",
+          "cards": 5
+        },
+        {
+          "name": "Tyres & pits",
+          "cards": 3
+        },
+        {
+          "name": "Session lab",
+          "cards": 2
+        },
+        {
+          "name": "Championship",
+          "cards": 3
+        },
+        {
+          "name": "Model check",
+          "cards": 2
+        },
+        {
+          "name": "Archive",
+          "cards": 1
+        },
+        {
+          "name": "Deep learning",
+          "cards": 4
+        },
+        {
+          "name": "Strategy test",
+          "cards": 3
+        },
+        {
+          "name": "Decision lab",
+          "cards": 2
+        },
+        {
+          "name": "Race forecast",
+          "cards": 4
+        },
+        {
+          "name": "Pit planner",
+          "cards": 3
+        },
+        {
+          "name": "Driver lab",
+          "cards": 3
+        },
+        {
+          "name": "SHAP",
+          "cards": 3
+        },
+        {
+          "name": "Title scenarios",
+          "cards": 4
+        },
+        {
+          "name": "3D engineering",
+          "cards": 3
+        },
+        {
+          "name": "Race engineer",
+          "cards": 2
+        },
+        {
+          "name": "Network lab",
+          "cards": 4
+        },
+        {
+          "name": "Double DQN",
+          "cards": 2
+        },
+        {
+          "name": "Race twin",
+          "cards": 5
+        },
+        {
+          "name": "Historical test",
+          "cards": 4
+        }
+      ],
+      "errors": []
+    }
+  ]
+}

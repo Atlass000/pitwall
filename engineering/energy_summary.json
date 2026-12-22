@@ -1,0 +1,19 @@
+{
+  "best": {
+    "fraction": 0.14,
+    "assist_MJ": 2.92697,
+    "end_soc_pct": 64.92205058620148
+  },
+  "distance_m": 4360.2,
+  "duration_s": 80.0,
+  "end_soc_pct": 64.92205058620148,
+  "totals_MJ": {
+    "charge": 3.413333,
+    "draw": 3.216451,
+    "assist": 2.92697,
+    "brake": 11.100427,
+    "friction": 7.131436,
+    "road_loss": 9.806502,
+    "remaining_traction": 17.97996
+  }
+}

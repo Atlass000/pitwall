@@ -1,0 +1,19 @@
+{
+  "simulated": true,
+  "training_states": 16000,
+  "evaluation_scenarios": 720,
+  "results": {
+    "network": {
+      "agreement": 0.9833333333333333,
+      "mean_regret_s": 0.007462996822567225,
+      "p90_regret_s": 0.0,
+      "worst_regret_s": 1.0721241731934654
+    },
+    "fixed": {
+      "agreement": 0.8097222222222222,
+      "mean_regret_s": 1.1131001657900248,
+      "p90_regret_s": 4.151070370502091,
+      "worst_regret_s": 16.59811634810628
+    }
+  }
+}
