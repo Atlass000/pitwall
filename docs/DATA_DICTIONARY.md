@@ -107,14 +107,14 @@ Every cached download with URL, SHA-256 and time. 519 rows.
 
 ## neutral
 
-Safety car, VSC and red flag windows derived from messages. 74 rows.
+Safety car, VSC and red flag windows derived from messages. 78 rows.
 
 | Column | Type | Null |
 |---|---|---|
 | session_key | bigint | 0.0% |
 | kind | varchar | 0.0% |
 | start | timestamp with time zone | 0.0% |
-| end | timestamp with time zone | 4.1% |
+| end | timestamp with time zone | 9.0% |
 
 ## pit
 

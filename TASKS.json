@@ -179,9 +179,9 @@
   "id": "M10-1",
   "workstream": "Independent auditor",
   "task": "Audit by a separate agent",
-  "status": "IN_PROGRESS",
-  "evidence": "",
-  "remaining": ""
+  "status": "COMPLETE",
+  "evidence": "docs/AUDIT.md. Test scores reproduced. All ten findings fixed or disclosed",
+  "remaining": "The fixes were checked by tests, not by a second audit"
  },
  {
   "id": "M11-1",

@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import pickle
+import re
 import time
 from contextlib import asynccontextmanager
 from functools import lru_cache
@@ -24,6 +25,7 @@ from .features import FEATURES, NOMINAL, form_table, frames
 from .predict import temper
 
 log = logging.getLogger("pitwall")
+Round = Annotated[int, Field(ge=1, le=40)]
 Season = Annotated[int, Field(ge=2023, le=2026)]
 DB = STORE / "pitwall.duckdb"
 TABLES = ("laps", "results", "stints", "pit", "weather", "race_control", "position", "intervals", "car_data", "location", "races", "drivers", "standings", "neutral")
@@ -89,7 +91,7 @@ api = APIRouter(prefix="/api/v1")
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
-    host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]")
+    host = re.sub(r":\d+$", "", (request.headers.get("host") or "").lower()).strip("[]")
     if host not in {"127.0.0.1", "localhost", "::1", "testserver", *filter(None, os.getenv("PITWALL_HOSTS", "").split(","))}:
         return JSONResponse({"detail": "Host not allowed"}, 403)  # blocks DNS rebinding
     begin = time.perf_counter()
@@ -131,7 +133,7 @@ def races(season: int | None = Query(None, ge=2023, le=2026)):
 
 
 @api.get("/races/{season}/{rd}")
-def race(season: Season, rd: int):
+def race(season: Season, rd: Round):
     e = event(season, rd)
     key = int(e.session_key)
     d = race_frames(season, rd)
@@ -147,10 +149,17 @@ def race(season: Season, rd: int):
     for frame, columns in ((messages, ["date"]), (weather, ["date"]), (neutral, ["start", "end"])):
         for c in columns:
             frame[c] = seconds(frame[c])
+    ages = d["X"][..., FEATURES.index("since_stop")].astype(int)
+    if len(stints):  # recorded tyre age, including laps done before the race
+        done = np.arange(1, len(ages) + 1)[:, None]
+        for i, number in enumerate(d["numbers"]):
+            for s in stints[stints.driver_number == number].dropna(subset=["lap_start"]).itertuples():
+                on = done[:, 0] >= s.lap_start
+                ages[on, i] = done[on, 0] - int(s.lap_start) + 1 + int(s.tyre_age_at_start or 0)
     body = dict(season=season, round=rd, race=e.race, circuit=e.circuit, date=e.date, distance=int(e.distance), planned=NOMINAL[e.circuit], results=records(results),
                 stints=records(stints), messages=records(messages), weather=records(weather), neutral=records(neutral), cuts=[round(float(c), 1) for c in d["cut"]],
                 codes=d["codes"], order=d["order"].tolist(), gap=np.round(d["X"][..., 1], 2).tolist(), alive=d["alive"].tolist(),
-                stops=d["X"][..., FEATURES.index("stops")].astype(int).tolist(), tyre_age=d["X"][..., FEATURES.index("since_stop")].astype(int).tolist(),
+                stops=d["X"][..., FEATURES.index("stops")].astype(int).tolist(), tyre_age=ages.tolist(),
                 kind="reconstructed from archived lap times", forecast=None)
     if f is not None:
         shape = (len(d["cut"]), len(d["codes"]))
@@ -163,7 +172,7 @@ GROUPS = {"Track position and gaps": ["pos", "gap", "gap_ahead", "gap_behind", "
 
 
 @api.get("/races/{season}/{rd}/explain")
-def explain(season: Season, rd: int, code: str = Query(pattern="^[A-Z]{3}$"), lap: int = Query(ge=2), back: int = Query(3, ge=1, le=15)):
+def explain(season: Season, rd: Round, code: str = Query(pattern="^[A-Z]{3}$"), lap: int = Query(ge=2), back: int = Query(3, ge=1, le=15)):
     """What moved a win probability. Restores each group of inputs for every car to its earlier value and re-runs the model."""
     if season < 2025:
         raise HTTPException(409, "Explanations use the frozen model, which was trained on 2023-2024")
@@ -191,7 +200,7 @@ def explain(season: Season, rd: int, code: str = Query(pattern="^[A-Z]{3}$"), la
 
 
 @api.get("/races/{season}/{rd}/laps")
-def race_laps(season: Season, rd: int, codes: str = Query(pattern="^[A-Z]{3}(,[A-Z]{3}){0,3}$")):
+def race_laps(season: Season, rd: Round, codes: str = Query(pattern="^[A-Z]{3}(,[A-Z]{3}){0,3}$")):
     e = event(season, rd)
     want = codes.split(",")
     r = query('SELECT r.code, l.lap_number lap, l.lap_duration time, l.duration_sector_1 s1, l.duration_sector_2 s2, l.duration_sector_3 s3, l.st_speed trap, l.is_pit_out_lap pit_out, l.source '
@@ -200,7 +209,7 @@ def race_laps(season: Season, rd: int, codes: str = Query(pattern="^[A-Z]{3}(,[A
 
 
 @api.get("/strategy")
-def strategy_advice(season: Season, rd: int, lap: int = Query(ge=1), code: str = Query(pattern="^[A-Z]{3}$")):
+def strategy_advice(season: Season, rd: Round, lap: int = Query(ge=1), code: str = Query(pattern="^[A-Z]{3}$")):
     e = event(season, rd)
     d = race_frames(season, rd)
     if code not in d["codes"] or lap > len(d["X"]) or not d["alive"][lap - 1, d["codes"].index(code)]:
@@ -261,7 +270,7 @@ def telemetry_list():
 
 
 @api.get("/telemetry/{season}/{rd}/{code}/{lap}")
-def telemetry(season: Season, rd: int, code: str, lap: int):
+def telemetry(season: Season, rd: Round, code: str, lap: int):
     t = telemetry_index()
     t = t[(t.season == season) & (t["round"] == rd) & (t.code == code) & (t.lap_number == lap)]
     if t.empty:
@@ -305,7 +314,7 @@ def engineering_lap(body: LapRequest):
 
 
 @api.get("/export/{name}.{kind}")
-def export(name: Literal["laps", "stints", "pit", "weather", "race_control", "results"], kind: Literal["csv", "parquet"], season: Season, rd: int):
+def export(name: Literal["laps", "stints", "pit", "weather", "race_control", "results"], kind: Literal["csv", "parquet"], season: Season, rd: Round):
     e = event(season, rd)
     frame = (query('SELECT * FROM results WHERE season = ? AND "round" = ?', season, rd) if name == "results"
              else query(f'SELECT * FROM "{name}" WHERE session_key = ?', int(e.session_key)))
@@ -314,7 +323,7 @@ def export(name: Literal["laps", "stints", "pit", "weather", "race_control", "re
 
 
 app.include_router(api)
-DEMO = {"Dashboard.html", *__import__("re").findall(r'<script src="([^"]+)"', (ROOT / "Dashboard.html").read_text(encoding="utf8"))}
+DEMO = {"Dashboard.html", *re.findall(r'<script src="([^"]+)"', (ROOT / "Dashboard.html").read_text(encoding="utf8"))}
 
 
 @app.get("/demo/{path:path}", include_in_schema=False)

@@ -142,6 +142,50 @@ def test_dry_rule_and_plan_bounds():
         assert len({"SOFT", *[c for _, c in plan]}) >= 2 and all(10 < lap < 47 for lap, _ in plan)
 
 
+def test_two_compound_rule_lapses_after_wet_tyres():
+    assert [] in strategy.candidates(40, 50, ["INTERMEDIATE", "HARD"])
+    assert [] not in strategy.candidates(40, 50, ["HARD"])
+
+
+def test_red_flag_message_in_other_category_is_found():
+    t = pd.date_range("2025-01-01", periods=2, freq="min", tz="UTC")
+    m = pd.DataFrame(dict(session_key=1, date=t, category=["Other", "Flag"], flag=[None, "GREEN"], scope=[None, "Track"], message=["RED FLAG - RACE SUSPENDED", "GREEN LIGHT"]))
+    assert etl.neutral_windows(m).kind.tolist() == ["RED"]
+
+
+@has_store
+def test_strategy_inputs_ignore_later_races(monkeypatch):
+    strategy.parameters.cache_clear()
+    a = strategy.parameters(2026, "silverstone", 9)
+    k = strategy.knowledge()
+    late = {key: dict(v, beta=v["beta"] + 9) if v and key[:2] >= (2026, 9) else v for key, v in k["first"].items()}
+    monkeypatch.setattr(strategy, "knowledge", lambda: dict(k, first=late))
+    strategy.parameters.cache_clear()
+    b = strategy.parameters(2026, "silverstone", 9)
+    strategy.parameters.cache_clear()
+    np.testing.assert_allclose(a["beta"], b["beta"])
+    with pytest.raises(ValueError, match="No earlier race"):
+        strategy.parameters(2025, "albert_park", 1)
+
+
+@has_store
+def test_podium_never_below_win():
+    f = pd.read_parquet(STORE / "published" / "forecasts.parquet")
+    assert (f.podium >= f.win - 1e-5).all() and (f.points >= f.podium - 1e-5).all()
+
+
+@has_store
+def test_absent_driver_keeps_points():
+    d = {x["code"]: x for x in season.simulate(2026, 13, draws=100)["drivers"]}
+    assert d["HAD"]["points"] > 0
+
+
+@has_store
+def test_no_legal_plan_is_a_clear_error():
+    with pytest.raises(ValueError, match="No plan fits"):
+        strategy.advise(2026, "silverstone", 51, "HARD", 51, 90., used=["HARD"], round_=9)
+
+
 def test_missing_plan_lists_only_gaps():
     m = pd.DataFrame(dict(url=["https://api.openf1.org/v1/pit?session_key=5"]))
     r = pd.DataFrame(dict(session_key=[5], season=[2024], race=["A"]))
@@ -204,7 +248,7 @@ def test_telemetry_starts_and_ends_on_the_line(client):
 
 
 @has_store
-@pytest.mark.parametrize("path,code", [("races/2025/99", 404), ("races/1999/1", 422), ("races/2024/3/explain?code=VER&lap=9", 409), ("races/2025/3/laps?codes=VER';DROP", 422),
+@pytest.mark.parametrize("path,code", [("races/2025/30", 404), ("races/2025/99", 422), ("races/1999/1", 422), ("races/2024/3/explain?code=VER&lap=9", 409), ("races/2025/3/laps?codes=VER';DROP", 422),
                                        ("export/manifest.csv?season=2025&rd=3", 422), ("championship?season=2025&after=99", 404), ("strategy?season=2023&rd=5&lap=14&code=VER", 409)])
 def test_bad_requests(client, path, code):
     assert client.get("/api/v1/" + path).status_code == code

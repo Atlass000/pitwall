@@ -26,7 +26,7 @@ T = [  # id, workstream, task, status, evidence, what is left
  ("M9-1", "Frontend", "Nine sections on real data", "TESTED", "tests/browser_check.py at 1440 and 390 px", "The directive lists 32 screens"),
  ("M9-2", "Frontend", "3D circuit and car views", "NOT_STARTED", "", "V4 demo has a simulated 3D tab"),
  ("M9-3", "AI race engineer", "Explain forecast changes from the model", "TESTED", "/explain endpoint", "No chat or language model"),
- ("M10-1", "Independent auditor", "Audit by a separate agent", "IN_PROGRESS", "", ""),
+ ("M10-1", "Independent auditor", "Audit by a separate agent", "COMPLETE", "docs/AUDIT.md. Test scores reproduced. All ten findings fixed or disclosed", "The fixes were checked by tests, not by a second audit"),
  ("M11-1", "Release", "Documentation and release archive", "IMPLEMENTED", "README, docs/", "Windows scripts not run on Windows"),
 ]
 KEYS = ("id", "workstream", "task", "status", "evidence", "remaining")

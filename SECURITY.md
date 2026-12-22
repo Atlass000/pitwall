@@ -7,3 +7,5 @@
 - No credentials are needed or stored. `.env` and tokens are ignored by Git.
 
 Checks run on 23 December 2026: Ruff security rules and Bandit found nothing in `pitwall/`, with pickle and fixed-list SQL reviewed and excluded. `npm audit` found 0 vulnerabilities.
+
+`pip-audit` on a clean install found one open issue: CVE-2026-92786 in LightGBM 4.7.0, with no fixed version yet. It needs a crafted model file, so the rule above covers it. LightGBM is only used for the comparison model.

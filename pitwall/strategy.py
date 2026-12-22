@@ -95,6 +95,15 @@ def wear_models(laps=None):
     return {k: v for k, v in out.items() if v}, prior, t
 
 
+def causal_fits(first, season, round_):
+    """Fits of earlier races only, pooled toward earlier races only."""
+    past = {k: v for k, v in first.items() if v and k[:2] < (season, round_)}
+    if not past:
+        raise ValueError("No earlier race with tyre data, so there is nothing to base a strategy on.")
+    era = {k: v for k, v in past.items() if k[0] == season} or past
+    return past, era, pool(era.values())
+
+
 def wear_backtest(t, season=2026):
     """Next-5-lap change inside a stint. Test: 2025 fits scored on 2026. Baseline: no change.
 
@@ -137,11 +146,12 @@ def pit_losses(laps):
 
 def pit_table(stops, before=9999):
     """Circuit median pit loss from seasons before the given one, shrunk to the global median."""
-    past = stops[(stops.season < before) & ~stops.caution]
+    early = stops.season < before if (stops.season < before).any() else stops.season > 0  # 2023 has no earlier season
+    past = stops[early & ~stops.caution]
     overall = past.loss.median()
     g = past.groupby("circuit").loss.agg(["median", "size"])
     table = ((g["median"] * g["size"] + overall * 8) / (g["size"] + 8)).to_dict()
-    caution = stops[(stops.season < before) & stops.caution].loss.median()
+    caution = stops[early & stops.caution].loss.median()
     return table, float(overall), float(caution)
 
 
@@ -152,39 +162,42 @@ def pit_backtest(stops):
     return dict(unit="s", stops=len(test), races=len(per), circuit_history=float(per.c.mean()), single_average=float(per.g.mean()))
 
 
-def caution_rate(seasons=(2025, 2026)):
-    n = load("neutral").merge(load("races")[["session_key", "season", "circuit"]], on="session_key")
-    counts = n[n.season.isin(seasons)].groupby("kind").size()
+def caution_rate(before=(9999, 0)):
+    """Cautions per lap in earlier races. A stated assumption, 0.01 per lap worth five races, steadies small samples."""
     races = load("races")
-    distance = sum(NOMINAL[c] for c in races[races.season.isin(seasons)].circuit)
-    return {k: float(counts.get(k, 0) / distance) for k in ("SC", "VSC", "RED")}
+    races = races[(races.season >= 2025) & (races.season * 100 + races["round"] < before[0] * 100 + before[1])]
+    counts = load("neutral").merge(races[["session_key"]], on="session_key").groupby("kind").size()
+    distance = sum(NOMINAL[c] for c in races.circuit)
+    return {k: float((counts.get(k, 0) + 300 * a) / (distance + 300)) for k, a in (("SC", .01), ("VSC", .01), ("RED", .001))}
 
 
 @lru_cache(maxsize=1)
 def knowledge():
     laps = lap_table()
-    models, prior, _ = wear_models(laps)
+    models, prior, t = wear_models(laps)
     stops = pit_losses(laps)
-    return dict(models=models, prior=prior, stops=stops, laps=laps, caution={2025: caution_rate((2025, 2026)), 2026: caution_rate((2025,))})
+    groups = {k: g for k, g in t.groupby(["season", "round", "circuit"])}
+    first = {k: fit_wear(g, strength=FIRST) for k, g in groups.items()}
+    return dict(models=models, prior=prior, stops=stops, laps=laps, caution=caution_rate(), groups=groups, first=first)
 
 
-def parameters(season, circuit, round_=None):
-    """Values available before the event: this circuit's latest earlier race, otherwise the era median."""
+@lru_cache(maxsize=256)
+def parameters(season, circuit, round_):
+    """Values available before the event: this circuit's latest earlier race, otherwise the median of earlier races."""
     k = knowledge()
-    earlier = [(key, v) for key, v in k["models"].items() if key[2] == circuit and (round_ is None or key[:2] < (season, round_))]
-    if earlier:
-        key, v = max(earlier)
-        beta, se, source = v["beta"], v["se"], f"{circuit} {key[0]} race fit"
-        sigma = v["sigma"]
+    past, era, prior = causal_fits(k["first"], season, round_)
+    here = [key for key in past if key[2] == circuit]
+    if here:
+        key = max(here)
+        v = fit_wear(k["groups"][key], prior)
+        beta, se, sigma, source = v["beta"], v["se"], v["sigma"], f"{circuit} {key[0]} race fit"
     else:
-        era = 2026 if season >= 2026 else 2025
-        era = era if any(key[0] == era and (round_ is None or key[:2] < (season, round_)) for key in k["models"]) else 2025
-        fits = [v for key, v in k["models"].items() if key[0] == era and (round_ is None or key[:2] < (season, round_))] or list(k["models"].values())
-        beta, se = pool(fits), np.std([v["beta"] for v in fits], 0)
-        sigma, source = float(np.median([v["sigma"] for v in fits])), f"median of {len(fits)} earlier race fits, no earlier race here"
-    table, overall, caution = pit_table(k["stops"], season if season > 2023 else 9999)
+        beta, sigma = prior, float(np.median([v["sigma"] for v in era.values()]))
+        se = np.std([v["beta"] for v in era.values()], 0) if len(era) > 2 else np.abs(prior) * .5
+        source = f"median of {len(era)} earlier race fits, no earlier race here"
+    table, overall, caution = pit_table(k["stops"], season)
     return dict(beta=np.array(beta), se=np.array(se), sigma=sigma, source=source, pit_loss=float(table.get(circuit, overall)),
-                pit_loss_caution=caution, caution=k["caution"][2026 if season >= 2026 else 2025])
+                pit_loss_caution=caution, caution=caution_rate((season, round_)))
 
 
 def plan_cost(plan, start, total, tyre, age, beta, wet=False):
@@ -203,24 +216,31 @@ def plan_cost(plan, start, total, tyre, age, beta, wet=False):
 
 def candidates(start, total, used, stops_max=2):
     left = total - start
-    out = [[]] if len(set(used) & set(DRY)) >= 2 or not left else []
+    wet = bool(set(used) - set(DRY))  # the two-compound rule lapses once a wet-weather tyre has been used
+    kinds = 1 if wet else 2
+    used = set(used) & set(DRY)
+    out = [[]] if len(used) >= kinds or not left else []
     grid = range(start + 1, total - 3)
-    out += [[(a, c)] for a in grid for c in DRY if len(set(used) | {c}) >= 2]
+    out += [[(a, c)] for a in grid for c in DRY if len(used | {c}) >= kinds]
     if stops_max > 1:
-        out += [[(a, c), (b, e)] for a in list(grid)[::2] for b in list(grid)[::2] if b >= a + 7 for c in DRY for e in DRY if len(set(used) | {c, e}) >= 2]
+        out += [[(a, c), (b, e)] for a in list(grid)[::2] for b in list(grid)[::2] if b >= a + 7 for c in DRY for e in DRY if len(used | {c, e}) >= kinds]
     return out
 
 
-def advise(season, circuit, lap, tyre, age, pace, used=None, gaps_behind=(), round_=None, draws=1500, seed=5):
+def advise(season, circuit, lap, tyre, age, pace, used=None, gaps_behind=(), round_=1, draws=1500, seed=5):
     """Rank strategies. Returns time relative to the best plan with Monte Carlo uncertainty."""
     if tyre not in DRY:
         raise ValueError("Dry-weather model only. Wet tyres have too few comparable laps.")
+    if not np.isfinite(pace):
+        raise ValueError("Too early: this car has no normal lap time yet.")
     total = NOMINAL[circuit]
     if not 0 <= lap < total:
         raise ValueError(f"Lap must be between 0 and {total - 1}")
     p = parameters(season, circuit, round_)
     used = list(used or [tyre])
     plans = candidates(lap, total, used)
+    if not plans:
+        raise ValueError("No plan fits: this car has used one dry compound and too few laps remain for a normal stop.")
     unit = pace / 100
     point = np.array([plan_cost(q, lap, total, tyre, age, p["beta"]) * unit + len(q) * p["pit_loss"] for q in plans])
     keep, seen = [], {}
@@ -274,7 +294,8 @@ def advise(season, circuit, lap, tyre, age, pace, used=None, gaps_behind=(), rou
                 caution_per_lap=rate, kind="simulated", assumptions=[
                     "Compares one car's total time. Traffic, overtaking difficulty and rival reactions are not simulated.",
                     "Wear beyond 30 laps gets an assumed extra penalty because few stints reach it.",
-                    "Safety car rates come from 2025 for 2026 races. For 2025 races they include later races, because no earlier records exist.",
+                    "Safety car rates come from earlier races, steadied by an assumed rate of 1 per 100 laps.",
+                    "Special tyre rules for single events, such as Monaco in 2025, are not applied.",
                     "SOFT, MEDIUM and HARD are weekend labels. The underlying C1 to C5 compound is not in the data."])
 
 
@@ -291,7 +312,7 @@ def curves():
 def study():
     k = knowledge()
     t = with_tyres(k["laps"])
-    out = dict(wear=wear_backtest(t), wear_development=wear_backtest(t, 2025), pit_loss=pit_backtest(k["stops"]), caution_per_lap=k["caution"][2025],
+    out = dict(wear=wear_backtest(t), wear_development=wear_backtest(t, 2025), pit_loss=pit_backtest(k["stops"]), caution_per_lap=k["caution"],
                era={str(s): dict(zip(("trend", "soft_offset", "hard_offset", "soft_wear", "medium_wear", "hard_wear"), map(float, b))) for s, b in k["prior"].items()})
     (REPORTS / "strategy_model.json").write_text(json.dumps(out, indent=1))
     return out

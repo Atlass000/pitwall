@@ -1,6 +1,6 @@
 """Next-lap pit probability. A smoothed rate table by tyre age, race fraction and caution state.
 
-The GRU pit head was tested against this table on 2025 and 2026 and scored worse, so the table is used.
+The GRU pit head scored worse than this table on the 2024 folds and on 2025 and 2026, so the table is used.
 """
 import json
 
@@ -31,6 +31,13 @@ class PitTable:
 
     def predict(self, d):
         return np.where(d["alive"], self.rate[self.cell(d["X"])], 0)
+
+
+def pit_scores(d, table, gru):
+    """Race mean log loss: (network, table)."""
+    m = np.isfinite(d["pit_next"]) & d["alive"]
+    y = d["pit_next"][m]
+    return [float(-(y * np.log(p) + (1 - y) * np.log(1 - p)).mean()) for p in (np.clip(gru[m], 1e-4, .999), np.clip(table[m], 1e-4, .999))]
 
 
 def study(data, table, gru):

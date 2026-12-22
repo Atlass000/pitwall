@@ -28,15 +28,20 @@ def report():
             out.append(f"| {m} | {x['nll']:.3f} | {x['early']:.3f} | {x['middle']:.3f} | {x['late']:.3f} | {x['brier']:.3f} | {x['top1']:.1%} | {x['podium_brier']:.3f} | {x['points_brier']:.3f} | {x['position_mae']:.2f} | "
                        f"{x['calibration']['win']['ece']:.3f} | {v['mean']:+.3f} ({v['low']:+.3f} to {v['high']:+.3f}) |")
         out.append("")
+    n = json.loads((REPORTS / "nested_2024.json").read_text())
+    out += ["## 2024 without calibration on the scored races", "", "The 2024 table above fits each temperature on the same 24 races it scores, so it is slightly optimistic. Here each block uses temperatures from earlier blocks only. "
+            "The 2025 and 2026 scores are unaffected.", "", "| Model | Log loss | vs RankGap (95% CI) |", "|---|---|---|",
+            *[f"| {m} | {x['nll']:.3f} | {x['vs_baseline']['mean']:+.3f} ({x['vs_baseline']['low']:+.3f} to {x['vs_baseline']['high']:+.3f}) |" for m, x in n.items() if m != "pit"], ""]
     out += [f"The default model, **{r['chosen']}**, was picked on the 2024 folds. It was not the best on 2026. It stays the default because switching now would select on test data.", "",
             "## Tests the simple rule won", "", "| Task | Model | Simple rule |", "|---|---|---|"]
+    out.append(f"| Pit next lap 2024 folds, log loss: GRU vs tyre-age table | {n['pit']['gru']:.4f} | {n['pit']['table']:.4f} |")
     for y in ("2025", "2026"):
         out.append(f"| Pit next lap {y}, log loss: GRU vs tyre-age table | {p[y]['gru_logloss']:.4f} | {p[y]['table_logloss']:.4f} |")
         out.append(f"| Pre-race winner {y}, log loss: grid + form vs grid | {s['prerace'][y]['Grid + form']['nll']:.3f} | {s['prerace'][y]['Grid only']['nll']:.3f} |")
     out.append(f"| Pace change over 5 laps 2026, MAE %: wear model vs no change | {st['wear']['pooled_2025']:.3f} | {st['wear']['no_change']:.3f} |")
     for y, c in s["championship"].items():
         out.append(f"| Champion {y} on Grand Prix points, Brier: simulation vs current leader | {c['brier']:.3f} | {c['points_leader_brier']:.3f} |")
-    out += ["", "The championship simulation beat the leader rule only in 2025.", "",
+    out += ["", "The pit table was first adopted after seeing 2025 and 2026. The 2024 folds, checked later, support the same choice.", "", "The championship simulation beat the leader rule only in 2025.", "",
             f"Pit loss in 2026: circuit history {st['pit_loss']['circuit_history']:.2f} s mean error, one global average {st['pit_loss']['single_average']:.2f} s.", "",
             "Disclosure: the tyre-wear fit had a shrinkage bug that was found after its 2026 score had been seen. The fix was checked on 2025 only. The 2026 wear score is therefore not a clean test.", ""]
     (ROOT / "docs/VALIDATION_REPORT.md").write_text("\n".join(out), encoding="utf8")

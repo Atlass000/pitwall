@@ -52,20 +52,36 @@ Log loss and Brier: lower is better. Each race counts once. Intervals resample w
 | GRU | 0.919 | 1.364 | 0.883 | 0.491 | 0.439 | 67.7% | 0.052 | 0.096 | 2.04 | 0.016 | -0.140 (-0.253 to -0.018) |
 | Blend | 0.835 | 1.240 | 0.822 | 0.425 | 0.410 | 66.7% | 0.048 | 0.094 | 2.05 | 0.019 | -0.224 (-0.331 to -0.126) |
 
+## 2024 without calibration on the scored races
+
+The 2024 table above fits each temperature on the same 24 races it scores, so it is slightly optimistic. Here each block uses temperatures from earlier blocks only. The 2025 and 2026 scores are unaffected.
+
+| Model | Log loss | vs RankGap (95% CI) |
+|---|---|---|
+| Grid | 1.907 | +0.850 (+0.358 to +1.429) |
+| Leader | 1.092 | +0.035 (-0.061 to +0.126) |
+| RankGap | 1.057 | +0.000 (+0.000 to +0.000) |
+| CLogit | 1.019 | -0.038 (-0.161 to +0.084) |
+| GBM | 1.153 | +0.096 (-0.056 to +0.266) |
+| GRU | 0.962 | -0.095 (-0.340 to +0.169) |
+
 The default model, **GRU**, was picked on the 2024 folds. It was not the best on 2026. It stays the default because switching now would select on test data.
 
 ## Tests the simple rule won
 
 | Task | Model | Simple rule |
 |---|---|---|
+| Pit next lap 2024 folds, log loss: GRU vs tyre-age table | 0.1482 | 0.1398 |
 | Pit next lap 2025, log loss: GRU vs tyre-age table | 0.1435 | 0.1387 |
 | Pre-race winner 2025, log loss: grid + form vs grid | 1.457 | 1.207 |
 | Pit next lap 2026, log loss: GRU vs tyre-age table | 0.1559 | 0.1523 |
 | Pre-race winner 2026, log loss: grid + form vs grid | 1.658 | 1.329 |
 | Pace change over 5 laps 2026, MAE %: wear model vs no change | 0.550 | 0.541 |
-| Champion 2024 on Grand Prix points, Brier: simulation vs current leader | 0.087 | 0.000 |
-| Champion 2025 on Grand Prix points, Brier: simulation vs current leader | 0.703 | 1.217 |
+| Champion 2024 on Grand Prix points, Brier: simulation vs current leader | 0.086 | 0.000 |
+| Champion 2025 on Grand Prix points, Brier: simulation vs current leader | 0.704 | 1.217 |
 | Champion 2026 on Grand Prix points, Brier: simulation vs current leader | 0.230 | 0.091 |
+
+The pit table was first adopted after seeing 2025 and 2026. The 2024 folds, checked later, support the same choice.
 
 The championship simulation beat the leader rule only in 2025.
 

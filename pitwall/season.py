@@ -98,7 +98,10 @@ def simulate(season, after, draws=4000, seed=9, drift=.35, out=(), remaining=Non
     calendar = load("races")
     rounds = calendar[(calendar.season == season)]["round"]
     left = int((rounds > after).sum()) if remaining is None else int(remaining)
-    grid = past[past["round"] == past["round"].max()].drop_duplicates("driver_id")
+    # Everyone who has raced keeps their points. A driver missing for up to three rounds is assumed to return,
+    # a longer absence is treated as permanent.
+    grid = past.sort_values("round").drop_duplicates("driver_id", keep="last")
+    gone = set(grid[grid["round"] < after - 3].code)
     model, dnf = season_model(min(season, 2025) if season > 2023 else 2025)
     # Form for the next, unseen race, computed by appending a placeholder event to known results.
     known = results[results.season * 100 + results["round"] <= season * 100 + after]
@@ -110,7 +113,7 @@ def simulate(season, after, draws=4000, seed=9, drift=.35, out=(), remaining=Non
     points = past.groupby("driver_id").points.sum().reindex(field.driver_id).fillna(0).to_numpy()
     for driver, value in (bonus or {}).items():
         points = points + np.where(field.code == driver, value, 0)
-    s = np.where(field.code.isin(out), -1e3, s)
+    s = np.where(field.code.isin(set(out) | gone), -1e3, s)
     rng = np.random.default_rng(seed)
     m = len(field)
     total = np.repeat(points[None], draws, 0).astype(float)
@@ -127,9 +130,12 @@ def simulate(season, after, draws=4000, seed=9, drift=.35, out=(), remaining=Non
     team_now = past.groupby("constructor").points.sum()
     team_total = np.stack([total[:, (field.constructor == t).to_numpy()].sum(1) + team_now.get(t, 0) - points[(field.constructor == t).to_numpy()].sum() for t in teams], 1)
     team_title = np.bincount(team_total.argmax(1), minlength=len(teams)) / draws
+    # Sprint results are unknown, so allow the most they could ever swing. Nobody is ruled out wrongly.
+    sessions = load("sessions")
+    sprints = int(((sessions.year == season) & (sessions.session_name == "Sprint")).sum())
     lead = points.max()
     drivers = [dict(code=r.code, driver=r.driver, team=r.constructor, points=float(points[i]), title=float(title[i]), mean=float(total[:, i].mean()),
-                    low=float(np.percentile(total[:, i], 5)), high=float(np.percentile(total[:, i], 95)), can_win=bool(points[i] + 25 * left >= lead))
+                    low=float(np.percentile(total[:, i], 5)), high=float(np.percentile(total[:, i], 95)), can_win=bool(points[i] + 25 * left + 8 * sprints >= lead))
                for i, r in enumerate(field.itertuples())]
     constructors = [dict(team=t, points=float(team_now.get(t, 0)), title=float(team_title[i]), mean=float(team_total[:, i].mean()),
                          low=float(np.percentile(team_total[:, i], 5)), high=float(np.percentile(team_total[:, i], 95))) for i, t in enumerate(teams)]

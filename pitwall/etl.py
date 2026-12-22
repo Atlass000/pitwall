@@ -184,7 +184,7 @@ def neutral_windows(race_control):
                         active["SC"] = m.date
                 elif ("ENDING" in text or "IN THIS LAP" in text) and kind in active:
                     rows.append(dict(session_key=key, kind=kind, start=active.pop(kind), end=m.date))
-            elif m.flag == "RED" and m.scope == "Track":
+            elif m.flag == "RED" or text.startswith("RED FLAG"):  # most red flags arrive as category "Other"
                 active.setdefault("RED", m.date)
             elif "RED" in active and m.flag == "GREEN":
                 rows.append(dict(session_key=key, kind="RED", start=active.pop("RED"), end=m.date))

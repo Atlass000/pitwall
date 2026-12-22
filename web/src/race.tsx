@@ -65,7 +65,7 @@ export function RaceView({ races, sel, pick, toStrategy }: { races: RaceItem[]; 
     <section className="panel"><Clock d={d} lap={lap} pick={pick} play /></section>
     <div className="race">
       <Panel title={`Running order after lap ${lap}`} kind={f ? ['measured', 'predicted'] : 'measured'} note={`Rebuilt from archived lap times, as known 30 seconds after the leader crossed the line. Each gap is from that car's last completed lap.${f ? '' : ' There are no forecasts for 2023, because those races only trained the model.'}`}>
-        <div className="scroll"><table><thead><tr><th>Driver</th><th>Gap</th>{d.stints.length > 0 && <th>Tyre</th>}<th>Laps on tyre</th>{f && <th className="l">Win</th>}</tr></thead><tbody>
+        <div className="scroll"><table><thead><tr><th>Driver</th><th>Gap</th>{d.stints.length > 0 && <th>Tyre</th>}<th>{d.stints.length ? 'Tyre age' : 'Laps since stop'}</th>{f && <th className="l">Win</th>}</tr></thead><tbody>
           {rows.map(({ c, j, r }) => { const s = tyreAt(d, c, lap); const go = d.alive[t][j]; return <tr key={c} className={'pick' + (c === code ? ' on' : '') + (go ? '' : ' out')} onClick={() => pick({ code: c })}>
             <td><span className="soft" style={{ display: 'inline-block', width: '2.2ch' }}>{go ? d.order[t][j] : ''}</span> <span className="chip" style={{ background: r.team_colour ? '#' + r.team_colour : 'var(--line)' }} /><button className="code" aria-pressed={c === code} title={r.driver}>{c}</button></td>
             <td>{!go ? 'out' : d.order[t][j] === 1 ? 'leader' : '+' + d.gap[t][j].toFixed(1)}</td>{d.stints.length > 0 && <td>{s && go ? <Tyre c={s.compound} /> : ''}</td>}<td>{go ? d.tyre_age[t][j] : ''}</td>{f && <td>{go && <Prob v={f.win[t][j]} />}</td>}</tr> })}
