@@ -18,3 +18,13 @@ include = ["pitwall/**/*.py", "tests/**/*.py"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "S"]
 ignore = ["S101", "S311", "S301", "S608", "S403", "E501", "B905", "E731", "S105", "B007", "B008", "B023", "E741"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["pitwall*"]
+
+[tool.setuptools.package-data]
+"pitwall.engineering" = ["tracks/*.json"]
