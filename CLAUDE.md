@@ -1,6 +1,24 @@
+# Pitwall V5, read this first
+
+V5 is the real-data platform in `pitwall/`, `web/` and `tests/`. Everything below the line describes the V4 simulated demo. Its guides now live in `docs/legacy_v4/`.
+
+- Start with README.md, PROGRESS.md and docs/VALIDATION_REPORT.md.
+- **2025 and 2026 are used test seasons.** They were scored once with frozen settings. Any new model compared on them is development work and must say so. The next clean test is the 2027 season.
+- Do not change the default model because of its test score.
+- Every number on screen carries one label: measured, estimated, predicted or simulated.
+- Features may use only laps finished by the cut. `test_future_laps_cannot_change_a_snapshot` guards this. Extend it when adding inputs.
+- Report results per race with intervals that resample races. Keep failed comparisons visible.
+- After changes run `ruff check pitwall tests`, `python -m pytest`, `python -m unittest`, `npm run build` in `web`, then `tests/browser_check.py`.
+- After changing results or tables run `scripts/make_docs.py`. Track tasks in `scripts/tasks.py`.
+- Never commit `local/`. Never rebuild the database from a partial `local/raw`.
+
+Best next steps: run COLLECT.cmd, then add tyre compound and caution state to the race model using 2023 and 2024 folds only.
+
+---
+
 ## Verification status
 
-Read VERIFICATION.md and VALIDATION.md first. All bundled model accuracy scores are synthetic. The 38-race study in examples/chronological.csv is proposed. The build environment could not reach the telemetry providers. Keep simulated scores and acquired data separate and preserve the report comparison in Historical test. Repeat the browser checks after UI changes with python check_browser.py and inspect any errors.
+Read docs/legacy_v4/VERIFICATION.md and docs/legacy_v4/VALIDATION.md first. All bundled model accuracy scores are synthetic. The 38-race study in examples/chronological.csv is proposed. The build environment could not reach the telemetry providers. Keep simulated scores and acquired data separate and preserve the report comparison in Historical test. Repeat the browser checks after UI changes with python check_browser.py and inspect any errors.
 
 ## Priority for 2025 and 2026
 

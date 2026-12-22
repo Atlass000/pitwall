@@ -1,0 +1,194 @@
+[
+ {
+  "id": "M0-1",
+  "workstream": "Orchestrator",
+  "task": "Audit repository, verify every cached file, Git checkpoint",
+  "status": "COMPLETE",
+  "evidence": "519 of 519 files match SHA-256. Tag original-v4. 36 original tests and 3 Node checks pass",
+  "remaining": ""
+ },
+ {
+  "id": "M1-1",
+  "workstream": "Data acquisition",
+  "task": "Resumable collector for missing race data",
+  "status": "TESTED",
+  "evidence": "Dry run lists 276 downloads. Planner unit tested",
+  "remaining": "Real download not run: providers are blocked in the build workspace"
+ },
+ {
+  "id": "M1-2",
+  "workstream": "Data acquisition",
+  "task": "Practice, qualifying, sprint and full telemetry",
+  "status": "NOT_STARTED",
+  "evidence": "",
+  "remaining": "Needs downloads. Telemetry for every race is large, so estimate and approve first"
+ },
+ {
+  "id": "M1-3",
+  "workstream": "Data acquisition",
+  "task": "Results from 1950 onward",
+  "status": "NOT_STARTED",
+  "evidence": "",
+  "remaining": "Available from Jolpica"
+ },
+ {
+  "id": "M2-1",
+  "workstream": "Data engineering",
+  "task": "Validated Parquet and DuckDB store with quality report",
+  "status": "VALIDATED",
+  "evidence": "Sprint-adjusted points match official totals exactly in 2025 and 2026",
+  "remaining": ""
+ },
+ {
+  "id": "M3-1",
+  "workstream": "Mathematics",
+  "task": "Leakage-safe snapshots, baselines, written protocol",
+  "status": "VALIDATED",
+  "evidence": "Future-corruption test passes. Protocol committed before scoring",
+  "remaining": ""
+ },
+ {
+  "id": "M4-1",
+  "workstream": "Classical ML",
+  "task": "Conditional logits and LightGBM",
+  "status": "VALIDATED",
+  "evidence": "reports/race_model.json",
+  "remaining": "XGBoost, CatBoost, SVM and others not added: no evidence they would answer a new question"
+ },
+ {
+  "id": "M4-2",
+  "workstream": "Deep learning",
+  "task": "PyTorch GRU with field attention",
+  "status": "VALIDATED",
+  "evidence": "Beats baseline on 47 unseen races",
+  "remaining": "GPU path not run. TFT, GNN, VAE and self-supervised models need more data to be worth testing"
+ },
+ {
+  "id": "M5-1",
+  "workstream": "Race prediction",
+  "task": "Win, podium, top ten, finish position",
+  "status": "VALIDATED",
+  "evidence": "docs/VALIDATION_REPORT.md",
+  "remaining": "Safety car, overtake and retirement forecasts not built"
+ },
+ {
+  "id": "M5-2",
+  "workstream": "Strategy",
+  "task": "Tyre wear, pit loss, one and two-stop simulation",
+  "status": "TESTED",
+  "evidence": "Known wear rate recovered in a unit test",
+  "remaining": "No traffic or rivals. Wear model did not beat no change"
+ },
+ {
+  "id": "M5-3",
+  "workstream": "Driver intelligence",
+  "task": "Pace, team-mate, consistency, rating",
+  "status": "TESTED",
+  "evidence": "Drivers page",
+  "remaining": "Wet-weather and overtaking measures not built"
+ },
+ {
+  "id": "M5-4",
+  "workstream": "Driver intelligence",
+  "task": "Driver fingerprint on real telemetry",
+  "status": "BLOCKED",
+  "evidence": "",
+  "remaining": "Archive holds five minutes of one race"
+ },
+ {
+  "id": "M5-5",
+  "workstream": "Championship",
+  "task": "Title simulation with backtest",
+  "status": "TESTED",
+  "evidence": "Past-only test passes",
+  "remaining": "Lost to the points leader rule in 2024 and 2026. Sprints missing"
+ },
+ {
+  "id": "M6-1",
+  "workstream": "Physics",
+  "task": "Point-mass lap simulation, tyre and bicycle models",
+  "status": "TESTED",
+  "evidence": "29 analytic tests",
+  "remaining": "Not validated: 5 to 6 s slower than real laps"
+ },
+ {
+  "id": "M6-2",
+  "workstream": "Hybrid energy",
+  "task": "2014 to 2025 and 2026 energy rules",
+  "status": "TESTED",
+  "evidence": "Energy balance closes. Limits sourced in docs/ENERGY_SYSTEMS.md",
+  "remaining": "Two regulation values unconfirmed. MATLAB not run"
+ },
+ {
+  "id": "M6-3",
+  "workstream": "CFD and CAD",
+  "task": "Solved CFD case",
+  "status": "NOT_STARTED",
+  "evidence": "",
+  "remaining": "No solver available. V4 wing geometry is preserved"
+ },
+ {
+  "id": "M7-1",
+  "workstream": "Digital twin and RL",
+  "task": "Real-data race twin and trained agents",
+  "status": "NOT_STARTED",
+  "evidence": "",
+  "remaining": "V4 Double DQN is preserved. A useful simulator needs traffic and overtaking models first"
+ },
+ {
+  "id": "M8-1",
+  "workstream": "Backend",
+  "task": "Versioned read-only API",
+  "status": "TESTED",
+  "evidence": "Endpoint, bad-input and host tests",
+  "remaining": ""
+ },
+ {
+  "id": "M8-2",
+  "workstream": "MLOps",
+  "task": "CI, Docker, checksums",
+  "status": "IMPLEMENTED",
+  "evidence": ".github/workflows/ci.yml, Dockerfile",
+  "remaining": "Neither has been run. No drift monitoring or retraining schedule"
+ },
+ {
+  "id": "M9-1",
+  "workstream": "Frontend",
+  "task": "Nine sections on real data",
+  "status": "TESTED",
+  "evidence": "tests/browser_check.py at 1440 and 390 px",
+  "remaining": "The directive lists 32 screens"
+ },
+ {
+  "id": "M9-2",
+  "workstream": "Frontend",
+  "task": "3D circuit and car views",
+  "status": "NOT_STARTED",
+  "evidence": "",
+  "remaining": "V4 demo has a simulated 3D tab"
+ },
+ {
+  "id": "M9-3",
+  "workstream": "AI race engineer",
+  "task": "Explain forecast changes from the model",
+  "status": "TESTED",
+  "evidence": "/explain endpoint",
+  "remaining": "No chat or language model"
+ },
+ {
+  "id": "M10-1",
+  "workstream": "Independent auditor",
+  "task": "Audit by a separate agent",
+  "status": "IN_PROGRESS",
+  "evidence": "",
+  "remaining": ""
+ },
+ {
+  "id": "M11-1",
+  "workstream": "Release",
+  "task": "Documentation and release archive",
+  "status": "IMPLEMENTED",
+  "evidence": "README, docs/",
+  "remaining": "Windows scripts not run on Windows"
+ }
+]

@@ -1,0 +1,49 @@
+# Pitwall
+
+Race analysis built on real Formula 1 timing data: lap-by-lap replay, win forecasts, tyre and pit strategy, driver and team pace, championship simulation, telemetry comparison and a hybrid lap simulation. Independent project, not affiliated with Formula 1.
+
+**Main result.** Trained on 2023 and 2024, the recurrent network was scored once on 47 later races. Its win forecasts beat a position-and-gap baseline in both seasons:
+
+| Test season | Baseline log loss | Network | Difference, 95% interval |
+|---|---|---|---|
+| 2025, 24 races | 0.788 | 0.558 | −0.230 (−0.361 to −0.087) |
+| 2026, 23 races, new rules | 1.066 | 0.945 | −0.121 (−0.229 to −0.013) |
+
+Several other models lost to simple rules. They are listed in the [validation report](docs/VALIDATION_REPORT.md) and on the Model results page.
+
+## Run it on Windows
+
+1. Install Python 3.12 or 3.13.
+2. Double-click `SETUP.cmd` once. It creates a private environment, installs packages (about 1 GB, mostly PyTorch) and runs the tests.
+3. Double-click `START.cmd`. Pitwall opens at http://127.0.0.1:8765/
+
+`COLLECT.cmd` downloads the 2023 and 2024 tyre, pit, weather and race control records the archive lacks. Copy the `raw` folder from your earlier `local` folder into `local` first. It asks before downloading.
+
+## Work on it
+
+```
+python -m pitwall.etl        raw downloads to Parquet and DuckDB
+python -m pitwall.predict    full study: folds, then tests. Overwrites models and reports
+python -m pitwall.publish    out-of-sample forecasts for the dashboard
+python -m pitwall.strategy   tyre and pit reports
+python -m pitwall.season     pre-race and championship reports
+python -m pitwall.api        server, API docs at /api/docs
+python -m pytest             platform tests
+python tests/browser_check.py     needs a running server and: playwright install chromium
+python -m unittest           original V4 tests
+cd web && npm ci && npm run build
+```
+
+Training uses CUDA with mixed precision when PyTorch can see a GPU. The default Windows package is CPU only, and the full study takes about 5 minutes on two CPU cores. For a GPU build, follow the install selector on pytorch.org. The GPU path has not been run.
+
+## Where things are
+
+| Path | Contents |
+|---|---|
+| `pitwall/` | Data, features, models, strategy, season, physics, API |
+| `web/` | React and TypeScript dashboard |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [validation](docs/VALIDATION_REPORT.md), [model cards](docs/MODEL_CARDS.md), [data dictionary](docs/DATA_DICTIONARY.md), [physics](docs/PHYSICS.md), [energy](docs/ENERGY_SYSTEMS.md), [limits](docs/LIMITATIONS.md) |
+| `PROGRESS.md`, `TASKS.json` | What is done and what is not |
+| `docs/legacy_v4/` and the root `.py`, `.js` files | The original V4 demo, unchanged. Its races and scores are simulated. Open `Dashboard.html` |
+
+Data licence: see [DATA_LICENSES.md](DATA_LICENSES.md) before publishing anything.

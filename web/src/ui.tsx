@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 export type Kind = 'measured' | 'estimated' | 'predicted' | 'simulated'
 export const COLOURS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)']
 export const pct = (v: number) => (v > 0 && v < 0.01 ? '<1%' : v > 0.99 && v < 1 ? '>99%' : `${Math.round(v * 100)}%`)
-export const signed = (v: number, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d)
+export const signed = (v: number, d = 2) => (+v.toFixed(d) > 0 ? '+' : +v.toFixed(d) < 0 ? '−' : '') + Math.abs(v).toFixed(d)
 export const lapTime = (s: number | null) => (s == null ? '–' : `${Math.floor(s / 60)}:${(s % 60).toFixed(3).padStart(6, '0')}`)
 export const venue = (c: string) => ({ red_bull_ring: 'Red Bull Ring', americas: 'Austin', rodriguez: 'Mexico City', villeneuve: 'Montréal', vegas: 'Las Vegas', madring: 'Madrid', catalunya: 'Barcelona', losail: 'Lusail', albert_park: 'Melbourne', marina_bay: 'Singapore' })[c] ?? c.replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase())
 
