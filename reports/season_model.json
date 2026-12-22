@@ -1,0 +1,591 @@
+{
+ "prerace": {
+  "2025": {
+   "Grid only": {
+    "nll": 1.2067204053395268,
+    "top1": 0.6666666666666666,
+    "vs_grid": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "races_better": 0,
+     "races": 24
+    }
+   },
+   "Form only": {
+    "nll": 1.8945965052534028,
+    "top1": 0.20833333333333334,
+    "vs_grid": {
+     "mean": 0.6878760999138765,
+     "low": 0.28197114543567153,
+     "high": 1.059029030610673,
+     "races_better": 5,
+     "races": 24
+    }
+   },
+   "Grid + form": {
+    "nll": 1.4569165753845157,
+    "top1": 0.5,
+    "vs_grid": {
+     "mean": 0.25019617004498906,
+     "low": -0.04443474680823904,
+     "high": 0.5129566218192657,
+     "races_better": 6,
+     "races": 24
+    }
+   }
+  },
+  "2026": {
+   "Grid only": {
+    "nll": 1.3285840372048017,
+    "top1": 0.6521739130434783,
+    "vs_grid": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "races_better": 0,
+     "races": 23
+    }
+   },
+   "Form only": {
+    "nll": 2.1042998185731556,
+    "top1": 0.17391304347826086,
+    "vs_grid": {
+     "mean": 0.7757157813683534,
+     "low": 0.24331042211050877,
+     "high": 1.205305872017255,
+     "races_better": 3,
+     "races": 23
+    }
+   },
+   "Grid + form": {
+    "nll": 1.6576979322544292,
+    "top1": 0.5217391304347826,
+    "vs_grid": {
+     "mean": 0.329113895049627,
+     "low": 0.04397707017880223,
+     "high": 0.5638126862355861,
+     "races_better": 3,
+     "races": 23
+    }
+   }
+  }
+ },
+ "championship": {
+  "2024": {
+   "champion_gp_points": "VER",
+   "brier": 0.08716541062801633,
+   "points_leader_brier": 0.0,
+   "rounds": [
+    {
+     "after": 1,
+     "p_champion": 0.8446666666666809,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.03473422222221778
+    },
+    {
+     "after": 2,
+     "p_champion": 0.82866666666668,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.04850844444443985
+    },
+    {
+     "after": 3,
+     "p_champion": 0.6793333333333382,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.15892444444444184
+    },
+    {
+     "after": 4,
+     "p_champion": 0.6533333333333368,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.17993599999999807
+    },
+    {
+     "after": 5,
+     "p_champion": 0.7066666666666731,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.11965866666666289
+    },
+    {
+     "after": 6,
+     "p_champion": 0.6740000000000046,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.1441137777777747
+    },
+    {
+     "after": 7,
+     "p_champion": 0.7200000000000072,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.0997022222222182
+    },
+    {
+     "after": 8,
+     "p_champion": 0.49333333333332835,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.3524320000000057
+    },
+    {
+     "after": 9,
+     "p_champion": 0.8233333333333464,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.05303911111110653
+    },
+    {
+     "after": 10,
+     "p_champion": 0.824000000000013,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.055801777777773245
+    },
+    {
+     "after": 11,
+     "p_champion": 0.9073333333333511,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.014187555555552274
+    },
+    {
+     "after": 12,
+     "p_champion": 0.8846666666666831,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.02555377777777394
+    },
+    {
+     "after": 13,
+     "p_champion": 0.8473333333333477,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.04389955555555117
+    },
+    {
+     "after": 14,
+     "p_champion": 0.8520000000000146,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.040291555555551195
+    },
+    {
+     "after": 15,
+     "p_champion": 0.8493333333333478,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.04421777777777343
+    },
+    {
+     "after": 16,
+     "p_champion": 0.7533333333333424,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.11660533333332951
+    },
+    {
+     "after": 17,
+     "p_champion": 0.6993333333333394,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.15284088888888603
+    },
+    {
+     "after": 18,
+     "p_champion": 0.6973333333333392,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.17212177777777457
+    },
+    {
+     "after": 19,
+     "p_champion": 0.817333333333346,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.06134488888888437
+    },
+    {
+     "after": 20,
+     "p_champion": 0.7913333333333445,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.0843902222222179
+    },
+    {
+     "after": 21,
+     "p_champion": 0.9646666666666877,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 0.0024968888888874056
+    },
+    {
+     "after": 22,
+     "p_champion": 0.9986666666666896,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 3.5555555554944717e-06
+    },
+    {
+     "after": 23,
+     "p_champion": 1.0000000000000229,
+     "leader": "VER",
+     "leader_correct": true,
+     "brier": 5.230640839681071e-28
+    }
+   ]
+  },
+  "2025": {
+   "champion_gp_points": "NOR",
+   "brier": 0.7028950338164289,
+   "points_leader_brier": 1.2173913043478262,
+   "rounds": [
+    {
+     "after": 1,
+     "p_champion": 0.4639999999999958,
+     "leader": "NOR",
+     "leader_correct": true,
+     "brier": 0.4770737777777795
+    },
+    {
+     "after": 2,
+     "p_champion": 0.44933333333332953,
+     "leader": "NOR",
+     "leader_correct": true,
+     "brier": 0.4864346666666684
+    },
+    {
+     "after": 3,
+     "p_champion": 0.45799999999999597,
+     "leader": "NOR",
+     "leader_correct": true,
+     "brier": 0.39724888888889404
+    },
+    {
+     "after": 4,
+     "p_champion": 0.4419999999999964,
+     "leader": "NOR",
+     "leader_correct": true,
+     "brier": 0.46458844444444747
+    },
+    {
+     "after": 5,
+     "p_champion": 0.3179999999999997,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 0.7746382222222199
+    },
+    {
+     "after": 6,
+     "p_champion": 0.270000000000001,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 0.9077493333333327
+    },
+    {
+     "after": 7,
+     "p_champion": 0.2213333333333345,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 1.0709715555555601
+    },
+    {
+     "after": 8,
+     "p_champion": 0.34399999999999903,
+     "leader": "NOR",
+     "leader_correct": true,
+     "brier": 0.7781822222222231
+    },
+    {
+     "after": 9,
+     "p_champion": 0.3040000000000001,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 0.9550880000000072
+    },
+    {
+     "after": 10,
+     "p_champion": 0.1840000000000006,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 1.23290577777779
+    },
+    {
+     "after": 11,
+     "p_champion": 0.33999999999999914,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 0.8547333333333383
+    },
+    {
+     "after": 12,
+     "p_champion": 0.37866666666666476,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 0.7696311111111155
+    },
+    {
+     "after": 13,
+     "p_champion": 0.3506666666666655,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 0.8424026666666722
+    },
+    {
+     "after": 14,
+     "p_champion": 0.38666666666666455,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 0.7523555555555597
+    },
+    {
+     "after": 15,
+     "p_champion": 0.15400000000000016,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 1.431432000000024
+    },
+    {
+     "after": 16,
+     "p_champion": 0.23866666666666808,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 1.1592568888889012
+    },
+    {
+     "after": 17,
+     "p_champion": 0.2960000000000003,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 0.9837795555555635
+    },
+    {
+     "after": 18,
+     "p_champion": 0.3146666666666665,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 0.9196551111111173
+    },
+    {
+     "after": 19,
+     "p_champion": 0.39599999999999763,
+     "leader": "PIA",
+     "leader_correct": false,
+     "brier": 0.6643519999999998
+    },
+    {
+     "after": 20,
+     "p_champion": 0.6733333333333379,
+     "leader": "NOR",
+     "leader_correct": true,
+     "brier": 0.18823022222221963
+    },
+    {
+     "after": 21,
+     "p_champion": 0.9173333333333517,
+     "leader": "NOR",
+     "leader_correct": true,
+     "brier": 0.013138666666663641
+    },
+    {
+     "after": 22,
+     "p_champion": 0.9020000000000175,
+     "leader": "NOR",
+     "leader_correct": true,
+     "brier": 0.014443555555552146
+    },
+    {
+     "after": 23,
+     "p_champion": 0.8626666666666819,
+     "leader": "NOR",
+     "leader_correct": true,
+     "brier": 0.02829422222221806
+    }
+   ]
+  },
+  "2026": {
+   "champion_gp_points": "ANT",
+   "brier": 0.22975599999999927,
+   "points_leader_brier": 0.09090909090909091,
+   "rounds": [
+    {
+     "after": 1,
+     "p_champion": 0.05866666666666677,
+     "leader": "RUS",
+     "leader_correct": false,
+     "brier": 1.2266515555555508
+    },
+    {
+     "after": 2,
+     "p_champion": 0.1640000000000003,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 1.257698666666679
+    },
+    {
+     "after": 3,
+     "p_champion": 0.19466666666666743,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 1.1051351111111156
+    },
+    {
+     "after": 4,
+     "p_champion": 0.4846666666666619,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 0.4395733333333359
+    },
+    {
+     "after": 5,
+     "p_champion": 0.6606666666666705,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 0.1654551111111088
+    },
+    {
+     "after": 6,
+     "p_champion": 0.9340000000000193,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 0.006130666666664122
+    },
+    {
+     "after": 7,
+     "p_champion": 0.8246666666666798,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 0.04605244444443984
+    },
+    {
+     "after": 8,
+     "p_champion": 0.7853333333333442,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 0.0679333333333286
+    },
+    {
+     "after": 9,
+     "p_champion": 0.580666666666666,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 0.2625688888888903
+    },
+    {
+     "after": 10,
+     "p_champion": 0.6700000000000044,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 0.18110488888888662
+    },
+    {
+     "after": 11,
+     "p_champion": 0.7026666666666729,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 0.14381333333333024
+    },
+    {
+     "after": 12,
+     "p_champion": 0.734000000000008,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 0.10248888888888472
+    },
+    {
+     "after": 13,
+     "p_champion": 0.8313333333333468,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 0.041643555555551014
+    },
+    {
+     "after": 14,
+     "p_champion": 0.9686666666666879,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 0.0015555555555542256
+    },
+    {
+     "after": 15,
+     "p_champion": 0.9420000000000197,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 0.006503999999997723
+    },
+    {
+     "after": 16,
+     "p_champion": 0.9866666666666889,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 0.00032266666666607384
+    },
+    {
+     "after": 17,
+     "p_champion": 1.0000000000000229,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 5.230640839681071e-28
+    },
+    {
+     "after": 18,
+     "p_champion": 1.0000000000000229,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 5.230640839681071e-28
+    },
+    {
+     "after": 19,
+     "p_champion": 1.0000000000000229,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 5.230640839681071e-28
+    },
+    {
+     "after": 20,
+     "p_champion": 1.0000000000000229,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 5.230640839681071e-28
+    },
+    {
+     "after": 21,
+     "p_champion": 1.0000000000000229,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 5.230640839681071e-28
+    },
+    {
+     "after": 22,
+     "p_champion": 1.0000000000000229,
+     "leader": "ANT",
+     "leader_correct": true,
+     "brier": 5.230640839681071e-28
+    }
+   ]
+  }
+ },
+ "reconcile": {
+  "2025": {
+   "official": 2640.0,
+   "grand_prix": 2424.0,
+   "gap": 216.0,
+   "sprints": 6,
+   "expected_gap": 216.0,
+   "smallest_driver_gap": 0.0
+  },
+  "2026": {
+   "official": 2539.0,
+   "grand_prix": 2323.0,
+   "gap": 216.0,
+   "sprints": 6,
+   "expected_gap": 216.0,
+   "smallest_driver_gap": 0.0
+  }
+ }
+}

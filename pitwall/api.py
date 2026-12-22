@@ -1,0 +1,330 @@
+"""Read-only HTTP API and dashboard host. Binds to loopback by default. Run: python -m pitwall.api"""
+import json
+import logging
+import os
+import pickle
+import time
+from contextlib import asynccontextmanager
+from functools import lru_cache
+from typing import Literal
+
+import duckdb
+import numpy as np
+import pandas as pd
+from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import __version__, season as season_mod, strategy
+from .config import MODELS, REPORTS, ROOT, STORE
+from .features import FEATURES, NOMINAL, form_table, frames
+from .predict import temper
+
+log = logging.getLogger("pitwall")
+Season = Literal[2023, 2024, 2025, 2026]
+DB = STORE / "pitwall.duckdb"
+TABLES = ("laps", "results", "stints", "pit", "weather", "race_control", "position", "intervals", "car_data", "location", "races", "drivers", "standings", "neutral")
+
+
+def query(sql, *args):
+    """Parameterised read-only queries only."""
+    with duckdb.connect(str(DB), read_only=True) as con:
+        return con.execute(sql, list(args)).df()
+
+
+def records(frame):
+    return json.loads(frame.to_json(orient="records", date_format="iso", date_unit="ms"))
+
+
+def event(season, rd):
+    r = query('SELECT r.*, (SELECT max(laps) FROM results x WHERE x.season = r.season AND x."round" = r."round") AS distance FROM races r WHERE season = ? AND "round" = ?', season, rd)
+    if r.empty:
+        raise HTTPException(404, "No such race in the archive")
+    return r.iloc[0]
+
+
+@lru_cache(maxsize=1)
+def forecasts():
+    f = pd.read_parquet(STORE / "published" / "forecasts.parquet")
+    return {k: v for k, v in f.groupby(["season", "round"])}
+
+
+@lru_cache(maxsize=1)
+def bundle():
+    return pickle.loads((MODELS / "race_frozen.pkl").read_bytes())  # trusted local file, see SECURITY.md
+
+
+@lru_cache(maxsize=128)
+def race_frames(season, rd):
+    e = event(season, rd)
+    results = query("SELECT * FROM results")
+    laps = query("SELECT * FROM laps WHERE session_key = ?", int(e.session_key))
+    entries = results[(results.season == season) & (results["round"] == rd) & ~results.status.isin(["Did not start", "Withdrew"])]
+    form = form_table(results)
+    d = frames(entries, laps, e.circuit, form[form.order == season * 100 + rd])
+    for name in ("X", "order", "alive", "cut", "pit_next"):
+        d[name] = d[name][:int(e.distance) - 1]
+    d["start"] = laps.date_start.min()
+    return d
+
+
+@asynccontextmanager
+async def lifespan(_):
+    if not DB.exists():
+        raise RuntimeError("Database missing. Run SETUP.cmd or: python -m pitwall.etl")
+    yield
+
+
+app = FastAPI(title="PITWALL API", version=__version__, lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
+app.add_middleware(GZipMiddleware, minimum_size=2000)
+api = APIRouter(prefix="/api/v1")
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]")
+    if host not in {"127.0.0.1", "localhost", "::1", "testserver", *filter(None, os.getenv("PITWALL_HOSTS", "").split(","))}:
+        return JSONResponse({"detail": "Host not allowed"}, 403)  # blocks DNS rebinding
+    begin = time.perf_counter()
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if not request.url.path.startswith(("/demo", "/api/docs")):
+        response.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    log.info(json.dumps(dict(path=request.url.path, status=response.status_code, ms=round(1000 * (time.perf_counter() - begin), 1))))
+    return response
+
+
+@app.exception_handler(ValueError)
+async def bad_value(_, error):
+    return JSONResponse({"detail": str(error)}, 422)
+
+
+@api.get("/health")
+def health():
+    ok = dict(database=DB.exists(), forecasts=(STORE / "published" / "forecasts.parquet").exists(), model=(MODELS / "race_frozen.pkl").exists())
+    return dict(status="ok" if all(ok.values()) else "degraded", version=__version__, checks=ok, races=int(query("SELECT count(*) n FROM races").n[0]))
+
+
+@api.get("/data")
+def data_status():
+    q = json.loads((STORE / "quality.json").read_text())
+    q["sources"] = records(query("SELECT source, endpoint, count(*) responses, sum(records) records, sum(bytes) bytes, min(retrieved_utc) first, max(retrieved_utc) last FROM manifest GROUP BY ALL ORDER BY 1, 2"))
+    q["gp_vs_official"] = season_mod.reconcile()
+    return q
+
+
+@api.get("/races")
+def races(season: Season | None = None):
+    r = query("""SELECT r.season, r."round", r.race, r.date, r.circuit, w.code winner, w.constructor team, w.laps FROM races r
+                 JOIN results w ON w.season = r.season AND w."round" = r."round" AND w.position = 1 ORDER BY 1, 2""")
+    f = forecasts()
+    r["forecast"] = [(a, b) in f for a, b in zip(r.season, r["round"])]
+    return records(r if season is None else r[r.season == season])
+
+
+@api.get("/races/{season}/{rd}")
+def race(season: Season, rd: int):
+    e = event(season, rd)
+    key = int(e.session_key)
+    d = race_frames(season, rd)
+    results = query('SELECT position, classified, code, driver, constructor, grid, laps, status, points, driver_number FROM results WHERE season = ? AND "round" = ? ORDER BY position', season, rd)
+    f = forecasts().get((season, rd))
+    colours = query("SELECT driver_number, team_colour FROM drivers WHERE session_key = ?", key)
+    results = results.merge(colours, on="driver_number", how="left")
+    stints = query("SELECT s.driver_number, s.stint_number, s.lap_start, s.lap_end, s.compound, s.tyre_age_at_start FROM stints s WHERE session_key = ? ORDER BY 1, 2", key)
+    messages = query("SELECT date, lap_number, category, flag, message FROM race_control WHERE session_key = ? ORDER BY date", key)
+    weather = query("SELECT date, air_temperature, track_temperature, humidity, rainfall, wind_speed FROM weather WHERE session_key = ? ORDER BY date", key)
+    neutral = query('SELECT kind, "start", "end" FROM neutral WHERE session_key = ? ORDER BY "start"', key)
+    seconds = lambda s: (pd.to_datetime(s, utc=True) - d["start"]).dt.total_seconds().round(1)
+    for frame, columns in ((messages, ["date"]), (weather, ["date"]), (neutral, ["start", "end"])):
+        for c in columns:
+            frame[c] = seconds(frame[c])
+    body = dict(season=season, round=rd, race=e.race, circuit=e.circuit, date=e.date, distance=int(e.distance), planned=NOMINAL[e.circuit], results=records(results),
+                stints=records(stints), messages=records(messages), weather=records(weather), neutral=records(neutral), cuts=[round(float(c), 1) for c in d["cut"]],
+                codes=d["codes"], order=d["order"].tolist(), gap=np.round(d["X"][..., 1], 2).tolist(), alive=d["alive"].tolist(),
+                stops=d["X"][..., FEATURES.index("stops")].astype(int).tolist(), tyre_age=d["X"][..., FEATURES.index("since_stop")].astype(int).tolist(),
+                kind="reconstructed from archived lap times", forecast=None)
+    if f is not None:
+        shape = (len(d["cut"]), len(d["codes"]))
+        body["forecast"] = dict(model=f.model.iloc[0], kind="predicted", **{c: f[c].to_numpy(float).reshape(shape).round(4).tolist() for c in ("win", "podium", "points", "position", "baseline_win", "pit")})
+    return body
+
+
+GROUPS = {"Track position and gaps": ["pos", "gap", "gap_ahead", "gap_behind", "gained"], "Recent pace": ["pace3", "pace10", "last_lap"],
+          "Pit stops and tyre age": ["stops", "stops_vs_field", "since_stop", "age_vs_leader"], "Race stage": ["progress", "laps_left", "gap_per_lap", "neutral", "stale"]}
+
+
+@api.get("/races/{season}/{rd}/explain")
+def explain(season: Season, rd: int, code: str = Query(pattern="^[A-Z]{3}$"), lap: int = Query(ge=2), back: int = Query(3, ge=1, le=15)):
+    """What moved a win probability. Restores each group of inputs for every car to its earlier value and re-runs the model."""
+    if season < 2025:
+        raise HTTPException(409, "Explanations use the frozen model, which was trained on 2023-2024")
+    d = race_frames(season, rd)
+    if code not in d["codes"] or lap > len(d["X"]):
+        raise HTTPException(404, "No such driver or lap")
+    i, now = d["codes"].index(code), lap - 1
+    before = max(0, now - back)
+    b = bundle()
+    model, T = b["models"][b["chosen"]], b["temperature"][b["chosen"]]
+    cut = dict(X=d["X"][:lap].copy(), alive=d["alive"][:lap])
+    base = temper(model.predict(cut)["win"], cut["alive"], T)
+    effects = []
+    for group, names in GROUPS.items():
+        X = cut["X"].copy()
+        cols = [FEATURES.index(n) for n in names]
+        X[before + 1:, :, cols] = X[before, :, cols].T[None]
+        p = temper(model.predict(dict(X=X, alive=cut["alive"]))["win"], cut["alive"], T)
+        effects.append(dict(group=group, effect=round(float(base[now, i] - p[now, i]), 4)))
+    x = d["X"]
+    pick = lambda t: {n: round(float(x[t, i, FEATURES.index(n)]), 2) for n in ("gap", "stops", "since_stop", "pace3")} | dict(position=int(d["order"][t, i]))
+    return dict(code=code, lap=lap, since=before + 1, before=round(float(base[before, i]), 4), after=round(float(base[now, i]), 4), measured=dict(before=pick(before), after=pick(now)),
+                effects=sorted(effects, key=lambda e: -abs(e["effect"])), kind="model sensitivity",
+                note="Each effect restores one group of inputs to the earlier lap. Groups interact, so effects need not add up. This explains the model, not the cause of events on track.")
+
+
+@api.get("/races/{season}/{rd}/laps")
+def race_laps(season: Season, rd: int, codes: str = Query(pattern="^[A-Z]{3}(,[A-Z]{3}){0,3}$")):
+    e = event(season, rd)
+    want = codes.split(",")
+    r = query('SELECT r.code, l.lap_number lap, l.lap_duration time, l.duration_sector_1 s1, l.duration_sector_2 s2, l.duration_sector_3 s3, l.st_speed trap, l.is_pit_out_lap pit_out, l.source '
+              'FROM laps l JOIN results r ON r.driver_number = l.driver_number AND r.season = ? AND r."round" = ? WHERE l.session_key = ? AND list_contains(?, r.code) ORDER BY 1, 2', season, rd, int(e.session_key), want)
+    return {c: records(r[r.code == c].drop(columns="code")) for c in want}
+
+
+@api.get("/strategy")
+def strategy_advice(season: Season, rd: int, lap: int = Query(ge=1), code: str = Query(pattern="^[A-Z]{3}$")):
+    if season < 2025:
+        raise HTTPException(409, "Tyre data is only in the archive for 2025 and 2026")
+    e = event(season, rd)
+    d = race_frames(season, rd)
+    if code not in d["codes"] or lap > len(d["X"]) or not d["alive"][lap - 1, d["codes"].index(code)]:
+        raise HTTPException(404, "That car was not running on that lap")
+    i = d["codes"].index(code)
+    s = query("SELECT * FROM stints WHERE session_key = ? AND driver_number = ? AND lap_start <= ? ORDER BY stint_number", int(e.session_key), d["numbers"][i], lap)
+    if s.empty:
+        raise HTTPException(409, "No tyre record for this car")
+    now = s.iloc[-1]
+    gaps = d["X"][lap - 1, :, 1]
+    behind = gaps[(gaps > gaps[i]) & d["alive"][lap - 1]] - gaps[i]
+    pace = query("SELECT median(lap_duration) p FROM laps WHERE session_key = ? AND driver_number = ? AND lap_number BETWEEN 2 AND ? AND NOT coalesce(is_pit_out_lap, false)", int(e.session_key), d["numbers"][i], max(lap, 3)).p[0]
+    out = strategy.advise(season, e.circuit, lap, now.compound, int(now.tyre_age_at_start + lap - now.lap_start), float(pace), used=s.compound.tolist(), gaps_behind=behind, round_=rd)
+    later = query("SELECT lap_start, compound FROM stints WHERE session_key = ? AND driver_number = ? AND lap_start > ? ORDER BY 1", int(e.session_key), d["numbers"][i], lap)
+    return dict(out, code=code, tyre=now.compound, tyre_age=int(now.tyre_age_at_start + lap - now.lap_start), actual=[dict(lap=int(r.lap_start) - 1, compound=r.compound) for r in later.itertuples()])
+
+
+@api.get("/tyres")
+def tyres():
+    k = strategy.knowledge()
+    s = k["stops"]
+    table = s.groupby(["circuit", "caution"]).loss.agg(["median", "size"]).reset_index()
+    return dict(curves=strategy.curves(), pit_loss=records(table.rename(columns={"size": "stops"})), report=json.loads((REPORTS / "strategy_model.json").read_text()))
+
+
+@api.get("/drivers")
+def drivers():
+    return dict(drivers=records(pd.DataFrame(season_mod.driver_table())), constructors=season_mod.constructor_table(), note="Pace is % off the field median on clean green laps. Lower is faster. The rating separates driver from car using team changes and has wide uncertainty.")
+
+
+@lru_cache(maxsize=256)
+def cached_season(season, after, out):
+    return season_mod.simulate(season, after, draws=3000, out=out)
+
+
+@api.get("/championship")
+def championship(season: Season, after: int = Query(ge=1), out: str = Query("", pattern="^([A-Z]{3}(,[A-Z]{3}){0,4})?$")):
+    last = int(query('SELECT max("round") n FROM races WHERE season = ?', season).n[0])
+    if after > last:
+        raise HTTPException(404, f"The season has {last} rounds")
+    return cached_season(season, after, tuple(filter(None, out.split(","))))
+
+
+@lru_cache(maxsize=1)
+def telemetry_index():
+    r = query("""SELECT DISTINCT c.session_key, r.season, r."round", r.race, x.code, c.driver_number FROM car_data c JOIN races r ON r.session_key = c.session_key
+                 JOIN results x ON x.season = r.season AND x."round" = r."round" AND x.driver_number = c.driver_number ORDER BY 1, 5""")
+    laps = query("SELECT session_key, driver_number, lap_number, date_start, date_start + to_milliseconds(CAST(lap_duration * 1000 AS BIGINT)) AS finish, lap_duration FROM laps WHERE lap_duration IS NOT NULL")
+    span = query("SELECT session_key, driver_number, min(date) lo, max(date) hi FROM car_data GROUP BY ALL")
+    m = laps.merge(span, on=["session_key", "driver_number"])
+    m = m[(m.date_start >= m.lo) & (m.finish <= m.hi)]
+    return r.merge(m[["session_key", "driver_number", "lap_number", "date_start", "finish", "lap_duration"]], on=["session_key", "driver_number"])
+
+
+@api.get("/telemetry")
+def telemetry_list():
+    return records(telemetry_index()[["season", "round", "race", "code", "lap_number", "lap_duration"]])
+
+
+@api.get("/telemetry/{season}/{rd}/{code}/{lap}")
+def telemetry(season: Season, rd: int, code: str, lap: int):
+    t = telemetry_index()
+    t = t[(t.season == season) & (t["round"] == rd) & (t.code == code) & (t.lap_number == lap)]
+    if t.empty:
+        raise HTTPException(404, "No complete telemetry lap for that selection")
+    r = t.iloc[0]
+    c = query("SELECT date, speed, throttle, brake, n_gear gear, rpm FROM car_data WHERE session_key = ? AND driver_number = ? AND date BETWEEN ? AND ? ORDER BY date", int(r.session_key), int(r.driver_number), r.date_start, r.finish)
+    g = query("SELECT date, x, y FROM location WHERE session_key = ? AND driver_number = ? AND date BETWEEN ? AND ? ORDER BY date", int(r.session_key), int(r.driver_number), r.date_start, r.finish)
+    s = (c.date - r.date_start).dt.total_seconds().to_numpy()
+    metres = np.concatenate([[0], np.cumsum(np.diff(s) * (c.speed.to_numpy()[1:] + c.speed.to_numpy()[:-1]) / 7.2)])
+    gs = (g.date - r.date_start).dt.total_seconds().to_numpy()
+    return dict(code=code, lap=lap, lap_time=float(r.lap_duration), t=s.round(3).tolist(), distance=metres.round(1).tolist(), **{k: json.loads(c[k].to_json(orient="values")) for k in ("speed", "throttle", "brake", "gear", "rpm")},
+                x=(np.interp(s, gs, g.x) / 10).round(1).tolist(), y=(np.interp(s, gs, g.y) / 10).round(1).tolist(), kind="measured", distance_kind="estimated from speed",
+                note="Roughly 4 samples per second. Distance is integrated from speed. Track position is interpolated from GPS samples.")
+
+
+@api.get("/models")
+def models():
+    out = {n: json.loads((REPORTS / f"{n}.json").read_text()) for n in ("race_model", "pit_model", "strategy_model", "season_model")}
+    out["protocol"] = "docs/VALIDATION_PROTOCOL.md"
+    return out
+
+
+class LapRequest(BaseModel):
+    era: Literal["2025", "2026"] = "2026"
+    strategy: Literal["optimal", "greedy", "none"] = "optimal"
+    mass_kg: float | None = Field(None, ge=600, le=950)
+    cl_a: float | None = Field(None, ge=0.5, le=8)
+    cd_a: float | None = Field(None, ge=0.3, le=3)
+    mu: float | None = Field(None, ge=.8, le=2.2)
+    ice_kw: float | None = Field(None, ge=100, le=800)
+    sensitivities: bool = False
+
+
+@api.post("/engineering/lap")
+def engineering_lap(body: LapRequest):
+    from .engineering import lap
+    return lap(body.model_dump(exclude_none=True))
+
+
+@api.get("/export/{name}.{kind}")
+def export(name: Literal["laps", "stints", "pit", "weather", "race_control", "results"], kind: Literal["csv", "parquet"], season: Season, rd: int):
+    e = event(season, rd)
+    frame = (query('SELECT * FROM results WHERE season = ? AND "round" = ?', season, rd) if name == "results"
+             else query(f'SELECT * FROM "{name}" WHERE session_key = ?', int(e.session_key)))
+    raw = frame.to_csv(index=False).encode() if kind == "csv" else frame.to_parquet(index=False)
+    return Response(raw, media_type="text/csv" if kind == "csv" else "application/octet-stream", headers={"Content-Disposition": f'attachment; filename="{season}_{rd:02}_{name}.{kind}"'})
+
+
+app.include_router(api)
+DEMO = {"Dashboard.html", *__import__("re").findall(r'<script src="([^"]+)"', (ROOT / "Dashboard.html").read_text(encoding="utf8"))}
+
+
+@app.get("/demo/{path:path}", include_in_schema=False)
+def demo(path: str):
+    """The original synthetic dashboard. Only files it references are served."""
+    path = path or "Dashboard.html"
+    if path not in DEMO:
+        raise HTTPException(404)
+    return Response((ROOT / path).read_bytes(), media_type="text/html" if path.endswith("html") else "text/javascript")
+
+
+if (ROOT / "web" / "dist").exists():
+    app.mount("/", StaticFiles(directory=ROOT / "web" / "dist", html=True))
+
+
+if __name__ == "__main__":
+    import uvicorn
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    uvicorn.run(app, host=os.getenv("PITWALL_HOST", "127.0.0.1"), port=int(os.getenv("PITWALL_PORT", "8765")), access_log=False)
