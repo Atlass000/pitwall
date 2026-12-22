@@ -6,7 +6,7 @@ import pickle
 import time
 from contextlib import asynccontextmanager
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
 import duckdb
 import numpy as np
@@ -17,13 +17,14 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, season as season_mod, strategy
+from . import __version__, strategy
+from . import season as season_mod
 from .config import MODELS, REPORTS, ROOT, STORE
 from .features import FEATURES, NOMINAL, form_table, frames
 from .predict import temper
 
 log = logging.getLogger("pitwall")
-Season = Literal[2023, 2024, 2025, 2026]
+Season = Annotated[int, Field(ge=2023, le=2026)]
 DB = STORE / "pitwall.duckdb"
 TABLES = ("laps", "results", "stints", "pit", "weather", "race_control", "position", "intervals", "car_data", "location", "races", "drivers", "standings", "neutral")
 
@@ -31,7 +32,11 @@ TABLES = ("laps", "results", "stints", "pit", "weather", "race_control", "positi
 def query(sql, *args):
     """Parameterised read-only queries only."""
     with duckdb.connect(str(DB), read_only=True) as con:
-        return con.execute(sql, list(args)).df()
+        con.execute("SET TimeZone = 'UTC'")  # otherwise timestamps follow the computer's own zone
+        frame = con.execute(sql, list(args)).df()
+    for c in frame.select_dtypes(["datetime", "datetimetz"]):
+        frame[c] = pd.to_datetime(frame[c], utc=True)
+    return frame
 
 
 def records(frame):
@@ -117,7 +122,7 @@ def data_status():
 
 
 @api.get("/races")
-def races(season: Season | None = None):
+def races(season: int | None = Query(None, ge=2023, le=2026)):
     r = query("""SELECT r.season, r."round", r.race, r.date, r.circuit, w.code winner, w.constructor team, w.laps FROM races r
                  JOIN results w ON w.season = r.season AND w."round" = r."round" AND w.position = 1 ORDER BY 1, 2""")
     f = forecasts()
@@ -196,8 +201,6 @@ def race_laps(season: Season, rd: int, codes: str = Query(pattern="^[A-Z]{3}(,[A
 
 @api.get("/strategy")
 def strategy_advice(season: Season, rd: int, lap: int = Query(ge=1), code: str = Query(pattern="^[A-Z]{3}$")):
-    if season < 2025:
-        raise HTTPException(409, "Tyre data is only in the archive for 2025 and 2026")
     e = event(season, rd)
     d = race_frames(season, rd)
     if code not in d["codes"] or lap > len(d["X"]) or not d["alive"][lap - 1, d["codes"].index(code)]:
@@ -205,7 +208,7 @@ def strategy_advice(season: Season, rd: int, lap: int = Query(ge=1), code: str =
     i = d["codes"].index(code)
     s = query("SELECT * FROM stints WHERE session_key = ? AND driver_number = ? AND lap_start <= ? ORDER BY stint_number", int(e.session_key), d["numbers"][i], lap)
     if s.empty:
-        raise HTTPException(409, "No tyre record for this car")
+        raise HTTPException(409, "No tyre record for this car in the archive")
     now = s.iloc[-1]
     gaps = d["X"][lap - 1, :, 1]
     behind = gaps[(gaps > gaps[i]) & d["alive"][lap - 1]] - gaps[i]
@@ -267,9 +270,12 @@ def telemetry(season: Season, rd: int, code: str, lap: int):
     c = query("SELECT date, speed, throttle, brake, n_gear gear, rpm FROM car_data WHERE session_key = ? AND driver_number = ? AND date BETWEEN ? AND ? ORDER BY date", int(r.session_key), int(r.driver_number), r.date_start, r.finish)
     g = query("SELECT date, x, y FROM location WHERE session_key = ? AND driver_number = ? AND date BETWEEN ? AND ? ORDER BY date", int(r.session_key), int(r.driver_number), r.date_start, r.finish)
     s = (c.date - r.date_start).dt.total_seconds().to_numpy()
-    metres = np.concatenate([[0], np.cumsum(np.diff(s) * (c.speed.to_numpy()[1:] + c.speed.to_numpy()[:-1]) / 7.2)])
+    v = c.speed.to_numpy(float) / 3.6
+    # Start at the line, not at the first sample, which arrives up to 0.3 s later.
+    metres = s[0] * v[0] + np.concatenate([[0], np.cumsum(np.diff(s) * (v[1:] + v[:-1]) / 2)])
+    length = float(metres[-1] + (r.lap_duration - s[-1]) * v[-1])
     gs = (g.date - r.date_start).dt.total_seconds().to_numpy()
-    return dict(code=code, lap=lap, lap_time=float(r.lap_duration), t=s.round(3).tolist(), distance=metres.round(1).tolist(), **{k: json.loads(c[k].to_json(orient="values")) for k in ("speed", "throttle", "brake", "gear", "rpm")},
+    return dict(code=code, lap=lap, lap_time=float(r.lap_duration), length=round(length, 1), t=s.round(3).tolist(), distance=metres.round(1).tolist(), **{k: json.loads(c[k].to_json(orient="values")) for k in ("speed", "throttle", "brake", "gear", "rpm")},
                 x=(np.interp(s, gs, g.x) / 10).round(1).tolist(), y=(np.interp(s, gs, g.y) / 10).round(1).tolist(), kind="measured", distance_kind="estimated from speed",
                 note="Roughly 4 samples per second. Distance is integrated from speed. Track position is interpolated from GPS samples.")
 

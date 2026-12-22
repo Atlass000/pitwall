@@ -1,0 +1,22 @@
+name: checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install -e ".[dev]" pip-audit
+      - run: ruff check pitwall tests
+      - run: pytest -q   # tests that need the race archive skip themselves here
+      - run: python -m unittest -q
+      - run: node check_dashboard.cjs && node check_v3.cjs && node check_v4.cjs
+      - run: npm ci && npm run build && npm audit --audit-level=high
+        working-directory: web
+      - run: pip-audit --skip-editable
+        continue-on-error: true

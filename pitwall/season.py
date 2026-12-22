@@ -91,7 +91,6 @@ def simulate(season, after, draws=4000, seed=9, drift=.35, out=(), remaining=Non
     Strength = recent form through a Plackett-Luce model, plus a season-long random error (drift).
     'out' lists drivers assumed to miss every remaining race. 'bonus' adds points, for example a penalty.
     """
-    e = entries()
     results = load("results")
     past = results[(results.season == season) & (results["round"] <= after)]
     if past.empty and after:
@@ -136,7 +135,8 @@ def simulate(season, after, draws=4000, seed=9, drift=.35, out=(), remaining=Non
                          low=float(np.percentile(team_total[:, i], 5)), high=float(np.percentile(team_total[:, i], 95))) for i, t in enumerate(teams)]
     return dict(season=season, after=after, remaining=left, kind="simulated", drivers=sorted(drivers, key=lambda d: (-d["title"], -d["mean"])),
                 constructors=sorted(constructors, key=lambda d: (-d["title"], -d["mean"])),
-                note="Grand Prix points only. Sprint results are missing from the archive, so totals sit below the official tables.")
+                note="Grand Prix points only. Sprint results are missing from the archive, so totals sit below the official tables."
+                + (" The 2023 view is illustrative: that season also trained the model." if season == 2023 else ""))
 
 
 def championship_study():

@@ -13,7 +13,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
-from .config import RAW, STORE, TABLES
+from .config import RAW, STORE
 
 OPEN_TABLES = ("drivers", "laps", "stints", "pit", "weather", "race_control", "position",
                "intervals", "car_data", "location")

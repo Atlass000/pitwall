@@ -6,11 +6,11 @@ where the 2026 rules measure power and recharge. SOURCES gives the article and U
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 import numpy as np
 
-from .vehicle import NoAssist, REG25, REG26, simulate, sensitivities
+from .vehicle import REG25, REG26, NoAssist, sensitivities, simulate
 
 _FIA = "https://www.fia.com/system/files/"
 ISS16 = _FIA + "documents/fia_2026_f1_regulations_-_section_c_technical_-_iss_16_-_2026-02-27.pdf"

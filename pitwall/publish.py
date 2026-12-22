@@ -7,7 +7,8 @@ import pandas as pd
 
 from .config import MODELS, STORE
 from .features import dataset
-from .pits import PitTable, study as pit_study
+from .pits import PitTable
+from .pits import study as pit_study
 from .predict import FACTORY, FOLDS, temper
 
 

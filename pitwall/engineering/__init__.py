@@ -4,7 +4,8 @@ from __future__ import annotations
 import math
 from dataclasses import replace
 
-from . import energy, track as _track, vehicle
+from . import energy, vehicle
+from . import track as _track
 
 # Fastest dry race laps on this layout in the local OpenF1 data. Never used to set a parameter.
 REFERENCES = {

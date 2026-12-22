@@ -143,7 +143,6 @@ class GBM:
 
 # ---------------------------------------------------------------- recurrent network
 def make_net(hidden, features):
-    import torch
     from torch import nn
 
     class Net(nn.Module):
@@ -419,7 +418,7 @@ def table(block):
         print(f"{m:9}" + "".join(f"{r[c]:10.3f}" for c in cols) + f"   {v['mean']:+.3f} [{v['low']:+.3f}, {v['high']:+.3f}] {v['races_better']}/{v['races']}")
 
 
-if __name__ == "__main__":
+def main():
     result = study()
     print("chosen on development folds:", result["chosen"])
     print("DEVELOPMENT")
@@ -427,3 +426,8 @@ if __name__ == "__main__":
     for name, block in result["tests"].items():
         print("TEST", name)
         table(block)
+
+
+if __name__ == "__main__":
+    from pitwall import predict  # classes must pickle as pitwall.predict, not __main__
+    predict.main()

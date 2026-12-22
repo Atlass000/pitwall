@@ -89,7 +89,7 @@ def wear_models(laps=None):
     # First pass is almost unpenalised. Shrinking it toward zero would erase wear before pooling.
     first = {k: fit_wear(g, strength=FIRST) for k, g in races.items()}
     prior = {}
-    for season in (2025, 2026):
+    for season in sorted({k[0] for k in races}):
         prior[season] = pool(v for k, v in first.items() if v and k[0] == season)
     out = {k: fit_wear(g, prior[k[0]]) for k, g in races.items()}
     return {k: v for k, v in out.items() if v}, prior, t
@@ -165,7 +165,7 @@ def knowledge():
     laps = lap_table()
     models, prior, _ = wear_models(laps)
     stops = pit_losses(laps)
-    return dict(models=models, prior=prior, stops=stops, laps=laps, caution=caution_rate())
+    return dict(models=models, prior=prior, stops=stops, laps=laps, caution={2025: caution_rate((2025, 2026)), 2026: caution_rate((2025,))})
 
 
 def parameters(season, circuit, round_=None):
@@ -184,7 +184,7 @@ def parameters(season, circuit, round_=None):
         sigma, source = float(np.median([v["sigma"] for v in fits])), f"median of {len(fits)} earlier race fits, no earlier race here"
     table, overall, caution = pit_table(k["stops"], season if season > 2023 else 9999)
     return dict(beta=np.array(beta), se=np.array(se), sigma=sigma, source=source, pit_loss=float(table.get(circuit, overall)),
-                pit_loss_caution=caution, caution=k["caution"])
+                pit_loss_caution=caution, caution=k["caution"][2026 if season >= 2026 else 2025])
 
 
 def plan_cost(plan, start, total, tyre, age, beta, wet=False):
@@ -274,6 +274,7 @@ def advise(season, circuit, lap, tyre, age, pace, used=None, gaps_behind=(), rou
                 caution_per_lap=rate, kind="simulated", assumptions=[
                     "Compares one car's total time. Traffic, overtaking difficulty and rival reactions are not simulated.",
                     "Wear beyond 30 laps gets an assumed extra penalty because few stints reach it.",
+                    "Safety car rates come from 2025 for 2026 races. For 2025 races they include later races, because no earlier records exist.",
                     "SOFT, MEDIUM and HARD are weekend labels. The underlying C1 to C5 compound is not in the data."])
 
 
@@ -290,7 +291,7 @@ def curves():
 def study():
     k = knowledge()
     t = with_tyres(k["laps"])
-    out = dict(wear=wear_backtest(t), wear_development=wear_backtest(t, 2025), pit_loss=pit_backtest(k["stops"]), caution_per_lap=k["caution"],
+    out = dict(wear=wear_backtest(t), wear_development=wear_backtest(t, 2025), pit_loss=pit_backtest(k["stops"]), caution_per_lap=k["caution"][2025],
                era={str(s): dict(zip(("trend", "soft_offset", "hard_offset", "soft_wear", "medium_wear", "hard_wear"), map(float, b))) for s, b in k["prior"].items()})
     (REPORTS / "strategy_model.json").write_text(json.dumps(out, indent=1))
     return out
