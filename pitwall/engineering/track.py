@@ -119,7 +119,7 @@ def from_openf1(folder, name="albert_park", official_length_m=5278.0, step_m=4.0
     from scipy.spatial import cKDTree
     folder = Path(folder)
     laps = json.loads((folder / "laps.json").read_text())
-    runs, speed_km = [], []
+    runs, speed_len = [], []
     for file in sorted(folder.glob("location_*.json")):
         driver = int(file.name.split("_")[1])
         rows = json.loads(file.read_text())
@@ -139,13 +139,15 @@ def from_openf1(folder, name="albert_park", official_length_m=5278.0, step_m=4.0
             runs.append((driver, lap["lap_number"], lap["lap_duration"], p[(t >= a) & (t <= b)]))
             if car.exists() and a >= tc[0] and b <= tc[-1]:
                 g = np.linspace(a, b, 4000)
-                speed_km.append(np.trapezoid(np.interp(g, tc, vc), g))
+                speed_len.append(np.trapezoid(np.interp(g, tc, vc), g))
     if not runs:
         raise ValueError(f"no complete lap in {folder}")
     # Seed: the lap whose raw length is the median one, densified.
     raw = [np.hypot(*np.diff(np.vstack([r[3], r[3][:1]])[:, :2], axis=0).T).sum() for r in runs]
     seed = from_line("seed", *runs[int(np.argsort(raw)[len(raw) // 2])][3].T, n=4000, sigma_m=5)
     tree = cKDTree(np.column_stack([seed.x, seed.y]))
+    tangent = np.gradient(np.column_stack([seed.x, seed.y]), axis=0)
+    normal = tangent[:, ::-1] * [-1, 1] / np.hypot(*tangent.T)[:, None]
     line = np.column_stack([seed.x, seed.y, seed.z])
     kept, scatter = [], []
     for run in runs:
@@ -164,7 +166,8 @@ def from_openf1(folder, name="albert_park", official_length_m=5278.0, step_m=4.0
             j = i[m].mean()
             base = np.array([np.interp(j, np.arange(len(line)), c) for c in line.T])
             centre.append(base + np.median(offset, axis=0))
-            scatter.append(np.median(np.abs(offset - np.median(offset, axis=0))[:, :2]))
+            side = (offset[:, :2] * normal[i[m]]).sum(1)
+            scatter.append(np.median(np.abs(side - np.median(side))))
     c = np.array(centre)
     track = from_line(name, *c.T, n=n, sigma_m=sigma_m)
     provenance = {
@@ -174,14 +177,14 @@ def from_openf1(folder, name="albert_park", official_length_m=5278.0, step_m=4.0
                       "tyres after rain; laps 91.3-96 s, so speeds are not dry pace. Geometry only.",
         "laps_merged": len(kept), "laps_found": len(runs),
         "drivers": sorted({r[0] for r, _ in kept}), "points_merged": int(len(q)),
-        "median_scatter_m": round(float(np.median(scatter)), 3),
-        "line_note": "All cars lie on one line within centimetres, so the feed is snapped to a reference "
+        "median_lateral_scatter_m": round(float(np.median(scatter)), 3),
+        "line_note": "The cars' laps overlap almost exactly (see scatter), so the feed looks snapped to a reference "
                      "line. It is not a set of individual racing lines and holds no track width.",
         "smoothing_sigma_m": sigma_m,
         "official_length_m": official_length_m,
         "length_m": round(track.length, 2),
         "length_error_pct": round(100 * (track.length / official_length_m - 1), 3),
-        "speed_integral_length_m": round(float(np.mean(speed_km)), 1) if speed_km else None,
+        "speed_integral_length_m": round(float(np.mean(speed_len)), 1) if speed_len else None,
         "rescaled_to_official": False,
         "min_radius_m": round(float(1 / np.abs(track.kappa).max()), 1),
     }
