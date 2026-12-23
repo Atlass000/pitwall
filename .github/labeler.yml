@@ -1,0 +1,7 @@
+"area: data": [{ changed-files: [{ any-glob-to-any-file: ["pitwall/etl.py", "pitwall/collector.py", "pitwall/history.py", "collect.py"] }] }]
+"area: models": [{ changed-files: [{ any-glob-to-any-file: ["pitwall/predict.py", "pitwall/features.py", "pitwall/forecast*.py", "pitwall/pits.py", "models/**", "reports/**"] }] }]
+"area: strategy": [{ changed-files: [{ any-glob-to-any-file: ["pitwall/strategy.py", "pitwall/sim/**"] }] }]
+"area: engineering": [{ changed-files: [{ any-glob-to-any-file: ["pitwall/engineering/**", "pitwall/cfd/**", "engineering/**"] }] }]
+"area: web": [{ changed-files: [{ any-glob-to-any-file: ["web/**"] }] }]
+"area: docs": [{ changed-files: [{ any-glob-to-any-file: ["docs/**", "*.md", "research/**"] }] }]
+"area: ci": [{ changed-files: [{ any-glob-to-any-file: [".github/**", "Dockerfile", "docker-compose.yml"] }] }]

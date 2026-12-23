@@ -1,0 +1,15 @@
+name: Bug report
+description: Something is wrong or crashes
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: What happened, description: "Include the page address, such as #strategy/2026/7/30/RUS, if it is in the dashboard." }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: What you expected }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Messages or screenshot, description: "Remove anything private first." }
+  - type: input
+    attributes: { label: Version and system, placeholder: "V6.0.0, Windows 11, Python 3.13" }
+    validations: { required: true }

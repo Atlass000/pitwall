@@ -1,0 +1,10 @@
+name: Wrong number or doubtful method
+description: A result, figure or method looks wrong
+labels: [science]
+body:
+  - type: input
+    attributes: { label: Where, placeholder: "Championship page, 2025 after round 18" }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: The number shown and what you think is right, description: Give a source if you have one. }
+    validations: { required: true }

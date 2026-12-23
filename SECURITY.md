@@ -1,5 +1,7 @@
 # Security
 
+**Report a problem** through [a private advisory](https://github.com/Atlass000/pitwall/security/advisories/new), not a public issue. The latest release is the supported version.
+
 - The server listens on 127.0.0.1 only and refuses unknown host names. It has no login, so do not expose it to a network. Docker publishes it to this computer only.
 - Read-only: the API opens the database read-only, and SQL values are bound parameters. Table names in exports come from a fixed list.
 - File access: the original demo route serves only files that `Dashboard.html` references.
