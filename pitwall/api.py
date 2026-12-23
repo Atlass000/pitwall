@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, research, routes_history, strategy
+from . import __version__, research, routes_history, routes_sim, strategy
 from . import season as season_mod
 from .config import MODELS, REPORTS, ROOT, STORE
 from .features import FEATURES, NOMINAL, form_table, frames
@@ -74,6 +74,8 @@ def race_frames(season, rd):
     for name in ("X", "order", "alive", "cut", "pit_next"):
         d[name] = d[name][:int(e.distance) - 1]
     d["start"] = laps.date_start.min()
+    d["circuit"], d["pace"] = e.circuit, float(laps.lap_duration.median())
+    d["finish"] = {str(c): int(v) for c, v in zip(entries.code, entries.position)}
     return d
 
 
@@ -332,6 +334,7 @@ def export(name: Literal["laps", "stints", "pit", "weather", "race_control", "re
 
 app.include_router(api)
 app.include_router(routes_history.router)
+app.include_router(routes_sim.router)
 # Requests pick an entry here. They never form a path.
 DEMO = {name: ROOT / name for name in ("Dashboard.html", *re.findall(r'<script src="([^"]+)"', (ROOT / "Dashboard.html").read_text(encoding="utf8")))}
 

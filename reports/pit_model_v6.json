@@ -1,0 +1,35 @@
+{
+ "2024 folds, used for model choice": {
+  "table": 0.1398387516761018,
+  "model": 0.13165987750621902,
+  "model_vs_table": {
+   "mean": -0.008178874169882755,
+   "low": -0.010862516616114504,
+   "high": -0.0055556558594707,
+   "races_better": 23,
+   "races": 24
+  }
+ },
+ "2025, a season V5 had already scored": {
+  "table": 0.13865130508699627,
+  "model": 0.1328706404481437,
+  "model_vs_table": {
+   "mean": -0.005780664638852569,
+   "low": -0.009668162683479437,
+   "high": -0.002108211863459281,
+   "races_better": 18,
+   "races": 24
+  }
+ },
+ "2026, a season V5 had already scored": {
+  "table": 0.15227738841638397,
+  "model": 0.1458608114449169,
+  "model_vs_table": {
+   "mean": -0.006416576971467032,
+   "low": -0.010706619660810837,
+   "high": -0.002682573850186716,
+   "races_better": 17,
+   "races": 23
+  }
+ }
+}

@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Dashboard: 14 pages in five areas, with new pages for history, what-if races, pre-race forecasts, statistics and research.
+- Pit stops: a new model beats the tyre-age table in 2024, 2025 and 2026, and is the default.
+- Race simulator for the whole field with traffic, cautions and retirements, and a pit agent trained inside it. The agent lost to a fixed mid-race stop. See docs/SIMULATOR.md.
 - Research library: 40 checked sources with search, and what they mean for the project in docs/RESEARCH_SUMMARY.md.
 - Statistics lab: tyre life, causes of retirement, safety car detection, tyre wear, grid advantage and sensor fusion, with methods and failures in docs/MATHEMATICS.md.
 - History since 1950 from F1DB, with an API. Every driver season total since 1991 rebuilds exactly.

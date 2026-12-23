@@ -12,8 +12,16 @@ Scores are in [VALIDATION_REPORT.md](VALIDATION_REPORT.md).
 ## Baselines and alternatives
 `Grid`, `Leader`, `RankGap` (position, gap, laps left), `CLogit` (all features, linear), `GBM` (LightGBM), `Blend` (mean of CLogit, GBM and GRU).
 
-## Next-lap pit table
-Smoothed stop rate by tyre age, race fraction and caution state. It beat the network's pit output, so the dashboard uses it.
+## Next-lap pit model
+250 small boosted trees on tyre age, race stage, caution state, gaps, stops made, and whether the car ahead, the car behind, the team-mate or much of the field has just stopped. It scored 0.1317 against 0.1398 for a tyre-age table on the 2024 folds, better in 23 of 24 races, so the dashboard uses it. On 2025 and 2026, which version 5 had already scored, it was better by 0.006 in both. It cannot see compounds or weather.
+
+The table itself still drives rivals in the simulator, where the richer inputs are not available.
+
+## Winner and retirement before the start
+Mean of a Plackett-Luce order model, CatBoost and extra trees for the winner. Logistic regression for retirement. Trained on the eight previous seasons of F1DB results. Plan and scores: [PROTOCOL_V6.md](PROTOCOL_V6.md), [VALIDATION_REPORT.md](VALIDATION_REPORT.md). Weak points: retirement forecasts barely separate cars, and a new team starts from an average.
+
+## Race simulator and pit agent
+See [SIMULATOR.md](SIMULATOR.md).
 
 ## Tyre wear
 Robust regression per race: driver, lap trend, compound offset, wear per lap. Weakly pooled across the season. Fuel and track evolution share the trend. Fits describe a race but did not predict short-term pace change better than "no change".

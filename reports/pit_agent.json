@@ -1,0 +1,88 @@
+{
+ "kind": "simulated",
+ "method": "fitted Q iteration, LightGBM, Monte Carlo returns",
+ "state": [
+  "laps_left",
+  "progress",
+  "age",
+  "stops",
+  "caution",
+  "position",
+  "gap_ahead",
+  "gap_behind"
+ ],
+ "reward": "places lost from lap 3 to the flag",
+ "train_races": 32,
+ "test_races": 14,
+ "test_starts": 42,
+ "results": {
+  "Habits of real teams": {
+   "mean_place": 10.59297619047619,
+   "vs_fixed": {
+    "mean": 2.1989285714285716,
+    "low": 2.058452380952381,
+    "high": 2.331075892857143,
+    "races_better": 0,
+    "races": 42
+   },
+   "vs_habits": {
+    "mean": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "races_better": 0,
+    "races": 42
+   }
+  },
+  "One stop at mid-race": {
+   "mean_place": 8.404226190476189,
+   "vs_fixed": {
+    "mean": 0.010178571428571412,
+    "low": -0.00636904761904761,
+    "high": 0.027084821428571507,
+    "races_better": 11,
+    "races": 42
+   },
+   "vs_habits": {
+    "mean": -2.1887499999999998,
+    "low": -2.3157767857142857,
+    "high": -2.0513690476190476,
+    "races_better": 42,
+    "races": 42
+   }
+  },
+  "Best fixed stop lap": {
+   "mean_place": 8.394047619047617,
+   "vs_fixed": {
+    "mean": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "races_better": 0,
+    "races": 42
+   },
+   "vs_habits": {
+    "mean": -2.1989285714285716,
+    "low": -2.331075892857143,
+    "high": -2.058452380952381,
+    "races_better": 42,
+    "races": 42
+   }
+  },
+  "Agent": {
+   "mean_place": 9.253869047619046,
+   "vs_fixed": {
+    "mean": 0.8598214285714283,
+    "low": 0.7646398809523809,
+    "high": 0.9613110119047615,
+    "races_better": 0,
+    "races": 42
+   },
+   "vs_habits": {
+    "mean": -1.3391071428571428,
+    "low": -1.4695877976190475,
+    "high": -1.201546130952381,
+    "races_better": 42,
+    "races": 42
+   }
+  }
+ }
+}
