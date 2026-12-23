@@ -49,7 +49,7 @@ def test_a_planned_stop_costs_the_pit_loss(quiet, d):
     assert (stops[:, car] == 2).all() and (np.delete(stops, car, 1) == 1).all()
     k = 20 - 12  # traces start on lap 12
     lost = gaps[k, :, car] - gaps[k - 1, :, car] if gaps[k - 1, :, car].min() > 0 else gaps[k, :, car]
-    assert lost.mean() == pytest.approx(20 + X[car, I["gap"]], abs=X[np.argsort(d["order"][10])[1], I["gap"]] + .5)
+    assert lost.mean() == pytest.approx(20 + float(X[car, I["gap"]]), abs=float(X[np.argsort(d["order"][10])[1], I["gap"]]) + .5)
     assert finish[:, car].mean() > 1
 
 
