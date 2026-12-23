@@ -1,10 +1,12 @@
 name: Label pull requests
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] reads only file names, never checks out PR code
+  pull_request:
     types: [opened, synchronize]
 permissions: {}
 jobs:
   label:
+    # Dependabot labels its own pull requests, and forks get a read-only token.
+    if: github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions: { contents: read, pull-requests: write, issues: write }
     steps:

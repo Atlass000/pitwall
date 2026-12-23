@@ -323,16 +323,17 @@ def export(name: Literal["laps", "stints", "pit", "weather", "race_control", "re
 
 
 app.include_router(api)
-DEMO = {"Dashboard.html", *re.findall(r'<script src="([^"]+)"', (ROOT / "Dashboard.html").read_text(encoding="utf8"))}
+# Requests pick an entry here. They never form a path.
+DEMO = {name: ROOT / name for name in ("Dashboard.html", *re.findall(r'<script src="([^"]+)"', (ROOT / "Dashboard.html").read_text(encoding="utf8")))}
 
 
 @app.get("/demo/{path:path}", include_in_schema=False)
 def demo(path: str):
     """The original synthetic dashboard. Only files it references are served."""
-    path = path or "Dashboard.html"
-    if path not in DEMO:
+    file = DEMO.get(path or "Dashboard.html")
+    if file is None:
         raise HTTPException(404)
-    return Response((ROOT / path).read_bytes(), media_type="text/html" if path.endswith("html") else "text/javascript")
+    return Response(file.read_bytes(), media_type="text/html" if file.suffix == ".html" else "text/javascript")
 
 
 if (ROOT / "web" / "dist").exists():

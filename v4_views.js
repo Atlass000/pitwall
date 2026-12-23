@@ -38,7 +38,7 @@ document.addEventListener('change',async e=>{
  else if((id==='realReport'||id==='realFrames')&&e.target.files.length){
     try{
         const file=e.target.files[0];if(file.size>5000000)throw Error('5 MB limit');
-        const d=JSON.parse(await file.text());
+        const d=JSON.parse(await file.text(),(k,v)=>typeof v==='string'?v.replace(/[<>"'`&]/g,''):v);
         if(id==='realReport')realReport=checkReport(d);
         else{realFrames=checkAnchors(d);realCut=0;realCar=0}
         realErr=''

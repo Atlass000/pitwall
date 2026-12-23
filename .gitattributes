@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.stl binary
+*.npz binary
+*.pkl binary
+web/dist/** linguist-generated
+web/package-lock.json linguist-generated
+data/** linguist-generated
+docs/** linguist-documentation
