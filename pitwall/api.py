@@ -296,6 +296,11 @@ def models():
     return out
 
 
+@api.get("/statistics")
+def statistics():
+    return json.loads((REPORTS / "statistics.json").read_text())
+
+
 class LapRequest(BaseModel):
     era: Literal["2025", "2026"] = "2026"
     strategy: Literal["optimal", "greedy", "none"] = "optimal"
