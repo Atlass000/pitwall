@@ -39,6 +39,8 @@ jobs:
         with: { python-version: "${{ matrix.python }}", cache: pip, cache-dependency-path: pyproject.toml }
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -e ".[dev]" pytest-cov
+      - name: Build the open history data (F1DB, CC BY 4.0, fixed version and checksum)
+        run: python -m pitwall.history --download
       - name: Platform tests (race-archive tests skip themselves here)
         run: python -m pytest -q --cov=pitwall --cov-report=xml --cov-report=term
       - name: Original V4 tests

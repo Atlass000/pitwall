@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- History since 1950 from F1DB, with an API. Every driver season total since 1991 rebuilds exactly.
+- Pre-race winner and retirement forecasts beat their baselines on 2014 to 2022, a clean test. The title simulation tied a points-gap rule, so that rule is the default.
 - Security: imported files in the original demo can no longer inject markup, and local servers map requests to a fixed file list.
 - Fixed: the tyres page failed with pandas 2.
 - Security: PyArrow 26.0.1 or newer is required (CVE-2026-25087 and a flaw in its bundled Brotli). CI tools and Docker images are pinned by hash.

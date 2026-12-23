@@ -15,6 +15,8 @@ Race analysis built on real Formula 1 timing data: lap-by-lap replay, win foreca
 | 2025, 24 races | 0.788 | 0.558 | −0.230 (−0.361 to −0.087) |
 | 2026, 23 races, new rules | 1.066 | 0.945 | −0.121 (−0.229 to −0.013) |
 
+**Before the start.** A second study used [F1DB](https://github.com/f1db/f1db) results since 1950, and a [plan written before scoring](docs/PROTOCOL_V6.md). On 182 races from 2014 to 2022, never used before, the winner forecast scored 1.301 against 1.515 for grid position alone: −0.214 (−0.356 to −0.091). The title simulation only tied a one-line points-gap rule, so the simple rule stayed the default.
+
 Several other models lost to simple rules. They are listed in the [validation report](docs/VALIDATION_REPORT.md) and on the Model results page.
 
 ## Run it on Windows
@@ -31,6 +33,8 @@ Several other models lost to simple rules. They are listed in the [validation re
 
 ```
 python -m pitwall.etl        raw downloads to Parquet and DuckDB
+python -m pitwall.history    results since 1950, add --download the first time
+python -m pitwall.forecast test    pre-race winner, retirement and title study, 5 minutes. Needs: pip install -e .[study]
 python -m pitwall.predict    full study: folds, then tests. Overwrites models and reports
 python -m pitwall.publish    out-of-sample forecasts for the dashboard
 python -m pitwall.strategy   tyre and pit reports

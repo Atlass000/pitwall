@@ -1,0 +1,138 @@
+"""History and pre-race forecasts. Tests marked `built` need: python -m pitwall.history --download"""
+import numpy as np
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+from pitwall import forecast, history
+
+built = pytest.mark.skipif(not history.DB.exists(), reason="history not built")
+
+
+@pytest.mark.parametrize("text,kind", [("Engine", "mechanical"), ("Collision damage", "accident"), ("Spun off", "accident"), ("Driver unwell", "other"), ("Gearbox", "mechanical"), (None, None), ("", None)])
+def test_retirement_reasons(text, kind):
+    assert history.retirement_kind(text) == kind
+
+
+def test_download_refuses_a_changed_file(tmp_path, monkeypatch):
+    class Reply:
+        def __enter__(self): return self
+        def __exit__(self, *_): return False
+        def read(self, _): return b"not the file"
+    monkeypatch.setattr(history.urllib.request, "urlopen", lambda *a, **k: Reply())
+    with pytest.raises(ValueError, match="checksum"):
+        history.download(tmp_path / "x.zip")
+    assert not (tmp_path / "x.zip").exists()
+
+
+def test_shared_favourites_share_the_credit():
+    assert forecast.favourite(np.array([.5, .3, .2])) == 1
+    assert forecast.favourite(np.array([.4, .4, .2])) == .5
+    assert forecast.favourite(np.array([.2, .5, .3])) == 0
+
+
+def test_points_scales():
+    assert forecast.scale(2002)[0] == 10 and forecast.scale(2009)[1] == 8 and forecast.scale(2010).sum() == 101
+    assert forecast.scale(2021, True).tolist() == [3, 2, 1] and forecast.scale(2022, True).sum() == 36
+
+
+def test_order_model_learns_a_planted_effect():
+    rng = np.random.default_rng(0)
+    races = []
+    for _ in range(300):
+        d = pd.DataFrame(dict(x=rng.normal(size=10), noise=rng.normal(size=10)))
+        races.append(d.iloc[np.argsort(-(1.5 * d.x + rng.gumbel(size=10)))])
+    m = forecast.Order(["x", "noise"], l2=.01, depth=3).fit(races)
+    assert m.w[0] / m.std[0] == pytest.approx(1.5, abs=.2)
+    assert abs(m.w[1] / m.std[1]) < .15
+
+
+@built
+def test_race_points_rebuild_every_official_season_total():
+    c = history.checks({n: history.table(n) for n in ("results", "sprint", "driver_standings", "races")})
+    assert c["driver_seasons_checked"] > 800
+    assert c["mismatches"] == [] and c["duplicate_results"] == 0
+
+
+@built
+def test_later_races_cannot_change_earlier_features(monkeypatch):
+    keep = history.prerace(2018)
+    cut = int(keep[keep.year == 2020].race_id.min())
+    real = history.table
+
+    def corrupted(name):
+        t = real(name)
+        if "race_id" in t:
+            later = t.race_id > cut
+            for c in t.columns.intersection(["points", "time_millis", "q1_millis", "q2_millis", "q3_millis", "grid_position_number", "position_display_order"]):
+                t.loc[later, c] = t.loc[later, c].sample(frac=1, random_state=1).to_numpy()
+        return t
+    monkeypatch.setattr(history, "table", corrupted)
+    after = history.prerace(2018)
+    a, b = (d[d.race_id <= cut].sort_values(["race_id", "driver_id"])[history.FEATURES].to_numpy(float) for d in (keep, after))
+    np.testing.assert_allclose(a, b)
+    assert not np.allclose(keep[keep.race_id > cut].sort_values(["race_id", "driver_id"]).form, after[after.race_id > cut].sort_values(["race_id", "driver_id"]).form)
+
+
+@built
+def test_this_race_result_is_not_a_feature_of_itself(monkeypatch):
+    """Swap the finishing order and points of one race. Its own features must stay the same."""
+    keep = history.prerace(2018)
+    one = int(keep[keep.year == 2021].race_id.iloc[0])
+    real = history.table
+
+    def flipped(name):
+        t = real(name)
+        if name == "results":
+            m = t.race_id == one
+            t.loc[m, "position_display_order"] = t.loc[m, "position_display_order"].to_numpy()[::-1]
+            t.loc[m, "points"] = 0
+        return t
+    monkeypatch.setattr(history, "table", flipped)
+    after = history.prerace(2018)
+    a, b = (d[d.race_id == one].set_index("driver_id")[history.FEATURES].sort_index() for d in (keep, after))
+    np.testing.assert_allclose(a.to_numpy(float), b.to_numpy(float))
+
+
+@built
+def test_title_chances_are_probabilities_and_end_with_the_champion():
+    early, end = forecast.title(2008, 10, 500), forecast.title(2008, 18, 200)
+    assert sum(d["title"] for d in early["drivers"]) == pytest.approx(1)
+    assert sum(c["title"] for c in early["constructors"]) == pytest.approx(1)
+    assert end["drivers"][0]["driver"] == "lewis-hamilton" and end["drivers"][0]["title"] == 1 and end["remaining"] == 0
+    # Double points at the 2014 finale: 50 for a win, not 25.
+    assert forecast.title(2014, 18, 50)["max_points"] == 50
+
+
+@built
+def test_history_api():
+    from pitwall import routes_history
+    from pitwall.api import app
+    client = TestClient(app, raise_server_exceptions=False)
+    get = lambda u: client.get("/api/v1/history/" + u)
+    s = get("seasons").json()["seasons"]
+    assert s[0]["year"] == 1950 and s[0]["driver"] == "Nino Farina" and len(s) == 77
+    race = get("races/2008/1").json()
+    assert race["results"][0]["driver"] == "Lewis Hamilton"
+    if routes_history.prerace_rows():
+        assert sum(r["win"] or 0 for r in race["results"]) == pytest.approx(1, abs=.01)
+        assert race["forecast"]["kind"] == "predicted" and race["forecast"]["trained_on"] == "2000 to 2007"
+    t = get("title/2008/17").json()
+    assert t["kind"] == dict(chance="predicted", simulated="simulated", points="measured")
+    assert sum(d["chance"] for d in t["drivers"]) == pytest.approx(1, abs=.01)
+    assert get("races/2008/29").status_code == 404 and get("title/2008/25").status_code == 404 and get("seasons/1949").status_code == 422
+
+
+@built
+def test_published_report_matches_the_published_forecasts():
+    import json
+
+    from pitwall.config import REPORTS, STORE
+    file = STORE / "published" / "prerace.parquet"
+    if not file.exists():
+        pytest.skip("forecasts not published")
+    report = json.loads((REPORTS / "forecast_v6.json").read_text())
+    f = pd.read_parquet(file).merge(history.prerace(2004)[["race_id", "driver_id", "year", "finish", "dnf"]].astype({"driver_id": str}), on=["race_id", "driver_id"])
+    won = f[(f.finish == 1) & f.year.between(2014, 2022)]
+    assert -np.log(won.win).mean() == pytest.approx(report["test"]["winner"]["Blend"]["nll"], abs=1e-6)
+    assert report["decision"]["title"] == "Gap" and report["test"]["title_vs_gap"]["Simulation"]["vs_baseline"]["high"] > 0

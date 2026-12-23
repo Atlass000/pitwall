@@ -1,10 +1,9 @@
 """Pre-race winner, retirement and title forecasts on decades of results. Plan: docs/PROTOCOL_V6.md
 
 python -m pitwall.forecast dev     development seasons, 2004-2013
-python -m pitwall.forecast test    the single scoring run on 2014-2022, plus 2023-2026
+python -m pitwall.forecast test    the single scoring run on 2014-2022, plus 2023-2026, and the files the app reads
 """
 import json
-import pickle
 import sys
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -13,7 +12,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
 
-from .config import MODELS, REPORTS, THREADS
+from .config import REPORTS, STORE, THREADS
 from .history import FEATURES, prerace, table
 from .predict import fill_to, paired, plackett, softmax
 
@@ -125,7 +124,7 @@ def history(data, year):
     return [g for _, g in data[(data.year < year) & (data.year >= year - WINDOW)].groupby("race_id")]
 
 
-def winner_scores(data, years, names=None):
+def winner_scores(data, years, names=None, keep=None):
     rows = []
     for y, races in by_race(data, years):
         past = history(data, y)
@@ -134,6 +133,9 @@ def winner_scores(data, years, names=None):
             preds = {m: f.predict(d) for m, f in fits.items()}
             if all(b in preds for b in BLEND):
                 preds["Blend"] = {k: np.mean([preds[b][k] for b in BLEND], 0) for k in ("win", "podium")}
+            if keep is not None:
+                b = preds["Blend"]
+                keep.append(pd.DataFrame(dict(race_id=d.race_id.astype(int), driver_id=d.driver_id.astype(str), win=b["win"], podium=b["podium"], grid_only=preds["Grid"]["win"])))
             pod = d.finish.to_numpy() <= 3
             for m, p in preds.items():
                 rows.append(dict(model=m, year=y, race_id=int(d.race_id.iloc[0]), circuit=d.circuit_id.iloc[0], nll=-np.log(max(p["win"][0], 1e-4)), top1=favourite(p["win"]),
@@ -151,7 +153,7 @@ def summarise(rows, base, unit="race_id", measure="nll", extra=("top1", "podium"
 
 
 # ------------------------------------------------------------ retirement
-def dnf_scores(data, years):
+def dnf_scores(data, years, keep=None):
     from lightgbm import LGBMClassifier
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import roc_auc_score
@@ -169,6 +171,8 @@ def dnf_scores(data, years):
         past, now = data[(data.year < y) & (data.year >= y - WINDOW)], data[data.year == y]
         fits = {"Logistic": make_pipeline(StandardScaler(), LogisticRegression(C=.1)), "LightGBM": LGBMClassifier(num_leaves=4, n_estimators=120, learning_rate=.03, min_child_samples=100, reg_lambda=20, verbose=-1, n_jobs=THREADS, random_state=0)}
         preds = {"Field rate": now.recent_rate.to_numpy(), **{m: f.fit(past[cols], past.dnf).predict_proba(now[cols])[:, 1] for m, f in fits.items()}}
+        if keep is not None:
+            keep.append(pd.DataFrame(dict(race_id=now.race_id.astype(int), driver_id=now.driver_id.astype(str), retire=np.clip(preds["Logistic"], .005, .95))))
         for m, p in preds.items():
             p = np.clip(p, .005, .95)
             t = now.assign(ll=-(now.dnf * np.log(p) + (1 - now.dnf) * np.log(1 - p)))
@@ -320,12 +324,13 @@ def main(mode):
                 s = title_scores(DEV, a, b, beta, 600)
                 print(a, b, s.groupby("model").brier.mean().round(4).to_dict())
         return
-    out = dict(created_utc=datetime.now(timezone.utc).isoformat(), protocol="docs/PROTOCOL_V6.md", settings=SETTINGS, chosen=CHOSEN)
+    out = dict(created_utc=datetime.now(timezone.utc).isoformat(), protocol="docs/PROTOCOL_V6.md", settings=SETTINGS, chosen=CHOSEN, decision=DECISION)
+    wins, exits = [], []
     for name, years in (("development", DEV), ("test", TEST), ("seen", SEEN)):
-        w = winner_scores(data, years)
+        w = winner_scores(data, years, keep=wins)
         t = title_scores(years, **SETTINGS)
         season = t.groupby(["model", "year"], as_index=False).brier.mean()
-        out[name] = dict(winner=summarise(w, "Grid"), retirement=dnf_scores(data, years), title_vs_leader=summarise(season, "Leader", "year", "brier", ()), title_vs_gap=summarise(season, "Gap", "year", "brier", ()),
+        out[name] = dict(winner=summarise(w, "Grid"), winner_vs_form=summarise(w, "Grid + form"), retirement=dnf_scores(data, years, exits), title_vs_leader=summarise(season, "Leader", "year", "brier", ()), title_vs_gap=summarise(season, "Gap", "year", "brier", ()),
                          title_by_stage=t.assign(stage=t.after / t.groupby("year").after.transform("max")).assign(third=lambda d: np.minimum((d.stage * 3).astype(int), 2)).groupby(["model", "third"]).brier.mean().unstack().round(4).to_dict("index"))
         pw = w[w.model == CHOSEN["winner"]]
         out[name]["races"] = pw[["year", "race_id", "circuit", "nll", "top1", "p_winner"]].to_dict("records")
@@ -334,12 +339,13 @@ def main(mode):
             print("--", k)
             show(out[name][k], m)
     (REPORTS / "forecast_v6.json").write_text(json.dumps(out, indent=1, default=str))
-    past = history(data, 2027)
-    MODELS.mkdir(exist_ok=True)
-    (MODELS / "prerace_v6.pkl").write_bytes(pickle.dumps(dict(models={m: WINNER[m]().fit(past) for m in {"Grid", *BLEND}}, chosen=CHOSEN["winner"], trained_on="2019-2026", features=FEATURES)))
+    (STORE / "published").mkdir(exist_ok=True)
+    pd.concat(wins).merge(pd.concat(exits), on=["race_id", "driver_id"]).to_parquet(STORE / "published" / "prerace.parquet", index=False)
 
 
+# The candidates frozen before the test, then what the decision rule made of them.
 CHOSEN = dict(winner="Blend", retirement="Logistic", title="Simulation")
+DECISION = dict(winner="Blend", retirement="Logistic", title="Gap", note="The title simulation beat the leader rule but only tied the points-gap rule on 2014-2022, so the simpler rule is the default.")
 
 if __name__ == "__main__":
     from pitwall import forecast

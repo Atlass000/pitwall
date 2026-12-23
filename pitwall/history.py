@@ -14,7 +14,9 @@ import pandas as pd
 
 from .config import LOCAL, STORE
 
-URL = "https://github.com/f1db/f1db/releases/latest/download/f1db-csv.zip"
+VERSION = "v2026.23.0"  # change both lines together to take a newer release
+SHA256 = "4507ecb6ccdaba59a65432bcf2645bee9473a5d7ee04e70295c420a57a353780"
+URL = f"https://github.com/f1db/f1db/releases/download/{VERSION}/f1db-csv.zip"
 ZIP = LOCAL / "f1db" / "f1db-csv.zip"
 H = STORE / "history"
 DB = STORE / "history.duckdb"
@@ -44,7 +46,8 @@ def download(path=ZIP):
     path.parent.mkdir(parents=True, exist_ok=True)
     with urllib.request.urlopen(URL, timeout=120) as r:  # noqa: S310 - fixed https address
         body = r.read(60_000_000)
-    zipfile.ZipFile(io.BytesIO(body)).testzip()
+    if hashlib.sha256(body).hexdigest() != SHA256:
+        raise ValueError("The F1DB download does not match its expected checksum")
     temp = path.with_suffix(".tmp")
     temp.write_bytes(body)
     temp.replace(path)

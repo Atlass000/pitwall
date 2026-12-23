@@ -1,0 +1,124 @@
+"""History since 1950 and pre-race forecasts. Data: F1DB (CC BY 4.0)."""
+import json
+from functools import lru_cache
+from typing import Annotated
+
+import numpy as np
+import pandas as pd
+from fastapi import APIRouter, HTTPException, Path, Query
+
+from . import forecast
+from .config import REPORTS, STORE
+from .history import DB, table
+
+router = APIRouter(prefix="/api/v1/history", tags=["history"])
+Year = Annotated[int, Path(ge=1950, le=2026)]
+SOURCE = dict(kind="measured", source="F1DB", licence="CC BY 4.0")
+
+
+@lru_cache(maxsize=1)
+def store():
+    if not DB.exists():
+        raise HTTPException(503, "History is not built. Run: python -m pitwall.history --download")
+    t = {n: table(n) for n in ("races", "results", "sprint", "driver_standings", "constructor_standings", "drivers", "constructors", "circuits")}
+    t["races"] = t["races"].sort_values(["year", "round"]).reset_index(drop=True)
+    names = t["drivers"].set_index("id").name.to_dict() | t["constructors"].set_index("id").name.to_dict()
+    return t, {str(k): str(v) for k, v in names.items()}
+
+
+@lru_cache(maxsize=1)
+def prerace_rows():
+    file = STORE / "published" / "prerace.parquet"
+    return {k: g.set_index("driver_id") for k, g in pd.read_parquet(file).groupby("race_id")} if file.exists() else {}
+
+
+def rows(frame):
+    return json.loads(frame.to_json(orient="records"))
+
+
+def named(frame, *columns):
+    names = store()[1]
+    for c in columns:
+        frame[c.removesuffix("_id")] = frame[c].map(lambda v: names.get(str(v), str(v)))
+    return frame
+
+
+@router.get("/seasons")
+def seasons():
+    t, _ = store()
+    first = t["driver_standings"][t["driver_standings"].position_number == 1].drop_duplicates("year")
+    out = named(first[["year", "driver_id", "points"]].copy(), "driver_id").drop(columns="driver_id")
+    teams = t["constructor_standings"][t["constructor_standings"].position_number == 1].drop_duplicates("year")
+    out = out.merge(named(teams[["year", "constructor_id"]].copy(), "constructor_id").drop(columns="constructor_id"), on="year", how="left")
+    out = out.merge(t["races"].groupby("year").size().rename("races"), on="year")
+    wins = t["results"][t["results"].position_number == 1].groupby("year").driver_id.nunique().rename("winners")
+    return dict(SOURCE, seasons=rows(out.merge(wins, on="year").sort_values("year")))
+
+
+@router.get("/seasons/{year}")
+def season(year: Year):
+    t, _ = store()
+    pick = lambda n, c: rows(named(t[n][t[n].year == year].sort_values("position_display_order")[["position_text", c, "points"]].copy(), c))
+    races = t["races"][t["races"].year == year]
+    r = t["results"][t["results"].year == year]
+    lead = lambda mask, name: named(r[mask].drop_duplicates("race_id")[["race_id", "driver_id"]].copy(), "driver_id").set_index("race_id").driver.rename(name)
+    cal = races[["id", "round", "date", "official_name", "grand_prix_id", "circuit_id"]].merge(lead(r.position_number == 1, "winner"), left_on="id", right_index=True, how="left")
+    gone = r[r.started].assign(out=lambda d: d.kind.notna()).groupby("race_id").out.mean().rename("retired")
+    cal = cal.merge(lead(r.grid_position_number == 1, "pole"), left_on="id", right_index=True, how="left").merge(gone, left_on="id", right_index=True, how="left")
+    cal["forecast"] = cal.id.isin(prerace_rows())
+    return dict(SOURCE, year=year, drivers=pick("driver_standings", "driver_id"), constructors=pick("constructor_standings", "constructor_id"), races=rows(cal.drop(columns="id")))
+
+
+@router.get("/races/{year}/{rd}")
+def race(year: Year, rd: Annotated[int, Path(ge=1, le=30)]):
+    t, _ = store()
+    m = t["races"][(t["races"].year == year) & (t["races"]["round"] == rd)]
+    if m.empty:
+        raise HTTPException(404, "No such race")
+    race_id = int(m.id.iloc[0])
+    r = t["results"][t["results"].race_id == race_id].sort_values("position_display_order")
+    out = named(r[["position_text", "driver_id", "constructor_id", "grid_position_text", "laps", "points", "reason_retired", "kind"]].copy(), "driver_id", "constructor_id")
+    f = prerace_rows().get(race_id)
+    if f is not None:
+        out = out.merge(f.drop(columns="race_id"), left_on="driver_id", right_index=True, how="left")
+    return dict(SOURCE, year=year, round=rd, name=m.official_name.iloc[0], date=str(m.date.iloc[0]), circuit=m.circuit_id.iloc[0], results=rows(out),
+                forecast=None if f is None else dict(kind="predicted", known="on the grid, before the start", trained_on=f"{year - forecast.WINDOW} to {year - 1}", winner=forecast.DECISION["winner"], retirement=forecast.DECISION["retirement"]))
+
+
+@router.get("/drivers")
+def drivers(q: str = Query("", max_length=40), limit: int = Query(20, ge=1, le=100)):
+    t, _ = store()
+    r = t["results"][t["results"].started]
+    s = r.groupby("driver_id").agg(starts=("race_id", "nunique"), wins=("position_number", lambda v: int((v == 1).sum())), podiums=("position_number", lambda v: int((v <= 3).sum())), first=("year", "min"), last=("year", "max"))
+    champions = t["driver_standings"][t["driver_standings"].position_number == 1].groupby("driver_id").year.nunique()
+    s["titles"] = champions.reindex(s.index).fillna(0).astype(int)
+    s = named(s.reset_index(), "driver_id")
+    s = s[s.driver.str.contains(q, case=False, regex=False)].sort_values(["wins", "podiums", "starts"], ascending=False)
+    return dict(SOURCE, drivers=rows(s.head(limit)))
+
+
+@lru_cache(maxsize=128)
+def title_chances(year, after):
+    names = store()[1]
+    sim = forecast.title(year, after, 3000, forecast.SETTINGS["drift"], forecast.SETTINGS["team_drift"])
+    gap = forecast.gap_probability([d["points"] for d in sim["drivers"]], sim["max_points"], forecast.SETTINGS["beta"])
+    if not sim["remaining"]:
+        gap = np.array([d["title"] for d in sim["drivers"]])
+    table = [dict(driver=names.get(d["driver"], d["driver"]), team=names.get(d["team"], d["team"]), points=d["points"], chance=round(float(g), 4), simulated=round(d["title"], 4), low=d["low"], high=d["high"], can_win=d["can_win"])
+             for d, g in zip(sim["drivers"], gap)]
+    return dict(year=year, after=after, remaining=sim["remaining"], max_points=sim["max_points"], drivers=sorted(table, key=lambda d: (-d["chance"], -d["points"])), constructors=[dict(c, team=names.get(c["team"], c["team"])) for c in sim["constructors"]],
+                kind=dict(chance="predicted", simulated="simulated", points="measured"), note=forecast.DECISION["note"])
+
+
+@router.get("/title/{year}/{after}")
+def title(year: Annotated[int, Path(ge=2004, le=2026)], after: Annotated[int, Path(ge=1, le=30)]):
+    t, _ = store()
+    last = int(t["races"][t["races"].year == year]["round"].max())
+    if after > last:
+        raise HTTPException(404, f"The season has {last} rounds")
+    return title_chances(year, after)
+
+
+@router.get("/forecast-report")
+def report():
+    return json.loads((REPORTS / "forecast_v6.json").read_text())

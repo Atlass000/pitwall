@@ -22,6 +22,7 @@ if not exist "local\store\pitwall.duckdb" (
     exit /b 1
   )
 )
+if not exist "local\store\history.duckdb" ".venv\Scripts\python.exe" -m pitwall.history --download || goto failed
 ".venv\Scripts\python.exe" -m pytest -q || goto failed
 echo.
 echo Ready. Double-click START.cmd to open Pitwall.

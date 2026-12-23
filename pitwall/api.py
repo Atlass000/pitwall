@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, strategy
+from . import __version__, routes_history, strategy
 from . import season as season_mod
 from .config import MODELS, REPORTS, ROOT, STORE
 from .features import FEATURES, NOMINAL, form_table, frames
@@ -291,7 +291,7 @@ def telemetry(season: Season, rd: Round, code: str, lap: int):
 
 @api.get("/models")
 def models():
-    out = {n: json.loads((REPORTS / f"{n}.json").read_text()) for n in ("race_model", "pit_model", "strategy_model", "season_model")}
+    out = {n: json.loads((REPORTS / f"{n}.json").read_text()) for n in ("race_model", "pit_model", "strategy_model", "season_model", "forecast_v6")}
     out["protocol"] = "docs/VALIDATION_PROTOCOL.md"
     return out
 
@@ -323,6 +323,7 @@ def export(name: Literal["laps", "stints", "pit", "weather", "race_control", "re
 
 
 app.include_router(api)
+app.include_router(routes_history.router)
 # Requests pick an entry here. They never form a path.
 DEMO = {name: ROOT / name for name in ("Dashboard.html", *re.findall(r'<script src="([^"]+)"', (ROOT / "Dashboard.html").read_text(encoding="utf8")))}
 

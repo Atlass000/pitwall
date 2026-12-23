@@ -44,7 +44,25 @@ def report():
     out += ["", "The pit table was first adopted after seeing 2025 and 2026. The 2024 folds, checked later, support the same choice.", "", "The championship simulation beat the leader rule only in 2025.", "",
             f"Pit loss in 2026: circuit history {st['pit_loss']['circuit_history']:.2f} s mean error, one global average {st['pit_loss']['single_average']:.2f} s.", "",
             "Disclosure: the tyre-wear fit had a shrinkage bug that was found after its 2026 score had been seen. The fix was checked on 2025 only. The 2026 wear score is therefore not a clean test.", ""]
+    out += before_the_start()
     (ROOT / "docs/VALIDATION_REPORT.md").write_text("\n".join(out), encoding="utf8")
+
+
+def before_the_start():
+    r = json.loads((REPORTS / "forecast_v6.json").read_text())
+    out = ["# V6: before the start and over the season", "", "Plan: [PROTOCOL_V6.md](PROTOCOL_V6.md). Settings were chosen on 2004 to 2013 and committed before 2014 to 2022 was scored, once. Data: F1DB, CC BY 4.0.", ""]
+    ci = lambda v: f"{v['mean']:+.3f} ({v['low']:+.3f} to {v['high']:+.3f})"
+    for key, title in (("test", "Clean test: 2014 to 2022"), ("development", "Development: 2004 to 2013"), ("seen", "2023 to 2026, seasons V5 had already looked at")):
+        b = r[key]
+        out += [f"## {title}", "", "| Winner model | Log loss | Right favourite | Podium Brier | vs grid (95% CI) | vs grid + form |", "|" + "---|" * 6]
+        out += [f"| {m} | {x['nll']:.3f} | {x['top1']:.1%} | {x['podium']:.3f} | {ci(x['vs_baseline'])} | {ci(b['winner_vs_form'][m]['vs_baseline'])} |" for m, x in b["winner"].items()]
+        out += ["", "| Retirement model | Log loss | AUC | vs field rate (95% CI) |", "|---|---|---|---|", *[f"| {m} | {x['nll']:.4f} | {x['auc']:.3f} | {ci(x['vs_baseline'])} |" for m, x in b["retirement"].items()]]
+        out += ["", "| Title method | Brier | vs leader (95% CI) | vs points gap (95% CI) |", "|---|---|---|---|", *[f"| {m} | {x['brier']:.3f} | {ci(x['vs_baseline'])} | {ci(b['title_vs_gap'][m]['vs_baseline'])} |" for m, x in b["title_vs_leader"].items()], ""]
+    d = r["decision"]
+    out += [f"**Decision.** Winner: {d['winner']}. Retirement: {d['retirement']}. Title: {d['title']}. {d['note']}", "",
+            "The comparison with grid + form was added after the test was scored. The run was repeated once to add it and to save the forecasts. All scores were identical.", "",
+            "Limits: retirement forecasts beat the average rate by a small margin and separate cars poorly (AUC near 0.6). Title scores rest on nine test seasons. The points-gap rule gives close to 0% to rivals who can still win late in a season, so the app shows the simulation beside it.", ""]
+    return out
 
 
 def dictionary():
