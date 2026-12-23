@@ -8,7 +8,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 URL = "http://127.0.0.1:8765/"
-VIEWS = ["race", "strategy", "simulator", "championship", "history", "drivers", "tyres", "telemetry", "engineering", "models", "forecasts", "statistics", "research", "data"]
+VIEWS = ["race", "strategy", "simulator", "championship", "history", "drivers", "tyres", "telemetry", "engineering", "wing", "models", "forecasts", "statistics", "research", "data"]
 
 
 def main(out=None):

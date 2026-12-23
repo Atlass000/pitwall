@@ -8,11 +8,12 @@ import { StrategyView, TyresView } from './strategy'
 import { DriversView, TelemetryView, ChampionshipView } from './drivers'
 import { HistoryView, ForecastsView } from './history'
 import { SimulatorView } from './sim'
+import { WingView } from './wing'
 import { StatisticsView, ResearchView } from './science'
 import { EngineeringView, ModelsView, DataView } from './lab'
 
-const VIEWS = { race: 'Race replay', strategy: 'Strategy', simulator: 'What if', championship: 'Championship', history: 'History since 1950', drivers: 'Drivers and teams', tyres: 'Tyres and pit stops', telemetry: 'Telemetry', engineering: 'Lap simulation', models: 'Live win forecast', forecasts: 'Before the start', statistics: 'Statistics', research: 'Research', data: 'Data' } as const
-const AREAS: [string, View[]][] = [['Race', ['race', 'strategy', 'simulator']], ['Season', ['championship', 'history']], ['Drivers and tyres', ['drivers', 'tyres', 'telemetry']], ['Engineering', ['engineering']], ['Evidence', ['models', 'forecasts', 'statistics', 'research', 'data']]]
+const VIEWS = { race: 'Race replay', strategy: 'Strategy', simulator: 'What if', championship: 'Championship', history: 'History since 1950', drivers: 'Drivers and teams', tyres: 'Tyres and pit stops', telemetry: 'Telemetry', engineering: 'Lap simulation', wing: 'Wing and airflow', models: 'Live win forecast', forecasts: 'Before the start', statistics: 'Statistics', research: 'Research', data: 'Data' } as const
+const AREAS: [string, View[]][] = [['Race', ['race', 'strategy', 'simulator']], ['Season', ['championship', 'history']], ['Drivers and tyres', ['drivers', 'tyres', 'telemetry']], ['Engineering', ['engineering', 'wing']], ['Evidence', ['models', 'forecasts', 'statistics', 'research', 'data']]]
 type View = keyof typeof VIEWS
 const read = (): { view: View; sel: Sel } => {
   const [v, s, r, l, c] = location.hash.slice(1).split('/')
@@ -39,7 +40,7 @@ function App() {
       {(view === 'race' || view === 'strategy' || view === 'simulator') && (races.data ? view === 'race' ? <RaceView races={races.data} sel={sel} pick={pick} toStrategy={() => go('strategy')} /> : view === 'strategy' ? <StrategyView races={races.data} sel={sel} pick={pick} /> : <SimulatorView races={races.data} sel={sel} pick={pick} /> : <State error={races.error} what="Loading the race list" />)}
       {view === 'tyres' && <TyresView />}{view === 'drivers' && <DriversView />}{view === 'telemetry' && <TelemetryView />}{view === 'championship' && <ChampionshipView />}
       {view === 'history' && <HistoryView />}{view === 'forecasts' && <ForecastsView />}{view === 'statistics' && <StatisticsView />}{view === 'research' && <ResearchView />}
-      {view === 'engineering' && <EngineeringView />}{view === 'models' && <ModelsView />}{view === 'data' && <DataView />}
+      {view === 'wing' && <WingView />}{view === 'engineering' && <EngineeringView />}{view === 'models' && <ModelsView />}{view === 'data' && <DataView />}
     </main>
     <footer className="note"><span className="tag measured">measured</span> comes from archived timing. <span className="tag estimated">estimated</span> is fitted to it. <span className="tag predicted">predicted</span> comes from a model tested on races it never saw. <span className="tag simulated">simulated</span> depends on stated assumptions. Independent project, not affiliated with Formula 1. <a href="/demo/Dashboard.html">Open the original simulated demo</a></footer>
   </>
