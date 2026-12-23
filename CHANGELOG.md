@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Research library: 40 checked sources with search, and what they mean for the project in docs/RESEARCH_SUMMARY.md.
 - Statistics lab: tyre life, causes of retirement, safety car detection, tyre wear, grid advantage and sensor fusion, with methods and failures in docs/MATHEMATICS.md.
 - History since 1950 from F1DB, with an API. Every driver season total since 1991 rebuilds exactly.
 - Pre-race winner and retirement forecasts beat their baselines on 2014 to 2022, a clean test. The title simulation tied a points-gap rule, so that rule is the default.

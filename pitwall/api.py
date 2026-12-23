@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, routes_history, strategy
+from . import __version__, research, routes_history, strategy
 from . import season as season_mod
 from .config import MODELS, REPORTS, ROOT, STORE
 from .features import FEATURES, NOMINAL, form_table, frames
@@ -296,6 +296,9 @@ def models():
     return out
 
 
+@api.get("/research")
+def research_search(q: str = Query("", max_length=200), topic: str | None = Query(None, max_length=60), limit: int = Query(40, ge=1, le=100)):
+    return dict(topics=research.topics(), results=research.search(q, topic, limit))
 @api.get("/statistics")
 def statistics():
     return json.loads((REPORTS / "statistics.json").read_text())

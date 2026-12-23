@@ -1,0 +1,1125 @@
+{
+ "schema_version": 1,
+ "verified_on": "2026-12-23",
+ "entries": [
+  {
+   "id": "heilmeier2020-vse",
+   "title": "Virtual Strategy Engineer: Using Artificial Neural Networks for Making Race Strategy Decisions in Circuit Motorsport",
+   "authors": [
+    "Alexander Heilmeier",
+    "André Thomaser",
+    "Michael Graf",
+    "Johannes Betz"
+   ],
+   "year": 2020,
+   "venue": "Applied Sciences 10(21), 7805",
+   "doi": "10.3390/app10217805",
+   "url": "https://www.mdpi.com/2076-3417/10/21/7805",
+   "topics": [
+    "race strategy",
+    "race simulation",
+    "pit stops"
+   ],
+   "method": "Two neural networks in sequence: a lap-level classifier for stopping, then a compound classifier used only when a stop is called. Inputs cover race and tyre progress, yellow status, stops left and rival tyre changes.",
+   "data": "F1 seasons 2014-2019: 121 races and 131,527 laps before filtering, 62,276 laps for the pit network and 2,757 stops for the compound network.",
+   "findings": "Learned decisions react to the race situation inside a simulator. Stop laps are rare, about 3.1% of the training rows.",
+   "limitations": "Wet races are left out, yearly rule and tyre changes blur the training signal, and the networks are tied to F1 rules. Accuracy figures were not in the part read.",
+   "relevance_to_pitwall": "Same target as our next-lap pit model. Its inputs on remaining stops and rival tyre changes are missing from our tyre-age table.",
+   "licence": "CC BY 3.0 (page metadata)",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-12-14",
+   "check_note": "Abstract and the first part of the paper were read; the later sections were not."
+  },
+  {
+   "id": "heilmeier2020-montecarlo",
+   "title": "Application of Monte Carlo Methods to Consider Probabilistic Effects in a Race Simulation for Circuit Motorsport",
+   "authors": [
+    "Alexander Heilmeier",
+    "Michael Graf",
+    "Johannes Betz",
+    "Markus Lienkamp"
+   ],
+   "year": 2020,
+   "venue": "Applied Sciences 10(12), 4229",
+   "doi": "10.3390/app10124229",
+   "url": "https://www.mdpi.com/2076-3417/10/12/4229/html",
+   "topics": [
+    "race strategy",
+    "race simulation",
+    "uncertainty"
+   ],
+   "method": "Lap-by-lap simulator repeated with random starts, lap noise, log-logistic pit times per team, Beta-estimated accident and failure rates, and sampled safety car phases.",
+   "data": "Open F1 timing database for 2014-2019 built on Ergast, with added incident and safety car records.",
+   "findings": "Each strategy receives a spread of outcomes, so plans can be compared on robustness as well as average result.",
+   "limitations": "Damaged cars are not modelled, caution phases are fixed before the simulated race, and some parameters are assumed. An erratum exists (Appl. Sci. 10(17), 5745).",
+   "relevance_to_pitwall": "Checklist for our strategy simulator, which draws wear, stop time and cautions but not starts, lap noise, retirements or rivals.",
+   "licence": "CC BY 3.0 (page metadata)",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-12-19",
+   "check_note": "Abstract and the first part of the paper were read; the later sections were not."
+  },
+  {
+   "id": "mendez-thraves2026-drl",
+   "title": "AI-Assisted Decision Support for Formula 1 Pit-Stop Strategy: Deep Reinforcement Learning and Mathematical Programming",
+   "authors": [
+    "Felipe Méndez",
+    "Charles Thraves"
+   ],
+   "year": 2026,
+   "venue": "arXiv preprint 2611.26909",
+   "doi": null,
+   "url": "https://arxiv.org/pdf/2611.26909",
+   "topics": [
+    "race strategy",
+    "race simulation",
+    "reinforcement learning"
+   ],
+   "method": "Five deep RL algorithms trained in a 20-car simulator with overtaking, rival stops and cautions, compared with a mixed-integer programming benchmark.",
+   "data": "Simulator calibrated on 2021-2024 races; evaluation on eight 2024 circuits, simulated and replayed.",
+   "findings": "PPO gained 0.33 positions over the benchmark in simulation and 0.49 in replays, and 0.66 over the strategies actually used. TRPO was weakest.",
+   "limitations": "Rivals do not respond to the agent, available tyre sets are inferred, one season is tested, and no working strategist has tried it.",
+   "relevance_to_pitwall": "Shows where learning may pay off: traffic and cautions with a full grid. Our one-car simulator cannot test that claim yet.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-12-01",
+   "check_note": "Abstract and the first part of the paper were read; the later sections were not."
+  },
+  {
+   "id": "fieni2025-benchmark",
+   "title": "Benchmarking Learning-Based Formula 1 Race Strategies",
+   "authors": [
+    "Giona Fieni",
+    "Joschua Wüthrich",
+    "Marc-Philippe Neumann",
+    "Mohammad H. Moradi",
+    "Christopher H. Onder"
+   ],
+   "year": 2025,
+   "venue": "Transportation Engineering (journal named in arXiv 2512.21570v2)",
+   "doi": null,
+   "url": "https://arxiv.org/html/2512.21570",
+   "topics": [
+    "race strategy",
+    "reinforcement learning",
+    "energy management"
+   ],
+   "method": "Lap-level race model with fuel, battery, compound, stop and wear decisions, solved exactly as a mixed-integer nonlinear program and approximately by an RL agent.",
+   "data": "Public tyre data for soft and hard wear, a heuristic medium compound, and one circuit (Bahrain).",
+   "findings": "The agent finished roughly 5 s behind the exact optimum over a race of about 1.5 h, mostly because of how it spread energy use.",
+   "limitations": "One car, one circuit, no traffic or temperature, and placeholder tyre curves by the authors' own description.",
+   "relevance_to_pitwall": "For a single car, direct optimisation is the stronger reference. This supports enumerating our one-stop and two-stop plans instead of training an agent.",
+   "licence": "arXiv non-exclusive distribution licence",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-11-20",
+   "check_note": "Abstract and the first part of the paper were read; the later sections were not. The year is that of the first arXiv version; the version read is stamped October 2026."
+  },
+  {
+   "id": "fieni2026-multiagent",
+   "title": "Learning-based Multi-agent Race Strategies in Formula 1",
+   "authors": [
+    "Giona Fieni",
+    "Joschua Wüthrich",
+    "Marc-Philippe Neumann",
+    "Christopher H. Onder"
+   ],
+   "year": 2026,
+   "venue": "arXiv preprint 2602.23056",
+   "doi": null,
+   "url": "https://arxiv.org/html/2602.23056",
+   "topics": [
+    "race strategy",
+    "reinforcement learning"
+   ],
+   "method": "A frozen single-car policy receives a trainable correction that depends on the opponent. Self-play trains it and Elo ratings rank the agents.",
+   "data": "Simulation of Bahrain only, with a slipstream penalty fitted for gaps of about 0.2 to 1.35 s.",
+   "findings": "Opponent-aware agents beat the single-car policy when following. The best agent reached Elo 1970 while the others stayed below 1000.",
+   "limitations": "No real race check, no safety car, weather or wider traffic, and results depend on the assumed tyre model.",
+   "relevance_to_pitwall": "Motivates a rival-response term in our strategy tool, but gives no evidence on real races.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "full text",
+   "page_copy_date": null,
+   "check_note": null
+  },
+  {
+   "id": "thomas2025-rsrl",
+   "title": "Explainable Reinforcement Learning for Formula One Race Strategy",
+   "authors": [
+    "Devin Thomas",
+    "Junqi Jiang",
+    "Avinash Kori",
+    "Aaron Russo",
+    "Steffen Winkler",
+    "Stuart Sale",
+    "Joseph McMillan",
+    "Francesco Belardinelli",
+    "Antonio Rago"
+   ],
+   "year": 2025,
+   "venue": "arXiv preprint 2501.04068",
+   "doi": "10.1145/3672608.3707766",
+   "url": "https://arxiv.org/abs/2501.04068v1",
+   "topics": [
+    "race strategy",
+    "reinforcement learning",
+    "explainability"
+   ],
+   "method": "RL policy for pit timing and compound, explained with feature importance, surrogate decision trees and tree-based counterfactuals.",
+   "data": "Simulated races; the test case is the 2023 Bahrain Grand Prix with a car expected to finish around P5.5.",
+   "findings": "Average simulated finish of P5.33 against P5.63 for the strongest baseline.",
+   "limitations": "Evidence comes from simulation of one test race in the abstract; no limitations are listed there.",
+   "relevance_to_pitwall": "Pattern for explaining a strategy call with a small surrogate tree, which also suits our enumerated plans.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-10-07",
+   "check_note": null
+  },
+  {
+   "id": "mistry-smith2025-autof1",
+   "title": "AutoF1: An RNN-Based Approach to Simulating Strategic Decision-Making in Formula 1",
+   "authors": [
+    "Vivek Mistry",
+    "William A. P. Smith"
+   ],
+   "year": 2025,
+   "venue": "IEEE International Conference on Intelligent Transportation Systems (ITSC) 2025",
+   "doi": null,
+   "url": "https://eprints.whiterose.ac.uk/id/eprint/229478/1/PBRX_F1_IEEE_Conference_Version.pdf",
+   "topics": [
+    "race simulation",
+    "lap time prediction",
+    "recurrent networks",
+    "pit stops"
+   ],
+   "method": "LSTM and GRU models predict the next lap jointly: time, compound, gear, speed and pit decision, then roll forward on their own output.",
+   "data": "FastF1 data for 2018-2024, trained on 2018-2023 and tested on 2024.",
+   "findings": "Pit-decision AUC near 0.64-0.66 for the GRU and 0.60-0.69 for the LSTM, against 0.5 for a decision tree. Rolled-out races broke rules in 24-50% of runs.",
+   "limitations": "Severe class imbalance, no rival strategy, two case-study races, and possible leakage through a status field that the authors flag.",
+   "relevance_to_pitwall": "Closest published match to our GRU pit head. Its baseline is weaker than our tyre-age table, so the two results are not in conflict.",
+   "licence": "CC BY",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "full text",
+   "page_copy_date": "2026-12-18",
+   "check_note": null
+  },
+  {
+   "id": "cappello-hoegh2025-tyres",
+   "title": "A State-Space Approach to Modeling Tire Degradation in Formula 1 Racing",
+   "authors": [
+    "Cole Cappello",
+    "Andrew Hoegh"
+   ],
+   "year": 2025,
+   "venue": "arXiv preprint 2512.00640",
+   "doi": null,
+   "url": "https://arxiv.org/html/2512.00640v1",
+   "topics": [
+    "tyre degradation",
+    "lap time prediction",
+    "uncertainty"
+   ],
+   "method": "Bayesian state-space model: tyre pace is hidden, pit stops reset it, and an assumed linear fuel burn shifts lap time. Variants add compound rates, changing rates and skewed errors.",
+   "data": "FastF1 laps for one driver in one race (Hamilton, Austria 2025).",
+   "findings": "The skewed-error version scored best: RMSPE 1.082 and CRPS 0.202, against 1.520 and 0.324 for ARIMA. Hard and medium wear near 0.054 and 0.060 s per lap had overlapping intervals.",
+   "limitations": "A single driver and race, about 20 laps per stint, assumed fuel, informative priors, and no traffic or safety car terms.",
+   "relevance_to_pitwall": "A better-structured alternative to our per-race wear regression, which lost to a no-change forecast on 2026.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "full text",
+   "page_copy_date": null,
+   "check_note": null
+  },
+  {
+   "id": "todd2025-tyre-energy",
+   "title": "Explainable Time Series Prediction of Tyre Energy in Formula One Race Strategy",
+   "authors": [
+    "Jamie Todd",
+    "Junqi Jiang",
+    "Aaron Russo",
+    "Steffen Winkler",
+    "Stuart Sale",
+    "Joseph McMillan",
+    "Antonio Rago"
+   ],
+   "year": 2025,
+   "venue": "arXiv preprint 2501.04067",
+   "doi": "10.1145/3672608.3707765",
+   "url": "https://arxiv.org/abs/2501.04067v1",
+   "topics": [
+    "tyre degradation",
+    "deep learning for time series",
+    "explainability"
+   ],
+   "method": "Deep sequence models and XGBoost forecast tyre energy during a race, with feature importance and counterfactual explanations.",
+   "data": "Private race telemetry from the Mercedes-AMG PETRONAS team.",
+   "findings": "Both model families are reported to work well; the abstract gives no scores.",
+   "limitations": "Data are private, so the result cannot be repeated from public timing.",
+   "relevance_to_pitwall": "Reminder that tyre energy needs team telemetry. Public feeds support only lap-time based wear estimates like ours.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-10-07",
+   "check_note": null
+  },
+  {
+   "id": "singh-sivaramakrishnan2023-pacejka",
+   "title": "Extended Pacejka Tire Model for Enhanced Vehicle Stability Control",
+   "authors": [
+    "Kanwar Bharat Singh",
+    "Srikanth Sivaramakrishnan"
+   ],
+   "year": 2023,
+   "venue": "arXiv preprint 2305.18422",
+   "doi": null,
+   "url": "https://arxiv.org/pdf/2305.18422",
+   "topics": [
+    "tyre model",
+    "tyre degradation"
+   ],
+   "method": "Adds scaling terms for pressure, tread depth and surface temperature to the cornering stiffness and peak grip of the Pacejka Magic Formula.",
+   "data": "Flat-Trac tests of a high-performance road tyre at five loads, 33-45 psi and three tread depths; stability control tested in simulation.",
+   "findings": "Heating the tyre from cold to hot lowered stiffness by 20-25% and peak grip by about 10%. Losing 60% of tread raised stiffness by about 30%.",
+   "limitations": "Mostly one road tyre. Racing slicks may behave differently, and the control benefit is simulated.",
+   "relevance_to_pitwall": "Form of the terms our fixed-coefficient magic formula lacks. The numbers must not be copied to an F1 slick.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "full text",
+   "page_copy_date": null,
+   "check_note": "The page shows no date; the year follows from the arXiv identifier."
+  },
+  {
+   "id": "joshi2026-dirty-air",
+   "title": "The Persistence of the Dirty Air Penalty: A Causal Analysis of Formula 1's 2022 Ground Effect Regulations",
+   "authors": [
+    "Bhavay Joshi"
+   ],
+   "year": 2026,
+   "venue": "arXiv preprint 2608.03192",
+   "doi": null,
+   "url": "https://arxiv.org/pdf/2608.03192",
+   "topics": [
+    "race simulation",
+    "lap time prediction",
+    "causal inference"
+   ],
+   "method": "Regression with race-clustered errors plus a causal forest estimate how the gap to the car ahead affects lap time before and after the 2022 rules.",
+   "data": "FastF1 green-flag dry laps, 2021-2025; the paper states 100,486 laps after filtering.",
+   "findings": "No detectable change in the following penalty after 2022 (interaction -0.0025, p = 0.803). Average causal-forest effects were under 0.02 s.",
+   "limitations": "Single-author preprint whose per-era lap counts do not add up to its stated total. Fuel is proxied by lap number and hidden confounding cannot be excluded.",
+   "relevance_to_pitwall": "Traffic terms in our strategy model should start small and be tested, not assumed. Weak evidence on its own.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "full text",
+   "page_copy_date": "2026-10-27",
+   "check_note": null
+  },
+  {
+   "id": "vankesteren-bergkamp2023",
+   "title": "Bayesian analysis of Formula One race results: disentangling driver skill and constructor advantage",
+   "authors": [
+    "Erik-Jan van Kesteren",
+    "Tom Bergkamp"
+   ],
+   "year": 2023,
+   "venue": "Journal of Quantitative Analysis in Sports 19(4), 273-293",
+   "doi": "10.1515/jqas-2022-0021",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10660124/",
+   "topics": [
+    "driver and constructor effects",
+    "ranking models"
+   ],
+   "method": "Bayesian multilevel rank-ordered logit with long-run and season-level terms for drivers and constructors, fitted in Stan.",
+   "data": "Ergast results for 2014-2021: 160 races and 51 drivers. Non-finishers were dropped (590 of 3,267 rows).",
+   "findings": "About 88% of the variance in results belongs to constructors, 89% interval about 78-95%. Wet-race and circuit-type terms brought no clear gain.",
+   "limitations": "The authors regard it as unsuited to forecasting because season effects are unknown in advance. Rankings move with the treatment of retirements.",
+   "relevance_to_pitwall": "Supports modelling the car first. It also warns that our driver rating cannot separate drivers who never changed team.",
+   "licence": "CC BY 4.0",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "full text",
+   "page_copy_date": "2026-12-05",
+   "check_note": "The last 2% of the page text was not read."
+  },
+  {
+   "id": "bell2016-formula-for-success",
+   "title": "Formula for success: Multilevel modelling of Formula One Driver and Constructor performance, 1950-2014",
+   "authors": [
+    "Andrew Bell",
+    "James Smith",
+    "Clive E. Sabel",
+    "Kelvyn Jones"
+   ],
+   "year": 2016,
+   "venue": "Journal of Quantitative Analysis in Sports 12(2), 99-112",
+   "doi": "10.1515/jqas-2015-0050",
+   "url": "https://eprints.whiterose.ac.uk/id/eprint/96995/14/WRRO_96995.pdf",
+   "topics": [
+    "driver and constructor effects"
+   ],
+   "method": "Cross-classified multilevel model with driver, team and team-year effects on normalised points; variances may differ by year, weather and track type.",
+   "data": "905 races from 1950 to 2014; variance shares use 1979-2014.",
+   "findings": "Team variance (0.066) exceeded driver variance (0.017). The team share grew over time, about two thirds of it was stable across years, and it looked smaller on street circuits.",
+   "limitations": "Wide intervals, drivers judged mainly against team-mates, good drivers drawn to good teams, and weak out-of-sample results for 2015.",
+   "relevance_to_pitwall": "Basis for a team-year term in the season model, and an early example of good description with poor prediction.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "full text",
+   "page_copy_date": "2026-12-21",
+   "check_note": "Accepted manuscript read. It asks not to be cited without permission, so cite the published version."
+  },
+  {
+   "id": "eichenberger-stadelmann2009",
+   "title": "Who Is The Best Formula 1 Driver? An Economic Approach to Evaluating Talent",
+   "authors": [
+    "Reiner Eichenberger",
+    "David Stadelmann"
+   ],
+   "year": 2009,
+   "venue": "Economic Analysis and Policy 39(3), 389-406",
+   "doi": null,
+   "url": "https://econpapers.repec.org/RePEc:eee:ecanpo:v39:y:2009:i:3:p:389-406",
+   "topics": [
+    "driver and constructor effects"
+   ],
+   "method": "Regression that separates driver talent from car quality while controlling for technical failures and field size.",
+   "data": "57 years of race results.",
+   "findings": "Fangio and Clark rank above Michael Schumacher once car quality is accounted for.",
+   "limitations": "Full text is behind a subscription, so model details were not checked.",
+   "relevance_to_pitwall": "Early support for treating technical failures separately from pace, as our championship simulation does with retirements.",
+   "licence": null,
+   "access": "abstract only",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-10-29",
+   "check_note": null
+  },
+  {
+   "id": "lindner2026-state-space",
+   "title": "Drivers of Success: A Bayesian State-Space Model to Disentangling Latent Driver and Constructor Abilities in Formula One",
+   "authors": [
+    "Tim Lindner",
+    "Rui Jorge Almeida",
+    "Nalan Baştürk",
+    "Stephan Smeekes"
+   ],
+   "year": 2026,
+   "venue": "arXiv preprint 2608.04629",
+   "doi": null,
+   "url": "https://arxiv.org/pdf/2608.04629",
+   "topics": [
+    "driver and constructor effects",
+    "ranking models",
+    "outcome prediction"
+   ],
+   "method": "Driver and constructor abilities follow random walks by race weekend and jointly explain qualifying times (Normal) and finishing order (Plackett-Luce with grid).",
+   "data": "Hybrid era 2014-2021: 160 weekends, 51 drivers and 12 constructors.",
+   "findings": "Constructor ability moves in larger steps than driver ability. In the examined cases qualifying was reproduced well, but top finishes were predicted too rarely.",
+   "limitations": "One rules era, prior-dependent, constructor terms less certain, and descriptive comparisons alone do not establish the split.",
+   "relevance_to_pitwall": "Direct template for replacing our recent-form pre-race model with evolving strengths.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "full text",
+   "page_copy_date": "2026-11-22",
+   "check_note": null
+  },
+  {
+   "id": "weissbock-mills2025-qualifying",
+   "title": "Evaluating the Predictive Power of Qualifying Performance in Formula One Grand Prix",
+   "authors": [
+    "Joshua Weissbock",
+    "Shirley Mills"
+   ],
+   "year": 2025,
+   "venue": "arXiv preprint 2507.10966",
+   "doi": null,
+   "url": "https://arxiv.org/html/2507.10966v1",
+   "topics": [
+    "outcome prediction"
+   ],
+   "method": "Contingency coefficients, rank correlation and ordinal logistic regression link practice, qualifying and grid positions to the finish.",
+   "data": "Formula1.com results for 2006-2023, over 400 races and more than 7,800 driver weekends; sprint weekends removed.",
+   "findings": "Qualifying tracks the finish best (rho 0.763 for 2010-2023), with about four times the standardised effect of any practice session.",
+   "limitations": "No held-out test is described, regression fit is very poor (McFadden R2 0.0166), and session positions are strongly collinear.",
+   "relevance_to_pitwall": "Matches our finding that grid alone beat grid plus form before the race. Practice pace is unlikely to help much.",
+   "licence": "CC BY 4.0",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "full text",
+   "page_copy_date": "2026-10-16",
+   "check_note": null
+  },
+  {
+   "id": "taylor-secco2026-driving-styles",
+   "title": "Can Unsupervised Learning Methods Reveal Distinct Driving Styles Among Formula 1 Drivers?",
+   "authors": [
+    "Antony Taylor",
+    "Emanuele Lindo Secco"
+   ],
+   "year": 2026,
+   "venue": "International Journal of Modelling and Optimization",
+   "doi": null,
+   "url": "https://hira.hope.ac.uk/id/eprint/4949/",
+   "topics": [
+    "driver behaviour",
+    "telemetry"
+   ],
+   "method": "Four clustering methods on consistency, wear slope, overtaking and sector features, plus a random forest that identifies the driver.",
+   "data": "FastF1 telemetry and laps for the 2023 season.",
+   "findings": "Three to five clusters, clearest with k-means at four groups. Driver identity was recovered with 78.3% accuracy in five-fold cross-validation.",
+   "limitations": "Small sample, patchy telemetry, and car pace dominating the features. The abstract does not say whether folds kept whole races apart.",
+   "relevance_to_pitwall": "A high identification score may reflect the car. Any driver fingerprint in PITWALL should be tested on unseen races and against team-mates.",
+   "licence": null,
+   "access": "abstract only",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": null,
+   "check_note": null
+  },
+  {
+   "id": "turner2018-plackettluce",
+   "title": "Modelling rankings in R: the PlackettLuce package",
+   "authors": [
+    "Heather L. Turner",
+    "Jacob van Etten",
+    "David Firth",
+    "Ioannis Kosmidis"
+   ],
+   "year": 2018,
+   "venue": "arXiv preprint 1810.12068",
+   "doi": null,
+   "url": "https://arxiv.org/abs/1810.12068",
+   "topics": [
+    "ranking models"
+   ],
+   "method": "Generalised Plackett-Luce estimation with ties and partial rankings; a fictitious item compared with all others keeps every strength finite.",
+   "data": "Classic and new ranking data sets, not named in the abstract.",
+   "findings": "Strengths stay estimable for items that always win or lose, at the cost of slight shrinkage towards equality.",
+   "limitations": "Software paper; no forecasting comparison is reported in the abstract.",
+   "relevance_to_pitwall": "The pseudo-comparison idea handles drivers with one or two starts, where our recent-form strengths are unstable.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-10-07",
+   "check_note": null
+  },
+  {
+   "id": "gneiting-raftery2007",
+   "title": "Strictly Proper Scoring Rules, Prediction, and Estimation",
+   "authors": [
+    "Tilmann Gneiting",
+    "Adrian E. Raftery"
+   ],
+   "year": 2007,
+   "venue": "Journal of the American Statistical Association 102(477), 359-378",
+   "doi": "10.1198/016214506000001437",
+   "url": "https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf",
+   "topics": [
+    "calibration and scoring"
+   ],
+   "method": "Theory of scores that a forecaster can only maximise by stating honest probabilities, covering Brier, logarithmic, CRPS and interval scores.",
+   "data": "Mathematical review with one weather ensemble example.",
+   "findings": "Improper scores favoured overconfident forecasts in the example, while proper ones rewarded suitable spread.",
+   "limitations": "The log score reacts strongly to rare events given tiny probability, and ratio skill scores are usually not proper.",
+   "relevance_to_pitwall": "Backs our use of log loss and Brier together. CRPS over finishing position would suit us better than mean absolute error.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "full text",
+   "page_copy_date": "2026-12-23",
+   "check_note": "About the first 87% of the text was read."
+  },
+  {
+   "id": "guo2017-calibration",
+   "title": "On Calibration of Modern Neural Networks",
+   "authors": [
+    "Chuan Guo",
+    "Geoff Pleiss",
+    "Yu Sun",
+    "Kilian Q. Weinberger"
+   ],
+   "year": 2017,
+   "venue": "ICML 2017 (arXiv 1706.04599)",
+   "doi": "10.48550/arXiv.1706.04599",
+   "url": "https://arxiv.org/abs/1706.04599",
+   "topics": [
+    "calibration and scoring"
+   ],
+   "method": "Measures calibration of deep classifiers and compares several post-processing fixes.",
+   "data": "Image and document classification data sets.",
+   "findings": "Large networks tended to be miscalibrated, and dividing logits by a single fitted temperature repaired most cases.",
+   "limitations": "Validation and test data come from the same source, unlike racing seasons with new cars.",
+   "relevance_to_pitwall": "Origin of our temperature scaling. Its assumption of stable conditions is what a rule change breaks.",
+   "licence": "arXiv non-exclusive distribution licence",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-10-12",
+   "check_note": "The limitation is our reading, not a statement on the page."
+  },
+  {
+   "id": "ovadia2019-shift",
+   "title": "Can You Trust Your Model's Uncertainty? Evaluating Predictive Uncertainty Under Dataset Shift",
+   "authors": [
+    "Yaniv Ovadia",
+    "Emily Fertig",
+    "Jie Ren",
+    "Zachary Nado",
+    "D. Sculley",
+    "Sebastian Nowozin",
+    "Joshua V. Dillon",
+    "Balaji Lakshminarayanan",
+    "Jasper Snoek"
+   ],
+   "year": 2019,
+   "venue": "NeurIPS 2019 (arXiv 1906.02530)",
+   "doi": "10.48550/arXiv.1906.02530",
+   "url": "https://arxiv.org/abs/1906.02530",
+   "topics": [
+    "calibration and scoring",
+    "uncertainty"
+   ],
+   "method": "Benchmark of Bayesian and other probabilistic deep learning methods as test data drift away from training data.",
+   "data": "Classification problems, not named in the abstract.",
+   "findings": "Calibration fitted afterwards on old data degraded under shift, whereas averaging over several models held up well.",
+   "limitations": "Classification benchmarks from other fields; no sports data.",
+   "relevance_to_pitwall": "Fits our pattern: calibration error grew from 2024 to 2026. Argues for ensembles plus recalibration as races arrive.",
+   "licence": "arXiv non-exclusive distribution licence",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-10-12",
+   "check_note": null
+  },
+  {
+   "id": "lakshminarayanan2016-ensembles",
+   "title": "Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles",
+   "authors": [
+    "Balaji Lakshminarayanan",
+    "Alexander Pritzel",
+    "Charles Blundell"
+   ],
+   "year": 2016,
+   "venue": "arXiv preprint 1612.01474",
+   "doi": null,
+   "url": "https://arxiv.org/abs/1612.01474",
+   "topics": [
+    "uncertainty"
+   ],
+   "method": "Trains several networks independently and combines their predictive distributions.",
+   "data": "Classification and regression benchmarks, including ImageNet.",
+   "findings": "Uncertainty matched or beat approximate Bayesian networks and rose for unfamiliar inputs.",
+   "limitations": "The abstract lists none; cost grows with the number of members.",
+   "relevance_to_pitwall": "We average three seeds. Member disagreement could be shown on the dashboard and checked against error.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-10-07",
+   "check_note": null
+  },
+  {
+   "id": "kapoor-narayanan2022-leakage",
+   "title": "Leakage and the Reproducibility Crisis in ML-based Science",
+   "authors": [
+    "Sayash Kapoor",
+    "Arvind Narayanan"
+   ],
+   "year": 2022,
+   "venue": "arXiv preprint 2207.07048",
+   "doi": null,
+   "url": "https://arxiv.org/abs/2207.07048",
+   "topics": [
+    "data leakage"
+   ],
+   "method": "Survey of leakage errors across sciences, a taxonomy of eight types, a reporting sheet, and a replication of civil war forecasting.",
+   "data": "Errors reported in 17 fields affecting 329 papers.",
+   "findings": "After leakage was removed, complex models had no real advantage over logistic regression in the replicated field.",
+   "limitations": "The replication covers one field; the count depends on errors others had already found.",
+   "relevance_to_pitwall": "Explains why we keep a linear baseline and whole-season tests. A leakage sheet per model card would be cheap.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-10-07",
+   "check_note": "The limitation is our reading, not a statement on the page."
+  },
+  {
+   "id": "gensheimer2018-nnet-survival",
+   "title": "A Scalable Discrete-Time Survival Model for Neural Networks",
+   "authors": [
+    "Michael F. Gensheimer",
+    "Balasubramanian Narasimhan"
+   ],
+   "year": 2018,
+   "venue": "arXiv preprint 1805.00917",
+   "doi": "10.7717/peerj.6257",
+   "url": "https://arxiv.org/abs/1805.00917",
+   "topics": [
+    "survival analysis",
+    "pit stops"
+   ],
+   "method": "Discrete-time survival network trained by likelihood in mini-batches; hazards need not be proportional.",
+   "data": "Simulated and real data, compared with Cox-nnet and DeepSurv.",
+   "findings": "The abstract describes flexible, changing hazards but gives no scores.",
+   "limitations": "Performance was not checked because only the abstract was read.",
+   "relevance_to_pitwall": "Laps are natural discrete periods. A hazard with tyre age as baseline would extend our pit table without discarding it.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-10-07",
+   "check_note": null
+  },
+  {
+   "id": "chung2014-gru",
+   "title": "Empirical Evaluation of Gated Recurrent Neural Networks on Sequence Modeling",
+   "authors": [
+    "Junyoung Chung",
+    "Caglar Gulcehre",
+    "KyungHyun Cho",
+    "Yoshua Bengio"
+   ],
+   "year": 2014,
+   "venue": "arXiv preprint 1412.3555",
+   "doi": null,
+   "url": "https://arxiv.org/abs/1412.3555",
+   "topics": [
+    "recurrent networks",
+    "deep learning for time series"
+   ],
+   "method": "Compares LSTM, GRU and plain tanh recurrent units under similar settings.",
+   "data": "Polyphonic music and speech signals.",
+   "findings": "Gated units beat tanh units; GRU and LSTM were about level.",
+   "limitations": "Tasks differ from short, noisy race sequences.",
+   "relevance_to_pitwall": "Little reason to expect an LSTM to beat our GRU, so that comparison has low priority.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-10-07",
+   "check_note": "The limitation is our reading, not a statement on the page."
+  },
+  {
+   "id": "bai2018-tcn",
+   "title": "An Empirical Evaluation of Generic Convolutional and Recurrent Networks for Sequence Modeling",
+   "authors": [
+    "Shaojie Bai",
+    "J. Zico Kolter",
+    "Vladlen Koltun"
+   ],
+   "year": 2018,
+   "venue": "arXiv preprint 1803.01271",
+   "doi": "10.48550/arXiv.1803.01271",
+   "url": "https://arxiv.org/abs/1803.01271",
+   "topics": [
+    "recurrent networks",
+    "deep learning for time series"
+   ],
+   "method": "Plain temporal convolutional network tested against standard recurrent networks.",
+   "data": "Common sequence benchmarks, not named in the abstract.",
+   "findings": "The convolutional network was usually stronger and used longer history in practice.",
+   "limitations": "Benchmarks are larger and cleaner than 46 training races.",
+   "relevance_to_pitwall": "A small TCN is a fair alternative to the GRU, judged on the 2024 folds only.",
+   "licence": "arXiv non-exclusive distribution licence",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-11-24",
+   "check_note": "The limitation is our reading, not a statement on the page."
+  },
+  {
+   "id": "lim2019-tft",
+   "title": "Temporal Fusion Transformers for Interpretable Multi-horizon Time Series Forecasting",
+   "authors": [
+    "Bryan Lim",
+    "Sercan O. Arik",
+    "Nicolas Loeff",
+    "Tomas Pfister"
+   ],
+   "year": 2019,
+   "venue": "arXiv preprint 1912.09363",
+   "doi": null,
+   "url": "https://arxiv.org/abs/1912.09363",
+   "topics": [
+    "transformers",
+    "deep learning for time series",
+    "explainability"
+   ],
+   "method": "Combines recurrent layers, attention, gates and learned variable selection to forecast several steps ahead.",
+   "data": "Several real-world data sets, not named in the abstract.",
+   "findings": "Reports clear gains over earlier benchmarks and shows how to read variable importance; the abstract gives no figures.",
+   "limitations": "The abstract states none. Many components make it demanding for a small sample.",
+   "relevance_to_pitwall": "Learned variable selection is the useful idea. The full model is too large for our race count.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-10-07",
+   "check_note": "The second limitation is our reading, not a statement on the page."
+  },
+  {
+   "id": "velickovic2017-gat",
+   "title": "Graph Attention Networks",
+   "authors": [
+    "Petar Veličković",
+    "Guillem Cucurull",
+    "Arantxa Casanova",
+    "Adriana Romero",
+    "Pietro Liò",
+    "Yoshua Bengio"
+   ],
+   "year": 2017,
+   "venue": "arXiv preprint 1710.10903",
+   "doi": null,
+   "url": "https://arxiv.org/abs/1710.10903",
+   "topics": [
+    "graph networks"
+   ],
+   "method": "Masked self-attention lets each node weight its neighbours without knowing the whole graph beforehand.",
+   "data": "Three citation networks and a protein interaction set with unseen test graphs.",
+   "findings": "Equalled or passed the best earlier results on all four sets.",
+   "limitations": "The abstract states none; none of the graphs changes over time.",
+   "relevance_to_pitwall": "Our attention across the field is the fully connected case. Masking to cars within an undercut window is a small, testable change.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-10-07",
+   "check_note": null
+  },
+  {
+   "id": "grinsztajn2022-trees",
+   "title": "Why do tree-based models still outperform deep learning on tabular data?",
+   "authors": [
+    "Léo Grinsztajn",
+    "Edouard Oyallon",
+    "Gaël Varoquaux"
+   ],
+   "year": 2022,
+   "venue": "arXiv preprint 2207.08815",
+   "doi": "10.48550/arXiv.2207.08815",
+   "url": "https://arxiv.org/abs/2207.08815",
+   "topics": [
+    "tabular models"
+   ],
+   "method": "Benchmark of tree ensembles and neural networks that counts the cost of tuning.",
+   "data": "45 tabular data sets of around 10,000 rows.",
+   "findings": "Trees led on medium-sized data. Networks were hurt by uninformative features and irregular targets.",
+   "limitations": "Rows are independent there; ours are repeated laps from few races.",
+   "relevance_to_pitwall": "Our result is mixed: GRU beat LightGBM on 2025, LightGBM led on 2026 after 2025 was added. Both stay in the blend.",
+   "licence": "arXiv non-exclusive distribution licence",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-11-25",
+   "check_note": "The limitation is our reading, not a statement on the page."
+  },
+  {
+   "id": "lundberg-lee2017-shap",
+   "title": "A Unified Approach to Interpreting Model Predictions",
+   "authors": [
+    "Scott Lundberg",
+    "Su-In Lee"
+   ],
+   "year": 2017,
+   "venue": "NIPS 2017 (arXiv 1705.07874)",
+   "doi": "10.48550/arXiv.1705.07874",
+   "url": "https://arxiv.org/abs/1705.07874",
+   "topics": [
+    "explainability"
+   ],
+   "method": "Casts six explanation methods as additive attributions and proposes SHAP values as the preferred one.",
+   "data": "Not stated in the abstract.",
+   "findings": "Only one member of the additive family meets all the properties the authors ask for.",
+   "limitations": "Attributions describe the model, not cause and effect in the race.",
+   "relevance_to_pitwall": "Our explain view restores one input group at a time, so shares need not add up. Group SHAP would add up, at more model runs.",
+   "licence": "arXiv non-exclusive distribution licence",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-11-27",
+   "check_note": "The limitation is our reading, not a statement on the page."
+  },
+  {
+   "id": "massaro-limebeer2021-review",
+   "title": "Minimum-lap-time optimisation and simulation",
+   "authors": [
+    "M. Massaro",
+    "D. J. N. Limebeer"
+   ],
+   "year": 2021,
+   "venue": "Vehicle System Dynamics 59(7), 1069-1113",
+   "doi": null,
+   "url": "https://research.unipd.it/bitstream/11577/3389257/5/2021%20-%20Minimum-lap-time%20optimization%20and%20simulation%20PP.pdf",
+   "topics": [
+    "lap simulation"
+   ],
+   "method": "Review of minimum-time simulation with quasi-steady or dynamic vehicle models and with fixed or optimised racing lines.",
+   "data": "Published studies on cars and motorcycles.",
+   "findings": "One cited comparison found 2.3 s per lap between a quasi-steady run on a fitted line and a free-line dynamic optimum, for about a hundredth of the computing time.",
+   "limitations": "Quasi-steady models miss transient load transfer and can misplace braking and acceleration points.",
+   "relevance_to_pitwall": "Our lap solver is quasi-steady on a fixed reference line, so a gap of seconds to real laps is unsurprising. It does not show how much of our gap comes from this.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-12-21",
+   "check_note": "First part of the accepted manuscript read. Volume and pages come from the University of Johannesburg record."
+  },
+  {
+   "id": "lovato-massaro2021-free-trajectory",
+   "title": "A three-dimensional free-trajectory quasi-steady-state optimal-control method for minimum-lap-time of race vehicles",
+   "authors": [
+    "S. Lovato",
+    "M. Massaro"
+   ],
+   "year": 2021,
+   "venue": "Vehicle System Dynamics (accepted manuscript)",
+   "doi": null,
+   "url": "https://www.research.unipd.it/bitstream/11577/3375385/2/2021%20-%20A%20three-dimensional%20free-trajectory%20quasi-steady-state%20optimal-control%20method%20for%20minimum-lap-time%20of%20race%20vehicles%20PP.pdf",
+   "topics": [
+    "lap simulation"
+   ],
+   "method": "Precomputes acceleration limits by speed and road shape, then optimises the path inside the track edges with a small optimal-control problem.",
+   "data": "Simulated motorcycle at Mugello and F1-type car at Barcelona-Catalunya.",
+   "findings": "The car lap came to about 77.3 s. Solutions resembled published dynamic results and took roughly a tenth of the time.",
+   "limitations": "Compared with other simulations, not telemetry. Suspension, body motion and steering are ignored.",
+   "relevance_to_pitwall": "Next step for our lap solver, but it needs track edges, which the position feed does not provide.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "full text",
+   "page_copy_date": "2026-12-04",
+   "check_note": "The manuscript shows no publication year; 2021 comes from the repository file name."
+  },
+  {
+   "id": "duhr2021-gearshift-energy",
+   "title": "Time-optimal gearshift and energy management strategies for a hybrid electric race car",
+   "authors": [
+    "Pol Duhr",
+    "Grigorios Christodoulou",
+    "Camillo Balerna",
+    "Mauro Salazar",
+    "Alberto Cerofolini",
+    "Christopher H. Onder"
+   ],
+   "year": 2021,
+   "venue": "Applied Energy 282, 115980",
+   "doi": "10.1016/j.apenergy.2020.115980",
+   "url": "https://research.tue.nl/en/publications/time-optimal-gearshift-and-energy-management-strategies-for-a-hyb/",
+   "topics": [
+    "energy management",
+    "lap simulation"
+   ],
+   "method": "Iterates convex optimisation, dynamic programming and Pontryagin's principle to plan F1 hybrid power and gear changes together.",
+   "data": "Powertrain model on the Bahrain circuit.",
+   "findings": "Shifting under 4% away from the best engine-speed threshold could cost over 100 ms per lap.",
+   "limitations": "The abstract states none. The power unit follows the rules before 2026.",
+   "relevance_to_pitwall": "Our energy optimiser has no gears, so its gains of a few tenths carry an unmodelled effect of similar order.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": "2026-11-05",
+   "check_note": "The second limitation is our reading, not a statement on the page."
+  },
+  {
+   "id": "zerihan-zhang2000-ground-effect",
+   "title": "Aerodynamics of a single element wing in ground effect",
+   "authors": [
+    "J. Zerihan",
+    "X. Zhang"
+   ],
+   "year": 2000,
+   "venue": "Journal of Aircraft 37(6), 1058-1064",
+   "doi": null,
+   "url": "https://eprints.soton.ac.uk/21339/",
+   "topics": [
+    "ground effect aerodynamics"
+   ],
+   "method": "Wind tunnel tests over a moving floor of a cambered inverted wing at varied height and incidence, with forces, pressures and oil flow.",
+   "data": "One wing model at low speed.",
+   "findings": "Downforce climbed as the wing approached the ground, most clearly below 20% chord, then fell below 10% chord as the flow separated.",
+   "limitations": "The abstract states none; one geometry in a tunnel.",
+   "relevance_to_pitwall": "Our constant downforce coefficient ignores ride height. This is also the reference trend any future CFD of ours should reproduce.",
+   "licence": null,
+   "access": "abstract only",
+   "verified_on": "2026-12-23",
+   "checked": "abstract",
+   "page_copy_date": null,
+   "check_note": null
+  },
+  {
+   "id": "tmr-spalart-allmaras",
+   "title": "Turbulence Modeling Resource: Spalart-Allmaras Model",
+   "authors": [
+    "Ethan Vogel (curator)",
+    "Clark Pederson (curator)"
+   ],
+   "year": 2024,
+   "venue": "Turbulence Modeling Resource website",
+   "doi": null,
+   "url": "https://tmbwg.github.io/turbmodels/spalart.html",
+   "topics": [
+    "RANS turbulence modelling"
+   ],
+   "method": "Reference equations and naming for the one-equation Spalart-Allmaras model and its variants.",
+   "data": "None on this page; it documents equations.",
+   "findings": "Names each variant precisely and recommends reporting which limiter was used. True nearest-wall distance is required.",
+   "limitations": "Several corrections carry warnings, for example rotation terms that omit unsteadiness and quadratic terms that misbehave in wakes.",
+   "relevance_to_pitwall": "State the exact variant if CFD is ever run. PITWALL has solved no flow so far.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "full text",
+   "page_copy_date": "2026-12-23",
+   "check_note": "The NASA address (turbmodels.larc.nasa.gov) could not be read; this copy names curators with NASA addresses. The year is that of the last page update."
+  },
+  {
+   "id": "fia2026-regulations",
+   "title": "2026 Formula 1 regulations, document list",
+   "authors": [
+    "Fédération Internationale de l'Automobile"
+   ],
+   "year": 2026,
+   "venue": "FIA website",
+   "doi": null,
+   "url": "https://www.fia.com/regulation/category/110",
+   "topics": [
+    "regulations",
+    "energy management"
+   ],
+   "method": "Official register of regulation sections A to F with every issue.",
+   "data": "Newest issues listed: Section B Issue 09 (2026-10-01) and Section C Issue 21 (2026-10-19).",
+   "findings": "Rules changed several times during the season; Section C alone went from Issue 16 in February to Issue 21 in October.",
+   "limitations": "Only the list was opened here. Limits used in the energy model were read separately; see docs/ENERGY_SYSTEMS.md.",
+   "relevance_to_pitwall": "Every rule-dependent constant needs an issue number and date.",
+   "licence": null,
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "landing page",
+   "page_copy_date": "2026-12-23",
+   "check_note": "Footer shows an FIA copyright notice and a link to terms that were not opened."
+  },
+  {
+   "id": "openf1",
+   "title": "OpenF1 API",
+   "authors": [
+    "OpenF1 project (br-g)"
+   ],
+   "year": null,
+   "venue": "openf1.org",
+   "doi": null,
+   "url": "https://openf1.org",
+   "topics": [
+    "datasets"
+   ],
+   "method": "Community API for F1 timing, tyres, pit stops, weather, race control, position and car telemetry in JSON and CSV.",
+   "data": "Seasons from 2023; 18 endpoints. Live data need a paid tier.",
+   "findings": "The repository licence file is CC BY-NC-SA 4.0 and the site footer names the same licence. The FAQ limits use to non-commercial purposes.",
+   "limitations": "No page read says outright that the licence covers the timing data, and the project disclaims ownership of F1 data.",
+   "relevance_to_pitwall": "Main source for laps, tyres, gaps and telemetry. See docs/DATA_SOURCES.md for the licence reading.",
+   "licence": "CC BY-NC-SA 4.0 (site footer and repository); scope for data not stated",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "landing page",
+   "page_copy_date": "2026-12-22",
+   "check_note": "Repository LICENSE copy dated 2026-10-18."
+  },
+  {
+   "id": "jolpica-f1",
+   "title": "Jolpica F1 API",
+   "authors": [
+    "Jolpica project"
+   ],
+   "year": null,
+   "venue": "GitHub: jolpica/jolpica-f1",
+   "doi": null,
+   "url": "https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md",
+   "topics": [
+    "datasets"
+   ],
+   "method": "Volunteer-run F1 API with Ergast-compatible endpoints.",
+   "data": "F1 results, standings and lap times; the terms page gives no season range.",
+   "findings": "Terms dated 27 August 2025 put the data under CC BY-NC-SA 4.0 and require contact for commercial use.",
+   "limitations": "No promise of uptime or correctness, and heavy use may be blocked.",
+   "relevance_to_pitwall": "Our source for results, grids and standings. Derived work must stay non-commercial, credited and share-alike.",
+   "licence": "CC BY-NC-SA 4.0 (data)",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "full text",
+   "page_copy_date": "2026-11-26",
+   "check_note": null
+  },
+  {
+   "id": "f1db",
+   "title": "F1DB",
+   "authors": [
+    "F1DB project"
+   ],
+   "year": null,
+   "venue": "GitHub: f1db/f1db",
+   "doi": null,
+   "url": "https://github.com/f1db/f1db",
+   "topics": [
+    "datasets"
+   ],
+   "method": "Versioned open database of F1 history, released as CSV, JSON, SQL and SQLite.",
+   "data": "All seasons since 1950: entrants, sessions, grids, results, sprint results, pit stops and standings.",
+   "findings": "Published under CC BY 4.0, which permits commercial use with credit.",
+   "limitations": "No lap timing, tyre or telemetry tables are listed.",
+   "relevance_to_pitwall": "Candidate for missing sprint results and as an independent check on Jolpica. Its licence is the most permissive of the four.",
+   "licence": "CC BY 4.0",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "landing page",
+   "page_copy_date": "2026-12-08",
+   "check_note": null
+  },
+  {
+   "id": "fastf1",
+   "title": "FastF1",
+   "authors": [
+    "FastF1 contributors (theOehrly)"
+   ],
+   "year": null,
+   "venue": "GitHub: theOehrly/Fast-F1",
+   "doi": null,
+   "url": "https://github.com/theOehrly/Fast-F1",
+   "topics": [
+    "datasets",
+    "telemetry"
+   ],
+   "method": "Python package that loads and caches F1 timing, telemetry, tyre, weather and schedule data.",
+   "data": "Depends on upstream services; the pages read give no season range.",
+   "findings": "Code is MIT licensed. Neither the repository page nor the documentation home page states terms for the data.",
+   "limitations": "The software licence does not grant rights in the data it downloads.",
+   "relevance_to_pitwall": "Candidate for 2018-2022 laps and tyres. Settle data terms before redistributing anything.",
+   "licence": "MIT (code only); data terms not stated",
+   "access": "open",
+   "verified_on": "2026-12-23",
+   "checked": "landing page",
+   "page_copy_date": "2026-10-31",
+   "check_note": null
+  }
+ ]
+}

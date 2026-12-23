@@ -55,7 +55,7 @@ Training uses CUDA with mixed precision when PyTorch can see a GPU. The default 
 |---|---|
 | `pitwall/` | Data, features, models, strategy, season, physics, API |
 | `web/` | React and TypeScript dashboard |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [validation](docs/VALIDATION_REPORT.md), [model cards](docs/MODEL_CARDS.md), [data dictionary](docs/DATA_DICTIONARY.md), [statistics](docs/MATHEMATICS.md), [physics](docs/PHYSICS.md), [energy](docs/ENERGY_SYSTEMS.md), [limits](docs/LIMITATIONS.md) |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [validation](docs/VALIDATION_REPORT.md), [model cards](docs/MODEL_CARDS.md), [data dictionary](docs/DATA_DICTIONARY.md), [statistics](docs/MATHEMATICS.md), [research](docs/RESEARCH_SUMMARY.md), [physics](docs/PHYSICS.md), [energy](docs/ENERGY_SYSTEMS.md), [limits](docs/LIMITATIONS.md) |
 | `PROGRESS.md`, `TASKS.json` | What is done and what is not |
 | `docs/legacy_v4/` and the root `.py`, `.js` files | The original V4 demo, unchanged. Its races and scores are simulated. Open `Dashboard.html` |
 
