@@ -23,7 +23,7 @@ FILES = dict(races="races", results="races-race-results", qualifying="races-qual
              driver_standings="seasons-driver-standings", constructor_standings="seasons-constructor-standings", round_standings="races-driver-standings",
              drivers="drivers", constructors="constructors", circuits="circuits", layouts="circuits-layouts", countries="countries")
 ACCIDENT = r"accident|collision|spun|spin|puncture|crash|damage|debris|off track|stuck|injur"
-PERSONAL = r"driver|ill|unwell|withdr|disqual|not |fatal|safety|black flag|excluded|heat|seat|visor|pain|physical"
+PERSONAL = r"\bdriver|\bill\b|illness|illegal|unwell|withdr|disqual|not |fatal|safety|black flag|excluded|heat (exhaustion|stroke)|seat|visor|pain|physical"
 
 
 def snake(name):
