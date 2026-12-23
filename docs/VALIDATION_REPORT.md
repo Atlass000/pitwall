@@ -88,3 +88,91 @@ The championship simulation beat the leader rule only in 2025.
 Pit loss in 2026: circuit history 5.34 s mean error, one global average 5.49 s.
 
 Disclosure: the tyre-wear fit had a shrinkage bug that was found after its 2026 score had been seen. The fix was checked on 2025 only. The 2026 wear score is therefore not a clean test.
+
+# V6: before the start and over the season
+
+Plan: [PROTOCOL_V6.md](PROTOCOL_V6.md). Settings were chosen on 2004 to 2013 and committed before 2014 to 2022 was scored, once. Data: F1DB, CC BY 4.0.
+
+## Clean test: 2014 to 2022
+
+| Winner model | Log loss | Right favourite | Podium Brier | vs grid (95% CI) | vs grid + form |
+|---|---|---|---|---|---|
+| Blend | 1.301 | 53.8% | 0.063 | -0.214 (-0.356 to -0.091) | -0.071 (-0.128 to -0.018) |
+| Order model | 1.309 | 52.7% | 0.065 | -0.206 (-0.352 to -0.075) | -0.063 (-0.116 to -0.011) |
+| Extra trees | 1.327 | 52.2% | 0.063 | -0.189 (-0.322 to -0.074) | -0.046 (-0.106 to +0.012) |
+| Random forest | 1.339 | 52.7% | 0.063 | -0.176 (-0.327 to -0.039) | -0.033 (-0.116 to +0.047) |
+| CatBoost | 1.340 | 53.3% | 0.062 | -0.175 (-0.328 to -0.036) | -0.032 (-0.111 to +0.043) |
+| XGBoost | 1.358 | 51.1% | 0.062 | -0.157 (-0.299 to -0.033) | -0.015 (-0.085 to +0.053) |
+| LightGBM | 1.368 | 52.2% | 0.063 | -0.147 (-0.292 to -0.020) | -0.004 (-0.075 to +0.063) |
+| Grid + form | 1.372 | 52.7% | 0.067 | -0.143 (-0.274 to -0.027) | +0.000 (+0.000 to +0.000) |
+| Grid | 1.515 | 52.2% | 0.068 | +0.000 (+0.000 to +0.000) | +0.143 (+0.027 to +0.274) |
+
+| Retirement model | Log loss | AUC | vs field rate (95% CI) |
+|---|---|---|---|
+| LightGBM | 0.4597 | 0.600 | -0.008 (-0.013 to -0.003) |
+| Logistic | 0.4602 | 0.594 | -0.008 (-0.013 to -0.002) |
+| Field rate | 0.4678 | 0.527 | +0.000 (+0.000 to +0.000) |
+
+| Title method | Brier | vs leader (95% CI) | vs points gap (95% CI) |
+|---|---|---|---|
+| Gap | 0.356 | -0.225 (-0.359 to -0.090) | +0.000 (+0.000 to +0.000) |
+| Simulation | 0.359 | -0.222 (-0.393 to -0.073) | +0.003 (-0.079 to +0.089) |
+| Leader | 0.582 | +0.000 (+0.000 to +0.000) | +0.225 (+0.090 to +0.359) |
+
+## Development: 2004 to 2013
+
+| Winner model | Log loss | Right favourite | Podium Brier | vs grid (95% CI) | vs grid + form |
+|---|---|---|---|---|---|
+| Blend | 1.374 | 52.7% | 0.070 | -0.222 (-0.366 to -0.096) | -0.046 (-0.101 to +0.007) |
+| CatBoost | 1.396 | 54.9% | 0.072 | -0.200 (-0.350 to -0.065) | -0.023 (-0.099 to +0.050) |
+| Extra trees | 1.398 | 53.8% | 0.072 | -0.197 (-0.339 to -0.076) | -0.021 (-0.080 to +0.037) |
+| Random forest | 1.399 | 50.5% | 0.073 | -0.196 (-0.352 to -0.058) | -0.020 (-0.100 to +0.059) |
+| Order model | 1.406 | 56.5% | 0.071 | -0.189 (-0.335 to -0.056) | -0.013 (-0.067 to +0.041) |
+| Grid + form | 1.419 | 55.4% | 0.072 | -0.176 (-0.316 to -0.049) | +0.000 (+0.000 to +0.000) |
+| XGBoost | 1.434 | 51.1% | 0.073 | -0.161 (-0.309 to -0.034) | +0.015 (-0.056 to +0.084) |
+| LightGBM | 1.453 | 53.3% | 0.073 | -0.143 (-0.292 to -0.014) | +0.033 (-0.040 to +0.105) |
+| Grid | 1.595 | 52.2% | 0.077 | +0.000 (+0.000 to +0.000) | +0.176 (+0.049 to +0.316) |
+
+| Retirement model | Log loss | AUC | vs field rate (95% CI) |
+|---|---|---|---|
+| Logistic | 0.5249 | 0.619 | -0.011 (-0.018 to -0.004) |
+| LightGBM | 0.5311 | 0.606 | -0.005 (-0.011 to +0.001) |
+| Field rate | 0.5358 | 0.553 | +0.000 (+0.000 to +0.000) |
+
+| Title method | Brier | vs leader (95% CI) | vs points gap (95% CI) |
+|---|---|---|---|
+| Simulation | 0.408 | -0.187 (-0.432 to +0.009) | -0.097 (-0.187 to -0.020) |
+| Gap | 0.505 | -0.090 (-0.250 to +0.039) | +0.000 (+0.000 to +0.000) |
+| Leader | 0.595 | +0.000 (+0.000 to +0.000) | +0.090 (-0.039 to +0.250) |
+
+## 2023 to 2026, seasons V5 had already looked at
+
+| Winner model | Log loss | Right favourite | Podium Brier | vs grid (95% CI) | vs grid + form |
+|---|---|---|---|---|---|
+| CatBoost | 1.095 | 62.4% | 0.067 | -0.383 (-0.684 to -0.137) | -0.060 (-0.172 to +0.042) |
+| Blend | 1.116 | 64.5% | 0.065 | -0.362 (-0.652 to -0.123) | -0.039 (-0.137 to +0.045) |
+| XGBoost | 1.120 | 64.5% | 0.067 | -0.358 (-0.648 to -0.111) | -0.034 (-0.135 to +0.057) |
+| Extra trees | 1.146 | 59.1% | 0.066 | -0.332 (-0.627 to -0.094) | -0.008 (-0.117 to +0.085) |
+| Random forest | 1.149 | 67.7% | 0.067 | -0.328 (-0.647 to -0.069) | -0.005 (-0.136 to +0.115) |
+| Grid + form | 1.154 | 60.2% | 0.067 | -0.324 (-0.537 to -0.137) | +0.000 (+0.000 to +0.000) |
+| LightGBM | 1.159 | 62.4% | 0.067 | -0.318 (-0.614 to -0.069) | +0.005 (-0.101 to +0.102) |
+| Order model | 1.165 | 62.4% | 0.067 | -0.312 (-0.576 to -0.086) | +0.011 (-0.066 to +0.082) |
+| Grid | 1.478 | 60.2% | 0.069 | +0.000 (+0.000 to +0.000) | +0.324 (+0.137 to +0.537) |
+
+| Retirement model | Log loss | AUC | vs field rate (95% CI) |
+|---|---|---|---|
+| Logistic | 0.3774 | 0.616 | -0.013 (-0.019 to -0.007) |
+| LightGBM | 0.3837 | 0.583 | -0.006 (-0.013 to -0.000) |
+| Field rate | 0.3902 | 0.485 | +0.000 (+0.000 to +0.000) |
+
+| Title method | Brier | vs leader (95% CI) | vs points gap (95% CI) |
+|---|---|---|---|
+| Simulation | 0.250 | -0.121 (-0.427 to +0.044) | -0.086 (-0.192 to +0.028) |
+| Gap | 0.336 | -0.035 (-0.234 to +0.137) | +0.000 (+0.000 to +0.000) |
+| Leader | 0.372 | +0.000 (+0.000 to +0.000) | +0.035 (-0.137 to +0.234) |
+
+**Decision.** Winner: Blend. Retirement: Logistic. Title: Gap. The title simulation beat the leader rule but only tied the points-gap rule on 2014-2022, so the simpler rule is the default.
+
+The comparison with grid + form was added after the test was scored. The run was repeated once to add it and to save the forecasts. All scores were identical.
+
+Limits: retirement forecasts beat the average rate by a small margin and separate cars poorly (AUC near 0.6). Title scores rest on nine test seasons. The points-gap rule gives close to 0% to rivals who can still win late in a season, so the app shows the simulation beside it.

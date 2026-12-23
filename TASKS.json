@@ -27,9 +27,9 @@
   "id": "M1-3",
   "workstream": "Data acquisition",
   "task": "Results from 1950 onward",
-  "status": "NOT_STARTED",
-  "evidence": "",
-  "remaining": "Available from Jolpica"
+  "status": "VALIDATED",
+  "evidence": "1,172 races from F1DB. All driver season totals since 1991 rebuild exactly from race points",
+  "remaining": ""
  },
  {
   "id": "M2-1",
@@ -69,7 +69,15 @@
   "task": "Win, podium, top ten, finish position",
   "status": "VALIDATED",
   "evidence": "docs/VALIDATION_REPORT.md",
-  "remaining": "Safety car, overtake and retirement forecasts not built"
+  "remaining": "Safety car and overtake forecasts not built"
+ },
+ {
+  "id": "M5-6",
+  "workstream": "Race prediction",
+  "task": "Winner and retirement before the start",
+  "status": "VALIDATED",
+  "evidence": "Clean test on 182 races, 2014 to 2022. docs/PROTOCOL_V6.md",
+  "remaining": "No forecast for a race whose grid is not in F1DB yet"
  },
  {
   "id": "M5-2",
@@ -99,9 +107,9 @@
   "id": "M5-5",
   "workstream": "Championship",
   "task": "Title simulation with backtest",
-  "status": "TESTED",
-  "evidence": "Past-only test passes",
-  "remaining": "Lost to the points leader rule in 2024 and 2026. Sprints missing"
+  "status": "VALIDATED",
+  "evidence": "Beat the leader rule on 2014 to 2022, tied the points-gap rule. The simpler rule is the default",
+  "remaining": "The gap rule is overconfident near the end of a season"
  },
  {
   "id": "M6-1",
