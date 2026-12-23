@@ -25,7 +25,10 @@ jobs:
       - run: python -m venv audit && audit/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu && audit/bin/pip install .
       - run: python -m venv tools && tools/bin/pip install --require-hashes -r .github/tools/requirements.txt
       - name: Known issues are accepted by ID only, with the reason in SECURITY.md
-        run: tools/bin/pip-audit --path audit/lib/python3.13/site-packages --ignore-vuln CVE-2026-92786
+        run: | # the CPU build of PyTorch is called 2.x+cpu, which the advisory lists do not know, so the suffix goes
+          audit/bin/pip list --format=freeze | grep -v '^pitwall==' | sed 's/+cpu$//' > installed.txt
+          grep '^torch==' installed.txt
+          tools/bin/pip-audit --requirement installed.txt --no-deps --disable-pip --strict --ignore-vuln CVE-2026-92786
   workflow-audit:
     runs-on: ubuntu-latest
     permissions:
