@@ -20,6 +20,8 @@ const read = (): { view: View; sel: Sel } => {
   return { view: v in VIEWS ? (v as View) : 'race', sel: { season: +s || 2026, round: +r || 7, lap: +l || 20, code: c || '' } }
 }
 
+const bare = !location.hash
+
 function App() {
   const [{ view, sel }, set] = useState(read)
   const races = useApi<RaceItem[]>('/races')
@@ -28,6 +30,8 @@ function App() {
     addEventListener('hashchange', f)
     return () => removeEventListener('hashchange', f)
   }, [])
+  // A copy without the private timing data opens on a page that works.
+  useEffect(() => { if (bare && races.error?.includes('licence')) set((o) => ({ ...o, view: 'history' })) }, [races.error])
   useEffect(() => { history.replaceState(null, '', `#${view}/${sel.season}/${sel.round}/${sel.lap}/${sel.code}`); document.title = `${VIEWS[view]} | Pitwall` }, [view, sel])
   const go = (v: View) => set((o) => ({ ...o, view: v }))
   const pick = useCallback((p: Partial<Sel>) => set((o) => ({ ...o, sel: { ...o.sel, ...p } })), [])

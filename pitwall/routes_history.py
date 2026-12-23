@@ -8,7 +8,7 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Path, Query
 
 from . import forecast
-from .config import REPORTS, STORE
+from .config import REPORTS
 from .history import DB, table
 
 router = APIRouter(prefix="/api/v1/history", tags=["history"])
@@ -28,7 +28,7 @@ def store():
 
 @lru_cache(maxsize=1)
 def prerace_rows():
-    file = STORE / "published" / "prerace.parquet"
+    file = REPORTS / "prerace_v6.parquet"
     return {k: g.set_index("driver_id") for k, g in pd.read_parquet(file).groupby("race_id")} if file.exists() else {}
 
 

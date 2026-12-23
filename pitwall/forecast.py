@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
 
-from .config import REPORTS, STORE, THREADS
+from .config import REPORTS, THREADS
 from .history import FEATURES, prerace, table
 from .predict import fill_to, paired, plackett, softmax
 
@@ -339,8 +339,7 @@ def main(mode):
             print("--", k)
             show(out[name][k], m)
     (REPORTS / "forecast_v6.json").write_text(json.dumps(out, indent=1, default=str))
-    (STORE / "published").mkdir(exist_ok=True)
-    pd.concat(wins).merge(pd.concat(exits), on=["race_id", "driver_id"]).to_parquet(STORE / "published" / "prerace.parquet", index=False)
+    pd.concat(wins).merge(pd.concat(exits), on=["race_id", "driver_id"]).to_parquet(REPORTS / "prerace_v6.parquet", index=False)
 
 
 # The candidates frozen before the test, then what the decision rule made of them.
