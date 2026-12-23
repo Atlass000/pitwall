@@ -44,7 +44,7 @@ def retirement_kind(reason):
 
 def download(path=ZIP):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(URL, timeout=120) as r:  # noqa: S310 - fixed https address
+    with urllib.request.urlopen(URL, timeout=120) as r:  # noqa: S310  # nosec B310 - fixed https address, checksum verified
         body = r.read(60_000_000)
     if hashlib.sha256(body).hexdigest() != SHA256:
         raise ValueError("The F1DB download does not match its expected checksum")
