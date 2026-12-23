@@ -22,7 +22,7 @@ document.addEventListener('change',async e=>{
  if(id==='archiveInput'&&e.target.files.length){
   try{
    const file=e.target.files[0];if(file.size>8000000)throw Error('8 MB limit.');
-   const d=JSON.parse(await file.text(),(k,v)=>typeof v==='string'?v.replace(/[<>"'`&]/g,''):v);
+   const d=JSON.parse(JSON.stringify(JSON.parse(await file.text())).replace(/\\"|[<>&'`]/g,''))/* no markup from imported files, in names or values */;
    if(d.version!==1||!['OpenF1','FastF1'].includes(d.source)||!Array.isArray(d.drivers)||!d.drivers.length||d.drivers.length>60)throw Error('Use the archive export format.');
    for(let v of d.drivers){
     if(typeof v.code!=='string'||v.code.length>30)throw Error('Driver code invalid');
