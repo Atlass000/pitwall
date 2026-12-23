@@ -17,7 +17,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13" }
-      - run: pip install ruff bandit
+      - run: pip install --require-hashes -r .github/tools/requirements.txt
       - run: ruff check pitwall tests --output-format=github
       - run: bandit -q -r pitwall -s B101,B301,B311,B403,B608
 

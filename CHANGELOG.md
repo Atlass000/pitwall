@@ -3,6 +3,8 @@
 ## Unreleased
 - Security: imported files in the original demo can no longer inject markup, and local servers map requests to a fixed file list.
 - Fixed: the tyres page failed with pandas 2.
+- Security: PyArrow 26.0.1 or newer is required (CVE-2026-25087 and a flaw in its bundled Brotli). CI tools and Docker images are pinned by hash.
+- Releases: a workflow builds the source ZIP, checksum, parts list and signed provenance as a draft.
 - Repository: CI on Linux and Windows, CodeQL, dependency audit, Scorecard, Dependabot, issue forms, code of conduct.
 
 ## 5.0.0, 23 December 2026
