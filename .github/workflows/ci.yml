@@ -1,22 +1,88 @@
-name: checks
-on: [push, pull_request]
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - run: pip install ruff bandit
+      - run: ruff check pitwall tests --output-format=github
+      - run: bandit -q -r pitwall -s B101,B301,B311,B403,B608
+
   test:
+    name: test (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.12" }
+          - { os: ubuntu-latest, python: "3.13" }
+          - { os: windows-latest, python: "3.13" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ matrix.python }}", cache: pip, cache-dependency-path: pyproject.toml }
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev]" pytest-cov
+      - name: Platform tests (race-archive tests skip themselves here)
+        run: python -m pytest -q --cov=pitwall --cov-report=xml --cov-report=term
+      - name: Original V4 tests
+        run: python -m unittest -q
+      - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: coverage, path: coverage.xml, retention-days: 14 }
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci --ignore-scripts
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - run: npm audit --audit-level=high
+        working-directory: web
+      - name: Original V4 dashboard checks
+        run: node check_dashboard.cjs && node check_v3.cjs && node check_v4.cjs
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: docker build -t pitwall:ci .
+      - name: The image refuses to start without a database, with a clear message
+        run: |
+          docker run --rm pitwall:ci > out.txt 2>&1 || true
+          grep -q "Database missing" out.txt
+
+  passed:
+    name: CI passed
+    if: always()
+    needs: [lint, test, web, container]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.13" }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install -e ".[dev]" pip-audit
-      - run: ruff check pitwall tests
-      - run: pytest -q   # tests that need the race archive skip themselves here
-      - run: python -m unittest -q
-      - run: node check_dashboard.cjs && node check_v3.cjs && node check_v4.cjs
-      - run: npm ci && npm run build && npm audit --audit-level=high
-        working-directory: web
-      - run: pip-audit --skip-editable
-        continue-on-error: true
+      - env: { RESULTS: "${{ join(needs.*.result, ' ') }}" }
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
