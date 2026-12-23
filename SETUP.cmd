@@ -17,9 +17,8 @@ if not exist "local\store\pitwall.duckdb" (
     ".venv\Scripts\python.exe" -m pitwall.etl || goto failed
     ".venv\Scripts\python.exe" -m pitwall.publish || goto failed
   ) else (
-    echo No data found. Copy your existing "local" folder next to this file, then run this again.
-    pause
-    exit /b 1
+    echo No race timing data found, so the live race pages stay empty. History, forecasts and engineering still work.
+    echo To add it later, copy your "local" folder next to this file and run this again.
   )
 )
 if not exist "local\store\history.duckdb" ".venv\Scripts\python.exe" -m pitwall.history --download || goto failed

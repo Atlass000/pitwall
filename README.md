@@ -21,7 +21,7 @@ Several other models lost to simple rules. They are listed in the [validation re
 
 ## Run it on Windows
 
-> The repository contains the code, trained models and results, but not the timing data, because of [its licence](docs/DATA_LICENSES.md). The dashboard needs a `local` folder with that data. `SETUP.cmd` tells you if it is missing.
+> The repository contains the code, trained models and results, but not the lap timing data, because of [its licence](docs/DATA_LICENSES.md). Without it you still get history since 1950, the forecasts before the start, the wing study, statistics and research. The race pages need a `local` folder with that data.
 
 1. Install Python 3.12 or 3.13.
 2. Double-click `SETUP.cmd` once. It creates a private environment, installs packages (about 1 GB, mostly PyTorch) and runs the tests.

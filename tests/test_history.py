@@ -114,9 +114,9 @@ def test_history_api():
     assert s[0]["year"] == 1950 and s[0]["driver"] == "Nino Farina" and len(s) == 77
     race = get("races/2008/1").json()
     assert race["results"][0]["driver"] == "Lewis Hamilton"
-    if routes_history.prerace_rows():
-        assert sum(r["win"] or 0 for r in race["results"]) == pytest.approx(1, abs=.01)
-        assert race["forecast"]["kind"] == "predicted" and race["forecast"]["trained_on"] == "2000 to 2007"
+    assert len(routes_history.prerace_rows()) == 459
+    assert sum(r["win"] or 0 for r in race["results"]) == pytest.approx(1, abs=.01)
+    assert race["forecast"]["kind"] == "predicted" and race["forecast"]["trained_on"] == "2000 to 2007"
     t = get("title/2008/17").json()
     assert t["kind"] == dict(chance="predicted", simulated="simulated", points="measured")
     assert sum(d["chance"] for d in t["drivers"]) == pytest.approx(1, abs=.01)
@@ -127,12 +127,21 @@ def test_history_api():
 def test_published_report_matches_the_published_forecasts():
     import json
 
-    from pitwall.config import REPORTS, STORE
-    file = STORE / "published" / "prerace.parquet"
-    if not file.exists():
-        pytest.skip("forecasts not published")
+    from pitwall.config import REPORTS
+    file = REPORTS / "prerace_v6.parquet"
     report = json.loads((REPORTS / "forecast_v6.json").read_text())
     f = pd.read_parquet(file).merge(history.prerace(2004)[["race_id", "driver_id", "year", "finish", "dnf"]].astype({"driver_id": str}), on=["race_id", "driver_id"])
     won = f[(f.finish == 1) & f.year.between(2014, 2022)]
     assert -np.log(won.win).mean() == pytest.approx(report["test"]["winner"]["Blend"]["nll"], abs=1e-6)
     assert report["decision"]["title"] == "Gap" and report["test"]["title_vs_gap"]["Simulation"]["vs_baseline"]["high"] > 0
+
+
+@built
+def test_the_app_opens_without_the_private_timing_data(monkeypatch, tmp_path):
+    from pitwall import api
+    monkeypatch.setattr(api, "DB", tmp_path / "none.duckdb")
+    with TestClient(api.app) as client:
+        assert client.get("/api/v1/health").json()["status"] == "degraded"
+        assert client.get("/api/v1/history/seasons/1976").status_code == 200
+        r = client.get("/api/v1/races")
+        assert r.status_code == 503 and "licence" in r.json()["detail"]

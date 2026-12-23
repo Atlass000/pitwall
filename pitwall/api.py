@@ -31,8 +31,13 @@ DB = STORE / "pitwall.duckdb"
 TABLES = ("laps", "results", "stints", "pit", "weather", "race_control", "position", "intervals", "car_data", "location", "races", "drivers", "standings", "neutral")
 
 
+NO_TIMING = "This page needs the race timing data, which is not included because of its licence. History, forecasts before the start, the wing study, statistics and research work without it. See README.md."
+
+
 def query(sql, *args):
     """Parameterised read-only queries only."""
+    if not DB.exists():
+        raise HTTPException(503, NO_TIMING)
     with duckdb.connect(str(DB), read_only=True) as con:
         con.execute("SET TimeZone = 'UTC'")  # otherwise timestamps follow the computer's own zone
         frame = con.execute(sql, list(args)).df()
@@ -81,8 +86,10 @@ def race_frames(season, rd):
 
 @asynccontextmanager
 async def lifespan(_):
+    if not DB.exists() and not routes_history.DB.exists():
+        raise RuntimeError("Database missing. Run SETUP.cmd or: python -m pitwall.history --download")
     if not DB.exists():
-        raise RuntimeError("Database missing. Run SETUP.cmd or: python -m pitwall.etl")
+        log.warning("No race timing data: starting with history, forecasts, the wing study, statistics and research only")
     yield
 
 
@@ -106,6 +113,12 @@ async def guard(request: Request, call_next):
     return response
 
 
+@app.exception_handler(FileNotFoundError)
+async def missing_file(_, error):
+    log.warning("missing file: %s", error)
+    return JSONResponse({"detail": NO_TIMING if not DB.exists() else "A data file is missing. Run SETUP.cmd again."}, 503)
+
+
 @app.exception_handler(ValueError)
 async def bad_value(_, error):
     return JSONResponse({"detail": str(error)}, 422)
@@ -114,7 +127,7 @@ async def bad_value(_, error):
 @api.get("/health")
 def health():
     ok = dict(database=DB.exists(), forecasts=(STORE / "published" / "forecasts.parquet").exists(), model=(MODELS / "race_frozen.pkl").exists())
-    return dict(status="ok" if all(ok.values()) else "degraded", version=__version__, checks=ok, races=int(query("SELECT count(*) n FROM races").n[0]))
+    return dict(status="ok" if all(ok.values()) else "degraded", version=__version__, checks=ok, races=int(query("SELECT count(*) n FROM races").n[0]) if ok["database"] else 0)
 
 
 @api.get("/data")

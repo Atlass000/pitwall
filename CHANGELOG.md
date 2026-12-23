@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The app now opens without the private timing data and shows every page that does not need it.
 - First solved CFD: 27 converged SU2 cases of a wing near the ground, checked against NASA, with a 3D view. Lift matches, drag is still 8 to 13% high. See docs/CFD_GUIDE.md.
 - Portfolio text in English and Turkish.
 - Dashboard: 14 pages in five areas, with new pages for history, what-if races, pre-race forecasts, statistics and research.
