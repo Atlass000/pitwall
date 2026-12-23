@@ -303,7 +303,7 @@ def curves():
     k = knowledge()
     rows = []
     for (season, rd, circuit), v in sorted(k["models"].items()):
-        rows.append(dict(season=season, round=rd, circuit=circuit, pace_s=v["pace"], residual_pct=v["sigma"], trend_s=float(v["beta"][0] * v["pace"] / 100),
+        rows.append(dict(season=int(season), round=int(rd), circuit=circuit, pace_s=v["pace"], residual_pct=v["sigma"], trend_s=float(v["beta"][0] * v["pace"] / 100),
                          tyres={c: dict(laps=v["laps"][c], wear_s=float(v["beta"][3 + i] * v["pace"] / 100), se_s=float(v["se"][3 + i] * v["pace"] / 100),
                                         offset_s=float((v["beta"][1], 0, v["beta"][2])[i] * v["pace"] / 100)) for i, c in enumerate(DRY)}))
     return rows

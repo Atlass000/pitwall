@@ -1,6 +1,12 @@
 # Pitwall
 
+[![CI](https://github.com/Atlass000/pitwall/actions/workflows/ci.yml/badge.svg)](https://github.com/Atlass000/pitwall/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Atlass000/pitwall/actions/workflows/codeql.yml/badge.svg)](https://github.com/Atlass000/pitwall/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Atlass000/pitwall/badge)](https://scorecard.dev/viewer/?uri=github.com/Atlass000/pitwall)
+
 Race analysis built on real Formula 1 timing data: lap-by-lap replay, win forecasts, tyre and pit strategy, driver and team pace, championship simulation, telemetry comparison and a hybrid lap simulation. Independent project, not affiliated with Formula 1.
+
+![The race page: running order, win probability by lap and what moved the forecast](docs/images/race.png)
 
 **Main result.** Trained on 2023 and 2024, the recurrent network was scored once on 47 later races. Its win forecasts beat a position-and-gap baseline in both seasons:
 
@@ -12,6 +18,8 @@ Race analysis built on real Formula 1 timing data: lap-by-lap replay, win foreca
 Several other models lost to simple rules. They are listed in the [validation report](docs/VALIDATION_REPORT.md) and on the Model results page.
 
 ## Run it on Windows
+
+> The repository contains the code, trained models and results, but not the timing data, because of [its licence](docs/DATA_LICENSES.md). The dashboard needs a `local` folder with that data. `SETUP.cmd` tells you if it is missing.
 
 1. Install Python 3.12 or 3.13.
 2. Double-click `SETUP.cmd` once. It creates a private environment, installs packages (about 1 GB, mostly PyTorch) and runs the tests.
@@ -46,4 +54,4 @@ Training uses CUDA with mixed precision when PyTorch can see a GPU. The default 
 | `PROGRESS.md`, `TASKS.json` | What is done and what is not |
 | `docs/legacy_v4/` and the root `.py`, `.js` files | The original V4 demo, unchanged. Its races and scores are simulated. Open `Dashboard.html` |
 
-Data licence: see [DATA_LICENSES.md](DATA_LICENSES.md) before publishing anything.
+Data licence: see [docs/DATA_LICENSES.md](docs/DATA_LICENSES.md) before publishing anything.

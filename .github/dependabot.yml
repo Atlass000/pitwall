@@ -2,6 +2,7 @@ version: 2
 updates:
   - package-ecosystem: pip
     directory: /
+    versioning-strategy: increase-if-necessary # do not raise minimum versions without a reason
     schedule: { interval: weekly, day: monday, timezone: Europe/Istanbul }
     cooldown: { default-days: 7 }
     open-pull-requests-limit: 5
@@ -24,4 +25,5 @@ updates:
     directory: /
     schedule: { interval: monthly }
     cooldown: { default-days: 7 }
+    ignore: [{ dependency-name: node, update-types: ["version-update:semver-major"] }] # Node majors are chosen by hand: even numbers get long-term support
     commit-message: { prefix: "build(deps)" }

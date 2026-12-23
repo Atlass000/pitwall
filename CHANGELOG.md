@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Security: imported files in the original demo can no longer inject markup, and local servers map requests to a fixed file list.
+- Fixed: the tyres page failed with pandas 2.
+- Repository: CI on Linux and Windows, CodeQL, dependency audit, Scorecard, Dependabot, issue forms, code of conduct.
+
 ## 5.0.0, 23 December 2026
 - Real-data store from 519 verified downloads. Fixed two provider problems: cooldown laps counted as race laps, and 446 missing laps in Miami 2025.
 - First models trained on real races, with a written protocol and one held-out scoring run.
