@@ -65,7 +65,7 @@ def build(path=ZIP):
     r["classified"] = r.position_number.notna()
     r["started"] = ~r.position_text.isin(["DNS", "DNQ", "DNPQ", "DNP", "EX", "WD"])
     for name, t in out.items():
-        for c in t.columns[t.dtypes == object]:
+        for c in t.select_dtypes(object).columns:
             t[c] = t[c].astype("string")
         t.to_parquet(H / f"{name}.parquet", compression="zstd", index=False)
     DB.unlink(missing_ok=True)

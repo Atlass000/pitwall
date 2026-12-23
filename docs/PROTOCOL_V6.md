@@ -20,3 +20,5 @@ Each season is predicted by models trained on the eight seasons before it.
 **3. Drivers' title after each round.** Simulation with the points rules of each season, sprints and countback. Main measure: Brier score over all drivers, one value per season (mean over rounds). Baselines: `Leader` (the points leader wins) and `Gap`, a one-parameter model of points gap against points still available, fitted on development seasons.
 
 **Decision rule.** A model replaces the baseline in the app only if its 95% interval on 2014 to 2022, resampling races or whole seasons, excludes zero. Otherwise the baseline is used and the result is published anyway.
+
+**Frozen settings.** Chosen on 2004 to 2013 only. Winner: `Blend`, the mean of the order model, CatBoost and extra trees (log loss 1.374 against 1.595 for the grid). Retirement: logistic regression. Title: driver drift 0.3 and team drift 0.6 for the simulation, 25 for the gap model.

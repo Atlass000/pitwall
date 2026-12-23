@@ -112,6 +112,11 @@ WINNER = {
 BLEND = ("Order model", "CatBoost", "Extra trees")
 
 
+def favourite(win):
+    """1 when the winner, always the first row, was the favourite. Shared favourites share the credit, so row order cannot help."""
+    return float(win[0] == win.max()) / (win == win.max()).sum()
+
+
 def by_race(data, years):
     return [(y, [g for _, g in data[data.year == y].groupby("race_id")]) for y in years]
 
@@ -131,7 +136,7 @@ def winner_scores(data, years, names=None):
                 preds["Blend"] = {k: np.mean([preds[b][k] for b in BLEND], 0) for k in ("win", "podium")}
             pod = d.finish.to_numpy() <= 3
             for m, p in preds.items():
-                rows.append(dict(model=m, year=y, race_id=int(d.race_id.iloc[0]), circuit=d.circuit_id.iloc[0], nll=-np.log(max(p["win"][0], 1e-4)), top1=float(p["win"].argmax() == 0),
+                rows.append(dict(model=m, year=y, race_id=int(d.race_id.iloc[0]), circuit=d.circuit_id.iloc[0], nll=-np.log(max(p["win"][0], 1e-4)), top1=favourite(p["win"]),
                                  podium=float(((p["podium"] - pod) ** 2).mean()), p_winner=float(p["win"][0]), top=float(p["win"].max())))
     return pd.DataFrame(rows)
 
@@ -195,41 +200,51 @@ def strength_model(year):
     return Order(STATE, 2., 6).fit(history(sources()[0], year))
 
 
-def title(year, after, draws=2000, drift=.5, team_drift=.5, seed=3, out=(), model=None):
-    """Title chances after a round. Reads results up to that round and the published calendar only."""
+@lru_cache(maxsize=512)
+def standing_after(year, after):
+    """Points, places and recent form after a round, from results up to that round and the published calendar."""
     data, results, sprint, races, _ = sources()
     cal = races[races.year == year]
     ids = cal[cal["round"] <= after].id
     left = cal[cal["round"] > after]
-    past = pd.concat([results[results.race_id.isin(ids)], sprint[sprint.race_id.isin(ids)]])
-    points = past.groupby("driver_id").points.sum()
+    past = pd.concat([t.loc[t.race_id.isin(ids), ["driver_id", "constructor_id", "points"]].dropna() for t in (results, sprint)])
+    points = past.groupby("driver_id").points.sum().to_dict()
     mains = results[results.race_id.isin(ids)]
-    places = {k: mains[mains.position_number == k].groupby("driver_id").size() for k in (1, 2, 3)}
+    places = {k: mains[mains.position_number == k].groupby("driver_id").size().to_dict() for k in (1, 2, 3)}
     # State after the last race: recomputed from known races only, by asking what a next race would see.
     field = mains.sort_values("race_id").drop_duplicates("driver_id", keep="last")
     field = field[field["round"] >= after - 3]
     seen = data[data.race_id.isin(ids) | (data.year < year)]
-    recent = lambda who, col, value, size, default: seen[seen[who] == value][col].tail(size).mean() if (seen[who] == value).any() else default
-    top = max(points.max(), 1)
+
+    def recent(who, col, value, size, default):
+        known = seen.loc[seen[who] == value, col]
+        return known.tail(size).mean() if len(known) else default
+    top = max(*points.values(), 1)
     rows = []
     for x in field.itertuples():
         team = recent("constructor_id", "score", x.constructor_id, 12, .4)
         tp = recent("constructor_id", "q_gap", x.constructor_id, 8, 2.5)
         rows.append((recent("driver_id", "score", x.driver_id, 6, team), team, recent("driver_id", "q_gap", x.driver_id, 5, tp), tp, points.get(x.driver_id, 0) / top))
     state = pd.DataFrame(rows, columns=STATE)
+    fail = seen[seen.year >= year - 1].dnf.tail(400).mean()
+    return field.reset_index(drop=True), state, points, places, fail, left, int(cal["round"].max()), past.groupby("constructor_id").points.sum().to_dict()
+
+
+def title(year, after, draws=2000, drift=.5, team_drift=.5, seed=3, out=(), model=None):
+    """Title chances after a round."""
+    field, state, points, places, fail, left, last, con = standing_after(year, after)
     m = model or strength_model(year)
     s = (state[STATE].to_numpy(float) - m.mean) / m.std @ m.w
     drivers = field.driver_id.tolist()
-    gone = [d for d in points.index if d not in drivers]
+    gone = [d for d in points if d not in drivers]
     rng = np.random.default_rng(seed)
     k = len(drivers)
     teams, team_of = np.unique(field.constructor_id.to_numpy(str), return_inverse=True)
     level = s + rng.normal(0, drift, (draws, k)) + rng.normal(0, team_drift, (draws, len(teams)))[:, team_of]
     level[:, [i for i, d in enumerate(drivers) if d in out]] = -1e6
-    fail = seen[seen.year >= year - 1].dnf.tail(400).mean()
     total = np.tile(np.array([points.get(d, 0.) for d in drivers]), (draws, 1))
     tie = np.tile(np.array([sum(places[j].get(d, 0) * 10. ** (-3 * j) for j in places) for d in drivers]), (draws, 1))
-    events = [(scale(year) * (2 if year == 2014 and r == cal["round"].max() else 1), True) for r in left["round"]]
+    events = [(scale(year) * (2 if year == 2014 and r == last else 1), True) for r in left["round"]]
     events += [(scale(year, True), False)] * int(left.sprint_race_date.notna().sum())
     for pts, main in events:
         key = np.where(rng.random((draws, k)) < (fail if main else fail / 3), -1e5, level) + rng.gumbel(size=(draws, k))
@@ -242,9 +257,8 @@ def title(year, after, draws=2000, drift=.5, team_drift=.5, seed=3, out=(), mode
     chance = np.bincount(champion, minlength=k) / draws
     best = float(sum(p[0] for p, _ in events)) + (len(left) if 2019 <= year <= 2024 else 0)
     rows = [dict(driver=d, team=field.constructor_id.iloc[i], points=float(points.get(d, 0)), title=float(chance[i]), mean=float(total[:, i].mean()), low=float(np.percentile(total[:, i], 5)), high=float(np.percentile(total[:, i], 95)),
-                 best=float(points.get(d, 0) + best), can_win=bool(points.get(d, 0) + best >= points.max())) for i, d in enumerate(drivers)]
+                 best=float(points.get(d, 0) + best), can_win=bool(points.get(d, 0) + best >= max(points.values()))) for i, d in enumerate(drivers)]
     rows += [dict(driver=d, team=None, points=float(points[d]), title=0., mean=float(points[d]), low=float(points[d]), high=float(points[d]), best=float(points[d]), can_win=False) for d in gone]
-    con = past.groupby("constructor_id").points.sum()
     now = np.array([points.get(d, 0.) for d in drivers])
     ct = np.stack([(total - now)[:, team_of == i].sum(1) + con.get(t, 0) for i, t in enumerate(teams)], 1)
     share = np.bincount((ct + rng.random(ct.shape) * 1e-6).argmax(1), minlength=len(teams)) / draws
@@ -291,7 +305,7 @@ def show(block, measure):
         print(f"{m:15}{r[measure]:8.4f} " + " ".join(f"{k}={r[k]:.3f}" for k in ("top1", "podium", "auc") if k in r) + f"  {v['mean']:+.4f} [{v['low']:+.4f}, {v['high']:+.4f}] {v['races_better']}/{v['races']}")
 
 
-SETTINGS = dict(drift=.5, team_drift=.5, beta=8.)
+SETTINGS = dict(drift=.3, team_drift=.6, beta=25.)  # best of nine on 2004-2013, frozen before the test
 
 
 def main(mode):
