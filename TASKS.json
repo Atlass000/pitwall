@@ -104,6 +104,14 @@
   "remaining": "No traffic or rivals. Wear model did not beat no change"
  },
  {
+  "id": "M5-7",
+  "workstream": "Strategy",
+  "task": "Next-lap pit model",
+  "status": "VALIDATED",
+  "evidence": "Beats the tyre-age table on 2024 folds, 2025 and 2026. reports/pit_model_v6.json",
+  "remaining": "2025 and 2026 were used seasons, so those are development scores"
+ },
+ {
   "id": "M5-3",
   "workstream": "Driver intelligence",
   "task": "Pace, team-mate, consistency, rating",
@@ -154,10 +162,10 @@
  {
   "id": "M7-1",
   "workstream": "Digital twin and RL",
-  "task": "Real-data race twin and trained agents",
-  "status": "NOT_STARTED",
-  "evidence": "",
-  "remaining": "V4 Double DQN is preserved. A useful simulator needs traffic and overtaking models first"
+  "task": "Full-field race simulator and trained pit agent",
+  "status": "TESTED",
+  "evidence": "docs/SIMULATOR.md. Ties the baseline on real races",
+  "remaining": "Rivals do not react. One wear rate. The agent lost to one stop at mid-race"
  },
  {
   "id": "M8-1",
@@ -170,18 +178,18 @@
  {
   "id": "M8-2",
   "workstream": "MLOps",
-  "task": "CI, Docker, checksums",
-  "status": "IMPLEMENTED",
-  "evidence": ".github/workflows/ci.yml, Dockerfile",
-  "remaining": "Neither has been run. No drift monitoring or retraining schedule"
+  "task": "CI on Linux and Windows, security scans, Docker, signed releases",
+  "status": "TESTED",
+  "evidence": "GitHub Actions",
+  "remaining": "Release workflow not run yet. No drift monitoring or retraining schedule"
  },
  {
   "id": "M9-1",
   "workstream": "Frontend",
-  "task": "Nine sections on real data",
+  "task": "14 pages in five areas on real data",
   "status": "TESTED",
   "evidence": "tests/browser_check.py at 1440 and 390 px",
-  "remaining": "The directive lists 32 screens"
+  "remaining": "The directive lists 35 screens. Related ones are combined"
  },
  {
   "id": "M9-2",

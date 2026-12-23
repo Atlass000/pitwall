@@ -1,0 +1,51 @@
+import { useState } from 'react'
+import { COLOURS, Legend, Lines, Panel, Pick, State, pct, useApi } from './ui'
+import type { RaceItem, Sel } from './race'
+import { Range } from './history'
+
+type Plan = { name: string; stops: number; place: number; low: number; high: number; win: number; podium: number; points: number; places: number[]; against_habits: number }
+type Run = { code: string; lap: number; total: number; position: number; draws: number; plans: Plan[]; gap_to_leader: Record<string, [number, number | null][]>; actual: number | null; warnings: string[]; seen_in_training: boolean; assumptions: string[] }
+type Vs = { mean: number; low: number; high: number; races_better: number; races: number }
+type Report = { parameters: Record<string, number>; scores?: Record<string, Record<string, { nll: number; podium_brier: number; points_brier: number; late: number; vs_baseline: Vs }>>; pit_agent: { test_starts: number; results: Record<string, { mean_place: number; vs_fixed: Vs; vs_habits: Vs }> } | null; pit_model_v6: Record<string, { table: number; model: number; model_vs_table: Vs }> | null }
+type Detail = { codes: string[]; alive: boolean[][]; distance: number }
+
+export function SimulatorView({ races, sel, pick }: { races: RaceItem[]; sel: Sel; pick: (p: Partial<Sel>) => void }) {
+  const race = useApi<Detail>(`/races/${sel.season}/${sel.round}`), report = useApi<Report>('/simulator/report')
+  const d = race.data, lap = Math.min(sel.lap, (d?.distance ?? 99) - 6), up = d ? d.codes.filter((_, i) => d.alive[lap - 1]?.[i]) : []
+  const code = up.includes(sel.code) ? sel.code : up[0]
+  const total = d?.distance ?? 60
+  const [one, setOne] = useState(0), [two, setTwo] = useState(0)
+  const first = one > lap && one < total ? one : Math.min(total - 2, Math.round((lap + total) / 2)), second = two > first && two < total ? two : 0
+  const run = useApi<Run>(d && code && lap > 1 ? `/simulator/${sel.season}/${sel.round}?lap=${lap}&code=${code}&stops=${[first, second].filter(Boolean).join(',')}` : null)
+  const r = run.data ?? (run.last?.code === code ? run.last : undefined)
+  const lines = r ? Object.entries(r.gap_to_leader).map(([name, points], i) => ({ name, color: COLOURS[i], points })) : []
+  const rest = races.filter((x) => x.season === sel.season)
+  return <><div className="bar"><Pick label="Season" value={sel.season} options={[2026, 2025, 2024, 2023].map((s) => [s, String(s)])} onChange={(v) => pick({ season: +v, round: 1 })} />
+    <Pick label="Race" value={sel.round} options={rest.map((x) => [x.round, `${x.round}. ${x.race}`])} onChange={(v) => pick({ round: +v })} />
+    {code && <Pick label="Driver" value={code} options={up.map((c) => [c, c])} onChange={(v) => pick({ code: v })} />}
+    <label className="field" style={{ width: 210 }}>Start from lap {lap}<input type="range" min={2} max={Math.max(3, total - 6)} value={lap} onChange={(e) => pick({ lap: +e.target.value })} /></label>
+    <label className="field" style={{ width: 210 }}>First stop on lap {first}<input type="range" min={lap + 1} max={total - 1} value={first} onChange={(e) => setOne(+e.target.value)} /></label>
+    <label className="field" style={{ width: 210 }}>{second ? `Second stop on lap ${second}` : 'No second stop'}<input type="range" min={first} max={total - 1} value={second || first} onChange={(e) => setTwo(+e.target.value)} /></label></div>
+    {!r ? <State error={race.error ?? run.error} what="Simulating the rest of the race" /> : <>
+      <Panel title={`${r.code} from lap ${r.lap}, running in position ${r.position}`} kind="simulated" note={`${r.draws} simulated finishes per plan with the same luck for each. ${r.assumptions.join(' ')}${r.seen_in_training ? ' This race was part of the training data.' : ''}`}>
+        {run.error && <State error={run.error} />}{r.warnings.map((w) => <p key={w} style={{ color: 'var(--alert)' }}>{w}</p>)}
+        <div className="scroll"><table><thead><tr><th>Plan</th><th>Stops left</th><th>Average finish</th><th>80% range</th><th>Win</th><th>Podium</th><th>Top ten</th><th>Against usual habits</th></tr></thead><tbody>{r.plans.map((p) => <tr key={p.name}><td>{p.name}</td><td>{p.stops.toFixed(1)}</td><td><b>{p.place.toFixed(1)}</b></td><td>{p.low} to {p.high}</td><td>{pct(p.win)}</td><td>{pct(p.podium)}</td><td>{pct(p.points)}</td><td>{p.name.startsWith('Usual') ? '–' : Math.abs(p.against_habits) < 0.05 ? 'same' : `${Math.abs(p.against_habits).toFixed(1)} places ${p.against_habits < 0 ? 'better' : 'worse'}`}</td></tr>)}</tbody></table></div>
+        {r.actual && <p className="soft">In the real race this car finished in position {r.actual}. One result cannot prove a plan right or wrong.</p>}</Panel>
+      <div className="cols"><Panel title="Gap to the leader, middle outcome" kind="simulated"><Legend series={lines} /><Lines series={lines} x={[r.lap + 1, r.total]} height={260} xLabel="Lap" format={(v) => `${v.toFixed(0)} s`} label="Simulated gap to the leader by lap" zero /></Panel>
+        <Panel title="Where the car finishes" kind="simulated"><Places plans={r.plans} /></Panel></div></>}
+    {report.data && <Evidence r={report.data} />}{report.error && <State error={report.error} />}</>
+}
+
+function Places({ plans }: { plans: Plan[] }) {
+  const n = plans[0].places.length, top = Math.max(...plans.flatMap((p) => p.places.map((v) => v / p.places.reduce((a, b) => a + b, 0))))
+  return <div className="scroll"><table><thead><tr><th>Finish</th>{plans.map((p) => <th key={p.name} className="l">{p.name}</th>)}</tr></thead><tbody>{Array.from({ length: n }, (_, i) => i).filter((i) => plans.some((p) => p.places[i] > 0)).map((i) => <tr key={i}><td>{i + 1}</td>{plans.map((p, k) => { const v = p.places[i] / p.places.reduce((a, b) => a + b, 0); return <td key={p.name}><div className="prob"><span><i style={{ width: `${(100 * v) / top}%`, background: COLOURS[k] }} /></span>{pct(v)}</div></td> })}</tr>)}</tbody></table></div>
+}
+
+function Evidence({ r }: { r: Report }) {
+  const p = r.parameters
+  return <div className="cols">
+    {r.pit_agent && <Panel title="Does the trained agent help?" kind="simulated" note={`Average finishing place over ${r.pit_agent.test_starts} starts on races the agent never trained on. Lower is better. The agent lost to a rule with no learning at all. Real teams look poor here, probably because the simulator is too kind to long stints.`}><div className="scroll"><table><thead><tr><th>Strategy</th><th>Average finish</th><th>Against the best fixed stop</th></tr></thead><tbody>{Object.entries(r.pit_agent.results).map(([k, v]) => <tr key={k}><td>{k}</td><td>{v.mean_place.toFixed(2)}</td><td>{k === 'Best fixed stop lap' ? '–' : <Range v={v.vs_fixed} d={2} />}</td></tr>)}</tbody></table></div></Panel>}
+    {r.scores && <Panel title="Can the simulator predict real winners?" kind="simulated" note="Log loss of win chances from real mid-race states, lower is better. The baseline uses only position, gap and laps left. 2024 shaped the design, and 2025 and 2026 were already used by version 5."><div className="scroll"><table><thead><tr><th>Races</th><th>Simulator</th><th>Baseline</th><th>Difference</th></tr></thead><tbody>{Object.entries(r.scores).map(([k, v]) => <tr key={k}><td>{k}</td><td>{v.Simulator.nll.toFixed(3)}</td><td>{v.RankGap.nll.toFixed(3)}</td><td><Range v={v.Simulator.vs_baseline} /></td></tr>)}</tbody></table></div></Panel>}
+    {r.pit_model_v6 && <Panel title="Who stops on the next lap?" kind="predicted" note="Log loss, lower is better. The new model also sees which cars nearby have just stopped. It is the default since version 6."><div className="scroll"><table><thead><tr><th>Races</th><th>New model</th><th>Tyre-age table</th><th>Difference</th></tr></thead><tbody>{Object.entries(r.pit_model_v6).map(([k, v]) => <tr key={k}><td>{k}</td><td>{v.model.toFixed(4)}</td><td>{v.table.toFixed(4)}</td><td><Range v={v.model_vs_table} d={4} /></td></tr>)}</tbody></table></div></Panel>}
+    <Panel title="What the simulator learned from 2023 and 2024" kind="estimated"><div className="facts"><div><b>{pct(p.pass_chance_equal_pace)}</b><span>chance per lap to pass a car of equal pace</span></div><div><b>{pct(p.pass_chance_half_percent_faster)}</b><span>when 0.5% faster</span></div><div><b>{p.pit_loss_s.toFixed(1)} s</b><span>typical cost of a stop</span></div><div><b>{p.pit_loss_caution_s.toFixed(1)} s</b><span>under a safety car</span></div><div><b>1 in {Math.round(1 / p.cautions_per_lap)}</b><span>laps starts a caution</span></div><div><b>1 in {Math.round(1 / p.retirement_per_lap)}</b><span>car laps ends in retirement</span></div></div></Panel></div>
+}
