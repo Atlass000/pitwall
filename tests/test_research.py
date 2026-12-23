@@ -99,3 +99,12 @@ def test_load_rejects_a_broken_file(tmp_path):
         bad.write_text(json.dumps(content))
         with pytest.raises(ValueError):
             research.load(bad)
+
+
+def test_research_endpoint():
+    from fastapi.testclient import TestClient
+
+    from pitwall.api import app
+    r = TestClient(app).get("/api/v1/research", params=dict(q="tyre strategy", limit=5)).json()
+    assert 0 < len(r["results"]) <= 5 and r["topics"]
+    assert r["results"][0]["score"] >= r["results"][-1]["score"] > 0

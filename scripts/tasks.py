@@ -10,6 +10,7 @@ T = [  # id, workstream, task, status, evidence, what is left
  ("M1-3", "Data acquisition", "Results from 1950 onward", "VALIDATED", "1,172 races from F1DB. All driver season totals since 1991 rebuild exactly from race points", ""),
  ("M2-1", "Data engineering", "Validated Parquet and DuckDB store with quality report", "VALIDATED", "Sprint-adjusted points match official totals exactly in 2025 and 2026", ""),
  ("M3-1", "Mathematics", "Leakage-safe snapshots, baselines, written protocol", "VALIDATED", "Future-corruption test passes. Protocol committed before scoring", ""),
+ ("M3-3", "Research", "Library of 40 sources with search", "TESTED", "research/library.json, docs/RESEARCH_SUMMARY.md", "23 sources were read as an abstract or in part"),
  ("M4-1", "Classical ML", "Conditional logits and LightGBM", "VALIDATED", "reports/race_model.json", "XGBoost, CatBoost, SVM and others not added: no evidence they would answer a new question"),
  ("M4-2", "Deep learning", "PyTorch GRU with field attention", "VALIDATED", "Beats baseline on 47 unseen races", "GPU path not run. TFT, GNN, VAE and self-supervised models need more data to be worth testing"),
  ("M5-1", "Race prediction", "Win, podium, top ten, finish position", "VALIDATED", "docs/VALIDATION_REPORT.md", "Safety car and overtake forecasts not built"),

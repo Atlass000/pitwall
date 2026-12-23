@@ -48,6 +48,14 @@
   "remaining": ""
  },
  {
+  "id": "M3-3",
+  "workstream": "Research",
+  "task": "Library of 40 sources with search",
+  "status": "TESTED",
+  "evidence": "research/library.json, docs/RESEARCH_SUMMARY.md",
+  "remaining": "23 sources were read as an abstract or in part"
+ },
+ {
   "id": "M4-1",
   "workstream": "Classical ML",
   "task": "Conditional logits and LightGBM",

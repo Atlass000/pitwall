@@ -7,7 +7,7 @@ Ids in brackets refer to [research/library.json](../research/library.json). Our 
 | Question | Literature | PITWALL |
 |---|---|---|
 | Does the car outweigh the driver? | About 88% of result variance lies with constructors, 2014-2021 [vankesteren-bergkamp2023]. Same direction since 1979 [bell2016-formula-for-success] | Consistent. Our driver rating cannot separate drivers who never changed team. We have not measured a variance share |
-| Is grid position enough before the race? | Qualifying relates to the finish far more than practice does, without a held-out test [weissbock-mills2025-qualifying] | Agrees. Grid alone beat grid plus form in 2025 (1.207 against 1.457) and 2026 (1.329 against 1.658) |
+| Is grid position enough before the race? | Qualifying relates to the finish far more than practice does, without a held-out test [weissbock-mills2025-qualifying] | Not with enough history. V5's grid-plus-form model, trained on two seasons, lost to grid alone. V6 trains on eight and beats it on 2014 to 2022 (1.301 against 1.515) |
 | Do networks beat simple models? | Trees led on medium tabular data [grinsztajn2022-trees]. One field's gains vanished once leakage was removed [kapoor-narayanan2022-leakage] | Mixed. GRU won 2025 (0.558; linear model 0.664). On 2026 the linear model led it (0.907 against 0.945), and LightGBM led after 2025 was added (0.825) |
 | Can a network call the next stop? | Pit AUC 0.64-0.66 against a decision tree at 0.5 [mistry-smith2025-autof1] | Disagrees in practice. Our tyre-age table beat the GRU in all three seasons. Metrics and baselines differ |
 | Is tyre wear predictable from lap times? | A state-space model beat ARIMA on one driver in one race [cappello-hoegh2025-tyres] | Not yet. Our regression lost to "no change" in 2026 (0.550% against 0.541%) |
@@ -47,8 +47,8 @@ The order is our judgement. Settle every choice on 2023-2024 folds. The next cle
    *Pass:* below 0.1398 on 2024 folds.
    *Note:* compound must wait until 2023-2024 tyre data are collected.
 
-4. **Evolving car and driver strength before the race.** Fit random walks for constructor and driver with a Plackett-Luce likelihood and grid as an input [lindner2026-state-space].
-   *Pass:* better pre-race log loss than grid alone on 2024 folds.
+4. **Evolving car and driver strength before the race.** V6 already beats grid alone with form averages, so this now has to beat that model. Fit random walks for constructor and driver with a Plackett-Luce likelihood and grid as an input [lindner2026-state-space].
+   *Pass:* better pre-race log loss than the V6 blend. 2014 to 2022 has been scored, so the next clean test is 2027.
    *Risk:* that paper found top finishes predicted too rarely, and new rules reset car strength. Widen constructor steps at a rules change.
 
 5. **State-space tyre pace.** Hidden pace that resets at each stop, heavy-tailed errors and terms for traffic and cautions.
