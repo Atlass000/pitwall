@@ -154,10 +154,10 @@
  {
   "id": "M6-3",
   "workstream": "CFD and CAD",
-  "task": "Solved CFD case",
-  "status": "NOT_STARTED",
-  "evidence": "",
-  "remaining": "No solver available. V4 wing geometry is preserved"
+  "task": "Solved wing-in-ground-effect study",
+  "status": "TESTED",
+  "evidence": "27 converged SU2 runs. Lift matches NASA. docs/CFD_GUIDE.md",
+  "remaining": "Drag 8 to 13% high. Values below 0.2 chords depend on the mesh. Two-dimensional only"
  },
  {
   "id": "M7-1",
@@ -186,7 +186,7 @@
  {
   "id": "M9-1",
   "workstream": "Frontend",
-  "task": "14 pages in five areas on real data",
+  "task": "15 pages in five areas on real data",
   "status": "TESTED",
   "evidence": "tests/browser_check.py at 1440 and 390 px",
   "remaining": "The directive lists 35 screens. Related ones are combined"
@@ -195,9 +195,9 @@
   "id": "M9-2",
   "workstream": "Frontend",
   "task": "3D circuit and car views",
-  "status": "NOT_STARTED",
-  "evidence": "",
-  "remaining": "V4 demo has a simulated 3D tab"
+  "status": "IMPLEMENTED",
+  "evidence": "3D wing coloured by solved pressure",
+  "remaining": "No 3D circuit or car"
  },
  {
   "id": "M9-3",

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- First solved CFD: 27 converged SU2 cases of a wing near the ground, checked against NASA, with a 3D view. Lift matches, drag is still 8 to 13% high. See docs/CFD_GUIDE.md.
+- Portfolio text in English and Turkish.
 - Dashboard: 14 pages in five areas, with new pages for history, what-if races, pre-race forecasts, statistics and research.
 - Pit stops: a new model beats the tyre-age table in 2024, 2025 and 2026, and is the default.
 - Race simulator for the whole field with traffic, cautions and retirements, and a pit agent trained inside it. The agent lost to a fixed mid-race stop. See docs/SIMULATOR.md.

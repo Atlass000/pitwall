@@ -137,7 +137,7 @@ def run(folder: Path, text: str, timeout: float = 600.0) -> dict:
     start = time.perf_counter()
     try:
         with (folder / "log.txt").open("w") as log:
-            code = subprocess.run([str(exe), "-t", "1", "case.cfg"], cwd=folder, stdout=log, stderr=subprocess.STDOUT,  # noqa: S603
+            code = subprocess.run([str(exe), "-t", "1", "case.cfg"], cwd=folder, stdout=log, stderr=subprocess.STDOUT,  # noqa: S603  # nosec B603
                                   timeout=timeout, env=env, check=False).returncode
     except subprocess.TimeoutExpired:
         code = "timeout"
