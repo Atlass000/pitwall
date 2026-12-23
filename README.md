@@ -35,6 +35,7 @@ Several other models lost to simple rules. They are listed in the [validation re
 python -m pitwall.etl        raw downloads to Parquet and DuckDB
 python -m pitwall.history    results since 1950, add --download the first time
 python -m pitwall.forecast test    pre-race winner, retirement and title study, 5 minutes. Needs: pip install -e .[study]
+python -m pitwall.stats.report    six statistical studies, 5 minutes. Needs the study packages
 python -m pitwall.predict    full study: folds, then tests. Overwrites models and reports
 python -m pitwall.publish    out-of-sample forecasts for the dashboard
 python -m pitwall.strategy   tyre and pit reports
@@ -54,7 +55,7 @@ Training uses CUDA with mixed precision when PyTorch can see a GPU. The default 
 |---|---|
 | `pitwall/` | Data, features, models, strategy, season, physics, API |
 | `web/` | React and TypeScript dashboard |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [validation](docs/VALIDATION_REPORT.md), [model cards](docs/MODEL_CARDS.md), [data dictionary](docs/DATA_DICTIONARY.md), [research](docs/RESEARCH_SUMMARY.md), [physics](docs/PHYSICS.md), [energy](docs/ENERGY_SYSTEMS.md), [limits](docs/LIMITATIONS.md) |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [validation](docs/VALIDATION_REPORT.md), [model cards](docs/MODEL_CARDS.md), [data dictionary](docs/DATA_DICTIONARY.md), [statistics](docs/MATHEMATICS.md), [research](docs/RESEARCH_SUMMARY.md), [physics](docs/PHYSICS.md), [energy](docs/ENERGY_SYSTEMS.md), [limits](docs/LIMITATIONS.md) |
 | `PROGRESS.md`, `TASKS.json` | What is done and what is not |
 | `docs/legacy_v4/` and the root `.py`, `.js` files | The original V4 demo, unchanged. Its races and scores are simulated. Open `Dashboard.html` |
 

@@ -56,6 +56,14 @@
   "remaining": "23 sources were read as an abstract or in part"
  },
  {
+  "id": "M3-2",
+  "workstream": "Mathematics",
+  "task": "Statistics lab: six studies",
+  "status": "TESTED",
+  "evidence": "Estimators match SciPy or hand calculations. docs/MATHEMATICS.md",
+  "remaining": "Sensor fusion covers five minutes of one race"
+ },
+ {
   "id": "M4-1",
   "workstream": "Classical ML",
   "task": "Conditional logits and LightGBM",

@@ -299,6 +299,9 @@ def models():
 @api.get("/research")
 def research_search(q: str = Query("", max_length=200), topic: str | None = Query(None, max_length=60), limit: int = Query(40, ge=1, le=100)):
     return dict(topics=research.topics(), results=research.search(q, topic, limit))
+@api.get("/statistics")
+def statistics():
+    return json.loads((REPORTS / "statistics.json").read_text())
 
 
 class LapRequest(BaseModel):
