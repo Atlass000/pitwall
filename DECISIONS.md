@@ -8,3 +8,4 @@
 | 2026-12-24 | The frozen forecast model still reads the planned distance of the circuit | Changing its input would change the published model without a clean test | Feed it the shortened distance |
 | 2026-12-24 | The reference change set 6.0.1 was read and not copied | Its page code ends lap 78 correctly, but it still shows the result count as distance and was built by hand | Overlay it |
 | 2026-12-24 | At most four agents at once, each in its own worktree | Two processor cores and 7 GB of memory | One agent per role, 25 in total |
+| 2026-12-24 | Three known faults in the source data are written down and not repaired silently: lap 1 of Monaco 2024 is stamped 2,449 s late, tyre age is one lap too high after a stop in six races of 2025 and 2026, and lap 1 of Miami 2025 is wrong by up to 21.6 s | The frozen forecast model was trained and scored with these values. A repair changes published numbers and belongs to the next training | Repair the tables now |
