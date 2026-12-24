@@ -39,6 +39,18 @@ class Costs:
         return np.maximum(np.array(self.beta[3:6]), 0) * self.lap / 100
 
 
+# Before any tyre record: all compounds equal, wear as measured on 2023 and 2024 without knowing the compound (docs/SIMULATOR.md).
+PLAIN = np.array([0., 0., 0., .054, .054, .054])
+WORTH = 5  # how many races of evidence PLAIN counts for
+
+
+def known_costs(q, lap_time, worth=WORTH):
+    """Costs from `strategy.parameters`, which reads earlier races only. A few races give wild wear rates, so they are steadied toward PLAIN."""
+    beta, n = np.array(q["beta"], float), q["races"]
+    beta[1:] = (n * beta[1:] + worth * PLAIN[1:]) / (n + worth)
+    return Costs(tuple(map(float, beta)), float(lap_time), float(q["pit_loss"]), float(q["pit_loss_caution"]), float(q["caution"]["SC"] + q["caution"]["VSC"]))
+
+
 # Rules of single events that the archive itself proves. See event_rules_evidence and docs/STRATEGY_V7.md.
 EVENTS = {(2025, "monaco"): Rules(sets=3), (2025, "losail"): Rules(max_laps=25)}
 

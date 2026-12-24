@@ -1783,5 +1783,577 @@
     }
    }
   }
+ },
+ "advice": {
+  "kind": "simulated",
+  "races": 33,
+  "cars": 575,
+  "costed_with": "Wear fitted on the race itself, pit loss and cautions as they really were. The advice saw none of this.",
+  "seconds_against_the_team": {
+   "advice_reacting": {
+    "mean": -4.361899009371862,
+    "low": -7.771769310714196,
+    "high": -1.1987328804023991,
+    "races_better": 25,
+    "races": 33
+   },
+   "advice_fixed": {
+    "mean": -2.9944469399928475,
+    "low": -6.611861388526735,
+    "high": 0.2972843477612287,
+    "races_better": 22,
+    "races": 33
+   },
+   "half_distance": {
+    "mean": -3.2422803783084495,
+    "low": -6.443929591012338,
+    "high": -0.21733242194718289,
+    "races_better": 21,
+    "races": 31
+   },
+   "usual_life": {
+    "mean": 0.6291850547148541,
+    "low": -3.359040674350856,
+    "high": 4.264388278911353,
+    "races_better": 14,
+    "races": 31
+   }
+  },
+  "with_curved_wear": {
+   "advice_reacting": {
+    "mean": -4.653512897991029,
+    "low": -8.361080177195086,
+    "high": -1.1696644877572342,
+    "races_better": 24,
+    "races": 33
+   },
+   "advice_fixed": {
+    "mean": -3.1978659531656395,
+    "low": -7.0138621299832,
+    "high": 0.31904890813856157,
+    "races_better": 20,
+    "races": 33
+   },
+   "half_distance": {
+    "mean": -3.4040733972472146,
+    "low": -6.818519765588501,
+    "high": -0.18953252516841573,
+    "races_better": 23,
+    "races": 31
+   },
+   "usual_life": {
+    "mean": 0.6042703622539125,
+    "low": -3.6123574791763375,
+    "high": 4.56760391137618,
+    "races_better": 15,
+    "races": 31
+   }
+  },
+  "advice_against_half_distance": {
+   "mean": -0.9447516965440157,
+   "low": -2.9525604159312695,
+   "high": 0.9348464424754857,
+   "races_better": 15,
+   "races": 31
+  },
+  "reacting_against_fixed": {
+   "mean": -1.3674520693790146,
+   "low": -2.8602000531848586,
+   "high": -0.17779791828315009,
+   "races_better": 21,
+   "races": 33
+  },
+  "share_of_cars_where_advice_was_quicker": 0.6452173913043479,
+  "stops": {
+   "team": 1.5843478260869566,
+   "advice_reacting": 1.0695652173913044,
+   "advice_fixed": 1.0695652173913044,
+   "half_distance": 1.0,
+   "usual_life": 1.2852173913043479
+  },
+  "stops_under_caution": {
+   "team": 0.1690450054884742,
+   "advice_reacting": 0.2032520325203252,
+   "advice_fixed": 0.04715447154471545,
+   "half_distance": 0.06260869565217392,
+   "usual_life": 0.05006765899864682
+  },
+  "seconds_per_stop_against_team": -2.8288216128878014,
+  "by_season": {
+   "2025": {
+    "mean": -3.814280956602838,
+    "low": -8.500258401361727,
+    "high": -0.13518348036987657,
+    "races_better": 14,
+    "races": 19
+   },
+   "2026": {
+    "mean": -5.105094938129823,
+    "low": -10.159826994338705,
+    "high": 0.12238672578424944,
+    "races_better": 11,
+    "races": 14
+   }
+  },
+  "worst_races": [
+   {
+    "circuit": "shanghai",
+    "season": 2026,
+    "advice_minus_team_s": 14.055990692970086
+   },
+   {
+    "circuit": "madring",
+    "season": 2026,
+    "advice_minus_team_s": 11.813606428155206
+   },
+   {
+    "circuit": "suzuka",
+    "season": 2025,
+    "advice_minus_team_s": 9.501794464261396
+   },
+   {
+    "circuit": "americas",
+    "season": 2025,
+    "advice_minus_team_s": 7.830822589905967
+   },
+   {
+    "circuit": "rodriguez",
+    "season": 2025,
+    "advice_minus_team_s": 5.494034715812649
+   },
+   {
+    "circuit": "interlagos",
+    "season": 2025,
+    "advice_minus_team_s": 2.935910121147815
+   }
+  ],
+  "worth": 5,
+  "best_mean": 5,
+  "tried": {
+   "5": {
+    "seconds_against_the_team": {
+     "advice_reacting": {
+      "mean": -4.361899009371862,
+      "low": -7.771769310714196,
+      "high": -1.1987328804023991,
+      "races_better": 25,
+      "races": 33
+     },
+     "advice_fixed": {
+      "mean": -2.9944469399928475,
+      "low": -6.611861388526735,
+      "high": 0.2972843477612287,
+      "races_better": 22,
+      "races": 33
+     },
+     "half_distance": {
+      "mean": -3.2422803783084495,
+      "low": -6.443929591012338,
+      "high": -0.21733242194718289,
+      "races_better": 21,
+      "races": 31
+     },
+     "usual_life": {
+      "mean": 0.6291850547148541,
+      "low": -3.359040674350856,
+      "high": 4.264388278911353,
+      "races_better": 14,
+      "races": 31
+     }
+    },
+    "with_curved_wear": {
+     "advice_reacting": {
+      "mean": -4.653512897991029,
+      "low": -8.361080177195086,
+      "high": -1.1696644877572342,
+      "races_better": 24,
+      "races": 33
+     },
+     "advice_fixed": {
+      "mean": -3.1978659531656395,
+      "low": -7.0138621299832,
+      "high": 0.31904890813856157,
+      "races_better": 20,
+      "races": 33
+     },
+     "half_distance": {
+      "mean": -3.4040733972472146,
+      "low": -6.818519765588501,
+      "high": -0.18953252516841573,
+      "races_better": 23,
+      "races": 31
+     },
+     "usual_life": {
+      "mean": 0.6042703622539125,
+      "low": -3.6123574791763375,
+      "high": 4.56760391137618,
+      "races_better": 15,
+      "races": 31
+     }
+    },
+    "advice_against_half_distance": {
+     "mean": -0.9447516965440157,
+     "low": -2.9525604159312695,
+     "high": 0.9348464424754857,
+     "races_better": 15,
+     "races": 31
+    },
+    "by_season": {
+     "2025": {
+      "mean": -3.814280956602838,
+      "low": -8.500258401361727,
+      "high": -0.13518348036987657,
+      "races_better": 14,
+      "races": 19
+     },
+     "2026": {
+      "mean": -5.105094938129823,
+      "low": -10.159826994338705,
+      "high": 0.12238672578424944,
+      "races_better": 11,
+      "races": 14
+     }
+    },
+    "worst_races": [
+     {
+      "circuit": "shanghai",
+      "season": 2026,
+      "advice_minus_team_s": 14.055990692970086
+     },
+     {
+      "circuit": "madring",
+      "season": 2026,
+      "advice_minus_team_s": 11.813606428155206
+     },
+     {
+      "circuit": "suzuka",
+      "season": 2025,
+      "advice_minus_team_s": 9.501794464261396
+     },
+     {
+      "circuit": "americas",
+      "season": 2025,
+      "advice_minus_team_s": 7.830822589905967
+     },
+     {
+      "circuit": "rodriguez",
+      "season": 2025,
+      "advice_minus_team_s": 5.494034715812649
+     },
+     {
+      "circuit": "interlagos",
+      "season": 2025,
+      "advice_minus_team_s": 2.935910121147815
+     }
+    ]
+   },
+   "0": {
+    "seconds_against_the_team": {
+     "advice_reacting": {
+      "mean": 0.4208312432080199,
+      "low": -5.561507563948233,
+      "high": 7.647073319920715,
+      "races_better": 20,
+      "races": 33
+     },
+     "advice_fixed": {
+      "mean": 1.2934435506714526,
+      "low": -4.714427920371706,
+      "high": 8.458674598223341,
+      "races_better": 19,
+      "races": 33
+     },
+     "half_distance": {
+      "mean": -3.2422803783084495,
+      "low": -6.443929591012338,
+      "high": -0.21733242194718289,
+      "races_better": 21,
+      "races": 31
+     },
+     "usual_life": {
+      "mean": 0.6291850547148541,
+      "low": -3.359040674350856,
+      "high": 4.264388278911353,
+      "races_better": 14,
+      "races": 31
+     }
+    },
+    "with_curved_wear": {
+     "advice_reacting": {
+      "mean": -1.8166706655454654,
+      "low": -6.940266012342586,
+      "high": 3.7592758066555216,
+      "races_better": 24,
+      "races": 33
+     },
+     "advice_fixed": {
+      "mean": -0.8844761912402853,
+      "low": -6.006100794423757,
+      "high": 4.594223963453555,
+      "races_better": 21,
+      "races": 33
+     },
+     "half_distance": {
+      "mean": -3.4040733972472146,
+      "low": -6.818519765588501,
+      "high": -0.18953252516841573,
+      "races_better": 23,
+      "races": 31
+     },
+     "usual_life": {
+      "mean": 0.6042703622539125,
+      "low": -3.6123574791763375,
+      "high": 4.56760391137618,
+      "races_better": 15,
+      "races": 31
+     }
+    },
+    "advice_against_half_distance": {
+     "mean": 4.136500274123646,
+     "low": -0.5929480585831114,
+     "high": 10.421304991879861,
+     "races_better": 13,
+     "races": 31
+    },
+    "by_season": {
+     "2025": {
+      "mean": 3.9645499163659856,
+      "low": -5.224520495913373,
+      "high": 15.349769168190548,
+      "races_better": 10,
+      "races": 19
+     },
+     "2026": {
+      "mean": -4.388501241792077,
+      "low": -9.768126443907745,
+      "high": 1.2020204573312978,
+      "races_better": 10,
+      "races": 14
+     }
+    },
+    "worst_races": [
+     {
+      "circuit": "bahrain",
+      "season": 2025,
+      "advice_minus_team_s": 72.51172258419304
+     },
+     {
+      "circuit": "suzuka",
+      "season": 2025,
+      "advice_minus_team_s": 59.20706137077735
+     },
+     {
+      "circuit": "shanghai",
+      "season": 2026,
+      "advice_minus_team_s": 16.093971024349365
+     },
+     {
+      "circuit": "madring",
+      "season": 2026,
+      "advice_minus_team_s": 11.753922352200147
+     },
+     {
+      "circuit": "americas",
+      "season": 2025,
+      "advice_minus_team_s": 8.601598025370564
+     },
+     {
+      "circuit": "rodriguez",
+      "season": 2025,
+      "advice_minus_team_s": 5.940276033924072
+     }
+    ]
+   },
+   "20": {
+    "seconds_against_the_team": {
+     "advice_reacting": {
+      "mean": -4.269376701101847,
+      "low": -7.640251696475537,
+      "high": -1.0545129153459427,
+      "races_better": 24,
+      "races": 33
+     },
+     "advice_fixed": {
+      "mean": -3.3637248295610114,
+      "low": -6.855876506904865,
+      "high": -0.1773262792881867,
+      "races_better": 23,
+      "races": 33
+     },
+     "half_distance": {
+      "mean": -3.2422803783084495,
+      "low": -6.443929591012338,
+      "high": -0.21733242194718289,
+      "races_better": 21,
+      "races": 31
+     },
+     "usual_life": {
+      "mean": 0.6291850547148541,
+      "low": -3.359040674350856,
+      "high": 4.264388278911353,
+      "races_better": 14,
+      "races": 31
+     }
+    },
+    "with_curved_wear": {
+     "advice_reacting": {
+      "mean": -4.263267022386997,
+      "low": -7.910679582555323,
+      "high": -0.7946263481569232,
+      "races_better": 24,
+      "races": 33
+     },
+     "advice_fixed": {
+      "mean": -3.329582567233117,
+      "low": -6.988793852709231,
+      "high": 0.06946020594900693,
+      "races_better": 23,
+      "races": 33
+     },
+     "half_distance": {
+      "mean": -3.4040733972472146,
+      "low": -6.818519765588501,
+      "high": -0.18953252516841573,
+      "races_better": 23,
+      "races": 31
+     },
+     "usual_life": {
+      "mean": 0.6042703622539125,
+      "low": -3.6123574791763375,
+      "high": 4.56760391137618,
+      "races_better": 15,
+      "races": 31
+     }
+    },
+    "advice_against_half_distance": {
+     "mean": -0.849867162601125,
+     "low": -2.6994946681904852,
+     "high": 0.8094331011079511,
+     "races_better": 16,
+     "races": 31
+    },
+    "by_season": {
+     "2025": {
+      "mean": -3.6709159587474245,
+      "low": -8.2734784354989,
+      "high": 0.2423829427465482,
+      "races_better": 12,
+      "races": 19
+     },
+     "2026": {
+      "mean": -5.081573422868564,
+      "low": -10.000799184620728,
+      "high": -0.009428701211003995,
+      "races_better": 12,
+      "races": 14
+     }
+    },
+    "worst_races": [
+     {
+      "circuit": "shanghai",
+      "season": 2026,
+      "advice_minus_team_s": 14.055990692970086
+     },
+     {
+      "circuit": "madring",
+      "season": 2026,
+      "advice_minus_team_s": 11.911265838309667
+     },
+     {
+      "circuit": "bahrain",
+      "season": 2025,
+      "advice_minus_team_s": 9.506934271099112
+     },
+     {
+      "circuit": "suzuka",
+      "season": 2025,
+      "advice_minus_team_s": 7.699997333878048
+     },
+     {
+      "circuit": "americas",
+      "season": 2025,
+      "advice_minus_team_s": 7.076015774299509
+     },
+     {
+      "circuit": "rodriguez",
+      "season": 2025,
+      "advice_minus_team_s": 5.298648801340036
+     }
+    ]
+   }
+  },
+  "places": {
+   "kind": "simulated",
+   "races": 33,
+   "starts": 99,
+   "draws": 300,
+   "mean_place": {
+    "team": 7.647946127946128,
+    "advice": 6.951986531986531,
+    "half": 6.815690235690237
+   },
+   "advice_against_team": {
+    "mean": -0.6959595959595959,
+    "low": -0.9595429292929291,
+    "high": -0.4642710437710436,
+    "races_better": 29,
+    "races": 33
+   },
+   "half_distance_against_team": {
+    "mean": -0.8322558922558921,
+    "low": -1.0930075757575757,
+    "high": -0.5952171717171716,
+    "races_better": 30,
+    "races": 33
+   }
+  }
+ },
+ "rules": {
+  "kind": "measured",
+  "monaco_2025": {
+   "fewest_sets_of_a_classified_car": 3,
+   "cars": 18,
+   "elsewhere_in_2025": 2
+  },
+  "losail_2025": {
+   "longest_life": 25,
+   "sets_that_reached_exactly_that": 29,
+   "longest_life_2026": 27,
+   "longest_life_anywhere_else_in_2025": 72
+  },
+  "pit_loss_by_state": {
+   "RED": {
+    "stops": 23,
+    "median_s": 12.602999999999838,
+    "low_s": 9.922000000000025,
+    "high_s": 20.326999999999657
+   },
+   "SC": {
+    "stops": 138,
+    "median_s": 15.285750000000021,
+    "low_s": 10.031999999999986,
+    "high_s": 21.310000000000016
+   },
+   "VSC": {
+    "stops": 103,
+    "median_s": 18.290999999999997,
+    "low_s": 12.577499999999993,
+    "high_s": 26.272499999999987
+   },
+   "green": {
+    "stops": 1072,
+    "median_s": 22.841999999999985,
+    "low_s": 20.40275,
+    "high_s": 25.351500000000016
+   }
+  },
+  "red_flag": {
+   "sets_changed": 71,
+   "races": 4
+  },
+  "wet": {
+   "races": 6,
+   "dry_to_wet": 48
+  }
  }
 }

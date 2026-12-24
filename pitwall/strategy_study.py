@@ -293,10 +293,12 @@ def pairs():
 
 
 # ---------------------------------------------------------------- 5 to 8. the advice
-def prior_costs(season, circuit, rd, pace):
+WORTHS = (5, 0, 20)  # 5 first: it is the weight V6 already gives to its caution rate
+
+
+def prior_costs(season, circuit, rd, pace, worth=planner.WORTH):
     """What the planner may know before a race: wear, pit loss and caution rate from earlier races."""
-    q = strategy.parameters(season, circuit, rd)
-    return planner.Costs(tuple(map(float, q["beta"])), pace, q["pit_loss"], q["pit_loss_caution"], q["caution"]["SC"] + q["caution"]["VSC"])
+    return planner.known_costs(strategy.parameters(season, circuit, rd), pace, worth)
 
 
 def one_stop_at_half(lap, total, tyre, age, used):
@@ -442,16 +444,15 @@ def follow(act, slow, tyre, age, total, rules):
     return plan
 
 
-def backtest(races, old, new):
+def backtest(races, old, new, worth):
     """Advice made on lap 1 with earlier races only, costed with what the race later turned out to be."""
     curve = json.loads((REPORTS / "tyre_model_v6.json").read_text())["curves"]["2023 and 2024"]["loss"]
     names = ("team", "advice_reacting", "advice_fixed", "half_distance", "usual_life")
     rows, kept = [], []
     for r in races:
-        true = hindsight(r)
         try:
-            costs = prior_costs(r["season"], r["circuit"], r["round"], r["pace"])
-        except InputError:
+            costs, true = prior_costs(r["season"], r["circuit"], r["round"], r["pace"], worth), hindsight(r)
+        except InputError:  # the first races have no earlier one to learn from
             continue
         if true is None:
             continue
@@ -479,12 +480,12 @@ def backtest(races, old, new):
     out = dict(kind="simulated", races=int(d.race.nunique()), cars=len(d), costed_with="Wear fitted on the race itself, pit loss and cautions as they really were. The advice saw none of this.",
                seconds_against_the_team={n: vs(n, "team", by if n.startswith("advice") else free) for n in names[1:]},
                with_curved_wear={n: vs(n + "_bent", "team_bent", by if n.startswith("advice") else free) for n in names[1:]},
-               reacting_against_fixed=vs("advice_reacting", "advice_fixed"), share_of_cars_where_advice_was_quicker=float((d.advice_reacting < d.team).mean()),
+               advice_against_half_distance=vs("advice_reacting", "half_distance", free), reacting_against_fixed=vs("advice_reacting", "advice_fixed"), share_of_cars_where_advice_was_quicker=float((d.advice_reacting < d.team).mean()),
                stops={n: float(d[n + "_stops"].mean()) for n in names}, stops_under_caution={n: float(d[n + "_slow"].sum() / max(d[n + "_stops"].sum(), 1)) for n in names},
                seconds_per_stop_against_team=float((d.advice_reacting - d.team).sum() / d.team_stops.sum()),
                by_season={str(y): paired(g.groupby("race").advice_reacting.mean(), g.groupby("race").team.mean()) for y, g in d.groupby("season")},
                worst_races=[dict(circuit=c, season=int(y), advice_minus_team_s=float(v)) for (c, y), v in (d.advice_reacting - d.team).groupby([d.circuit, d.season]).mean().sort_values(ascending=False).head(6).items()])
-    return out, kept
+    return out, kept, d
 
 
 def places(kept, data):
@@ -507,7 +508,7 @@ def places(kept, data):
     return dict(kind="simulated", races=len(d), starts=len(rows), draws=300, mean_place=d.mean().to_dict(), advice_against_team=paired(d.advice, d.team), half_distance_against_team=paired(d.half, d.team))
 
 
-def rule_evidence(races):
+def rule_evidence():
     """What the archive says about rules: sets used, longest life, cautions and red flags."""
     from .stats.data import caution_windows
     from .stats.survival import stint_lives
@@ -535,18 +536,27 @@ def rule_evidence(races):
                 red_flag=dict(sets_changed=len(red), races=int(red.session_key.nunique())), wet=dict(races=int(wet), dry_to_wet=int((s.reason == "wet tyres").sum())))
 
 
+def rules():
+    return rule_evidence()
+
+
+def optimiser():
+    return optimisers(dry_races(), *lives())
+
+
 def advice():
-    races = dry_races()
-    old, new = lives()
-    out = dict(rules=rule_evidence(races), optimiser=optimisers(races, old, new))
-    print(json.dumps(out["optimiser"]), flush=True)
-    out["backtest"], kept = backtest(races, old, new)
-    print(json.dumps(out["backtest"]), flush=True)
-    out["places"] = places(kept, dataset())
-    return out
+    """First run: no steadying (worth 0). It lost to a stop at half distance, because wear fitted on one or two races was wild.
+    The weights were added after that and are chosen on 2025. 2026 is a development score."""
+    races, sets = dry_races(), lives()
+    tried = {w: backtest(races, *sets, w) for w in WORTHS}
+    cost = {w: d[d.season == 2025].groupby("race").advice_reacting.mean() for w, (_, _, d) in tried.items()}
+    chosen, best = choose({w: v.tolist() for w, v in cost.items()})
+    out = dict(tried[chosen][0], worth=chosen, best_mean=best, tried={str(w): {k: o[k] for k in ("seconds_against_the_team", "with_curved_wear", "advice_against_half_distance", "by_season", "worst_races")} for w, (o, _, _) in tried.items()})
+    print(json.dumps(out), flush=True)
+    return dict(out, places=places(tried[chosen][1], dataset()))
 
 
-PARTS = dict(forecast=forecast, compound=compound, life=life, pairs=pairs, advice=advice)
+PARTS = dict(forecast=forecast, compound=compound, life=life, pairs=pairs, rules=rules, optimiser=optimiser, advice=advice)
 
 
 def main(names):
