@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { pct } from './format'
 import { net } from './store'
 
@@ -51,6 +51,17 @@ export function useSize() {
   return [ref, size[0], size[1], el] as const
 }
 export const useWidth = () => { const [ref, w, , el] = useSize(); return [ref, w, el] as const }
+
+/** A box for wide tables. While something is hidden in it, it can be chosen with the Tab key and moved with the arrows. */
+export function Scroll({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+  const box = useRef<HTMLDivElement>(null), [hides, set] = useState(false)
+  useEffect(() => {
+    const el = box.current!, look = () => set(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1), o = new ResizeObserver(look)
+    o.observe(el); if (el.firstElementChild) o.observe(el.firstElementChild)
+    return () => o.disconnect()
+  }, [])
+  return <div className="scroll" ref={box} style={style} {...(hides ? { tabIndex: 0, 'data-scroll': true } : {})}>{children}</div>
+}
 
 /** The same values as a table, for everyone who cannot read them off the picture. It is built only when opened. */
 export function Numbers({ label, head, rows }: { label: string; head: string[]; rows: () => (string | number)[][] }) {

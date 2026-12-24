@@ -4,7 +4,7 @@ import { QUESTIONS, answer, type Moved, type Question } from './engineer'
 import { laps } from './format'
 import type { Sel } from './player'
 import { clock, useClock } from './store'
-import { Lines, Pick, Prob, State, Tag, Tyre, lapTime, pct, signed, useApi, type Series } from './ui'
+import { Lines, Pick, Prob, Scroll, State, Tag, Tyre, lapTime, pct, signed, useApi, type Series } from './ui'
 
 /** The contents of the race panels. The replay page and the side by side page show the same ones, always for the lap they are given. */
 type At = { d: RaceData; r?: Facts; lap: number; car: number }
@@ -15,11 +15,11 @@ export const Code = ({ d, car, on }: { d: RaceData; car: number; on: boolean }) 
 
 export const Order = memo(function Order({ d, r, lap, car }: At) {
   const t = row(d, lap), f = d.forecast, late = new Set(d.untimed.filter(([k]) => k === lap).map(([, c]) => c)), sets = r?.tyres.some((x) => x.length)
-  return <div className="scroll"><table><thead><tr><th>Driver</th><th>Gap</th>{sets && <th>Tyre</th>}{r && <th>{sets ? 'Tyre age' : 'Laps since stop'}</th>}{f && <th className="l">Win</th>}</tr></thead><tbody>
+  return <Scroll><table><thead><tr><th>Driver</th><th>Gap</th>{sets && <th>Tyre</th>}{r && <th>{sets ? 'Tyre age' : 'Laps since stop'}</th>}{f && <th className="l">Win</th>}</tr></thead><tbody>
     {running(d, lap).map((i, k, all) => { const go = d.alive[t][i], s = tyreAt(r, i, lap), down = (j: number) => (r && j !== undefined && d.alive[t][j] ? r.down[t][j] : 0); return <Fragment key={i}>{go && k > 0 && down(i) > down(all[k - 1]) && <tr className="behind"><td colSpan={6}>{laps(down(i))} behind the leader</td></tr>}<tr className={'pick' + (i === car ? ' on' : '') + (go ? '' : ' out')} onClick={() => clock.pick({ code: d.codes[i] })}>
       <td><span className="soft rank">{go ? d.order[t][i] : ''}</span> <Code d={d} car={i} on={i === car} /></td>
       <td>{!go ? (late.has(d.codes[i]) ? 'no lap yet' : 'out') : d.order[t][i] === 1 ? 'leader' : d.gap[t][i] >= 300 ? 'over 300' : '+' + d.gap[t][i].toFixed(1)}</td>{sets && <td>{s && go ? <Tyre c={s.compound} /> : ''}</td>}{r && <td>{go ? tyreAge(d, r, i, lap) : ''}</td>}{f && <td>{go && <Prob v={f.win[t][i]} />}</td>}</tr></Fragment> })}
-  </tbody></table></div>
+  </tbody></table></Scroll>
 })
 
 export const WinChart = memo(function WinChart({ d, lap, car, tall = 300, view }: { d: RaceData; lap: number; car: number; tall?: number; view: [number, number] | null }) {
@@ -91,7 +91,7 @@ export function Compare({ tall = 190, ...at }: At & { sel: Sel; tall?: number })
   const gap: [number, number | null][] = pairs.map(({ a, b }) => { if (a.time != null && b.time != null) total += a.time - b.time; return [a.lap, +total.toFixed(3)] })
   return <>{pick}
     {wait ?? (pairs.length < 2 ? <p className="note">Move forward a few laps to compare them.</p> : <><Lines series={[{ name: `${code} minus ${other}`, color: 'var(--measured)', points: gap }]} x={view ?? [1, Math.max(2, at.lap)]} height={tall} xLabel="Lap" format={(v) => signed(v, 1) + ' s'} label={`Cumulative time difference between ${code} and ${other}`} zero />
-      {now && <div className="scroll"><table><thead><tr><th>Lap {now.a.lap}</th><th>Sector 1</th><th>Sector 2</th><th>Sector 3</th><th>Lap time</th></tr></thead><tbody>{([[code, now.a], [other, now.b]] as const).map(([c, x]) => <tr key={c}><td>{c}</td>{[x.s1, x.s2, x.s3].map((s, k) => <td key={k}>{s?.toFixed(3) ?? '–'}</td>)}<td>{lapTime(x.time)}</td></tr>)}</tbody></table></div>}</>)}</>
+      {now && <Scroll><table><thead><tr><th>Lap {now.a.lap}</th><th>Sector 1</th><th>Sector 2</th><th>Sector 3</th><th>Lap time</th></tr></thead><tbody>{([[code, now.a], [other, now.b]] as const).map(([c, x]) => <tr key={c}><td>{c}</td>{[x.s1, x.s2, x.s3].map((s, k) => <td key={k}>{s?.toFixed(3) ?? '–'}</td>)}<td>{lapTime(x.time)}</td></tr>)}</tbody></table></Scroll>}</>)}</>
 }
 
 export type Before = { grid: { code: string; driver: string; constructor: string; grid: number | null }[]; forecast: { win: (number | null)[]; podium: (number | null)[] } | null }
@@ -99,12 +99,12 @@ export const useBefore = (sel: Sel, on = true) => useApi<Before>(on ? `/races/${
 export function Grid({ sel }: { sel: Sel }) {
   const { data: b, error, again } = useBefore(sel)
   if (!b) return <State error={error} what="Loading the grid" again={again} />
-  return <div className="scroll"><table><thead><tr><th>Driver</th><th className="l">Team</th><th>Grid</th>{b.forecast && <><th className="l">Win</th><th>Podium</th></>}</tr></thead><tbody>{b.grid.map((x, i) => <tr key={x.code}><td>{x.driver}</td><td className="l">{x.constructor}</td><td>{x.grid ?? 'pit lane'}</td>{b.forecast && <><td><Prob v={b.forecast.win[i] ?? 0} /></td><td>{b.forecast.podium[i] == null ? '–' : pct(b.forecast.podium[i]!)}</td></>}</tr>)}</tbody></table></div>
+  return <Scroll><table><thead><tr><th>Driver</th><th className="l">Team</th><th>Grid</th>{b.forecast && <><th className="l">Win</th><th>Podium</th></>}</tr></thead><tbody>{b.grid.map((x, i) => <tr key={x.code}><td>{x.driver}</td><td className="l">{x.constructor}</td><td>{x.grid ?? 'pit lane'}</td>{b.forecast && <><td><Prob v={b.forecast.win[i] ?? 0} /></td><td>{b.forecast.podium[i] == null ? '–' : pct(b.forecast.podium[i]!)}</td></>}</tr>)}</tbody></table></Scroll>
 }
 
 export type Result = { distance: number; scheduled: number; changed: string[]; note: string; results: { position: number; classified: boolean; code: string; driver: string; constructor: string; grid: number; laps: number; status: string; points: number; road: number | null; timed_laps: number }[] }
 /** The classification is asked for only at the flag. */
 export const useResult = (sel: Sel, flag: boolean) => useApi<Result>(flag ? `/races/${sel.season}/${sel.round}/result` : null)
 export function Official({ r }: { r: Result }) {
-  return <div className="scroll"><table id="result"><thead><tr><th>Driver</th><th className="l">Team</th><th>Laps</th><th>Grid</th><th>On the road</th><th>Points</th><th className="l">Status</th></tr></thead><tbody>{r.results.map((x) => <tr key={x.code}><td>{x.classified ? `${x.position}.` : '–'} {x.driver}</td><td className="l">{x.constructor}</td><td>{x.laps}</td><td>{x.grid || 'pit lane'}</td><td>{x.road ?? '–'}</td><td>{x.points}</td><td className="l">{x.status}</td></tr>)}</tbody></table></div>
+  return <Scroll><table id="result"><thead><tr><th>Driver</th><th className="l">Team</th><th>Laps</th><th>Grid</th><th>On the road</th><th>Points</th><th className="l">Status</th></tr></thead><tbody>{r.results.map((x) => <tr key={x.code}><td>{x.classified ? `${x.position}.` : '–'} {x.driver}</td><td className="l">{x.constructor}</td><td>{x.laps}</td><td>{x.grid || 'pit lane'}</td><td>{x.road ?? '–'}</td><td>{x.points}</td><td className="l">{x.status}</td></tr>)}</tbody></table></Scroll>
 }

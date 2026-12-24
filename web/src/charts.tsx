@@ -7,7 +7,7 @@ import { Code, usePair, useResult, type LapRow, type Result } from './panels'
 import type { Sel } from './player'
 import { clock, useClock } from './store'
 import { cautions, steps } from './timeline'
-import { Lines, Numbers, Panel, State, signed, useWidth, type Series } from './ui'
+import { Lines, Numbers, Panel, Scroll, State, signed, useWidth, type Series } from './ui'
 
 type View = [number, number] | null
 type At = { d: RaceData; r?: Facts; lap: number; car: number; view: View }
@@ -123,7 +123,7 @@ export function Sectors({ tall = 78, ...at }: { d: RaceData; r?: Facts; lap: num
       <Axis x={x} X={X} y={3 * tall + 15} px={px} /></svg>}
       {here && <div className="tip" style={X(here.a.lap) > w / 2 ? { right: w - X(here.a.lap) + 12, top: 0 } : { left: X(here.a.lap) + 12, top: 0 }}><div className="soft">Lap {here.a.lap}</div>{SECTORS.map((s, k) => <div key={s}>Sector {k + 1}: <b>{show(diff(here, s))}</b></div>)}</div>}
       <Numbers label={`Sector differences, ${code} minus ${other}, in seconds`} head={['Lap', 'Sector 1', 'Sector 2', 'Sector 3']} rows={() => pairs.map((p) => [p.a.lap, ...SECTORS.map((s) => { const v = diff(p, s); return v == null ? '–' : signed(v, 3) })])} /></div>
-    <div className="scroll"><table><thead><tr><th>Usual difference</th><th>Quicker</th><th>{code} quicker on</th></tr></thead><tbody>{SECTORS.map((s, k) => { const v = clear.map((p) => diff(p, s)).filter((q): q is number => q != null), m = middle(v); return <tr key={s}><td>Sector {k + 1}</td><td>{show(m == null ? null : +m.toFixed(3))}</td><td>{v.filter((q) => q < 0).length} of {laps(v.length)}</td></tr> })}</tbody></table></div>
+    <Scroll><table><thead><tr><th>Usual difference</th><th>Quicker</th><th>{code} quicker on</th></tr></thead><tbody>{SECTORS.map((s, k) => { const v = clear.map((p) => diff(p, s)).filter((q): q is number => q != null), m = middle(v); return <tr key={s}><td>Sector {k + 1}</td><td>{show(m == null ? null : +m.toFixed(3))}</td><td>{v.filter((q) => q < 0).length} of {laps(v.length)}</td></tr> })}</tbody></table></Scroll>
     <p className="note">Bars end at {top.toFixed(1)} s. Pale bars are slow laps, more than 7% above the usual lap of a driver, for example at a stop or behind a safety car. The table leaves them out and shows the middle value.</p></>)}</>
 }
 

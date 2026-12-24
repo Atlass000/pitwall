@@ -4,7 +4,7 @@ import { chosen, type RaceData, type RaceItem } from './data'
 import { and } from './format'
 import { lapRange, within, type Timeline } from './laps'
 import { clock, useClock } from './store'
-import { Panel, Pick, State, useApi, useSize, venue, type Kind } from './ui'
+import { Panel, Pick, Scroll, State, useApi, useSize, venue, type Kind } from './ui'
 
 type Height = { z: number[]; range_m: number; fit_m: number; line_m: number; crossings: number; race: string; minutes: number }
 export type Shape = { id: string; name: string; direction: string; length_m: number; official_m: [number, number][]; x: number[]; y: number[]; source: { repository: string }; line: { moved_m: number; off_m: number | null; f1db_m: number | null }; height: Height | null }
@@ -36,9 +36,9 @@ export function CircuitView({ races, error }: { races?: RaceItem[]; error?: stri
     <div className={d ? 'circuit' : 'stack'}>
       {s ? <Panel title={race ? `${s.name}, ${race.race} ${sel.season}` : s.name} kind="estimated" note={d ? 'Markers stand on the track and are far bigger than the cars. A hollow marker is a car in or near the pits, or parked, so its place is less certain. +1 means one lap behind.' : undefined}><Track key={s.id} s={s} d={d} lap={lap} code={code} /></Panel> : id && <State error={shape.error} what="Loading the circuit" again={shape.again} />}
       {d ? <Panel title={lap === range[1] ? `As the winner takes the flag after lap ${lap}` : `As the first car ends lap ${lap}`} kind={['measured', 'estimated']} note="The gap in seconds is measured at the line. The distance is estimated from it. The race page shows only what was known 30 seconds later, so cars far back can be one lap older there.">
-        <div className="scroll"><table><thead><tr><th>Driver</th><th>Gap, measured</th><th>Behind, estimated</th></tr></thead><tbody>{rows.map((r, k) => <tr key={r.code} className={'pick' + (r.code === code ? ' on' : '') + (r.b == null ? ' out' : '')} onClick={() => clock.pick({ code: r.code })}>
+        <Scroll><table><thead><tr><th>Driver</th><th>Gap, measured</th><th>Behind, estimated</th></tr></thead><tbody>{rows.map((r, k) => <tr key={r.code} className={'pick' + (r.code === code ? ' on' : '') + (r.b == null ? ' out' : '')} onClick={() => clock.pick({ code: r.code })}>
           <td><span className="soft rank">{r.b == null ? '' : k + 1}</span> <span className="chip" style={{ background: r.team_colour ? '#' + r.team_colour : 'var(--line)' }} /><button className="code" aria-pressed={r.code === code} title={r.driver}>{r.code}</button></td>
-          <td>{r.b == null ? 'out' : r.b === 0 ? 'first' : r.gap != null ? `+${r.gap.toFixed(1)} s` : 'lapped'}</td><td>{r.b ? behind(r.b, s?.length_m) : ''}{r.pit ? ', pits' : ''}</td></tr>)}</tbody></table></div></Panel> : race && <State error={cars.error} what="Placing the cars" again={cars.again} />}
+          <td>{r.b == null ? 'out' : r.b === 0 ? 'first' : r.gap != null ? `+${r.gap.toFixed(1)} s` : 'lapped'}</td><td>{r.b ? behind(r.b, s?.length_m) : ''}{r.pit ? ', pits' : ''}</td></tr>)}</tbody></table></Scroll></Panel> : race && <State error={cars.error} what="Placing the cars" again={cars.again} />}
     </div>
     {s && <Known s={s} d={d} season={race ? sel.season : 2026} />}
   </>

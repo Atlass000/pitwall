@@ -31,10 +31,10 @@ clock.watch(note)
 
 function App() {
   const [view, show] = useState(page), races = useApi<RaceItem[]>('/races'), up = useConnection(), [season, setSeason] = useState<{ season: number; after: number }>()
-  const open = (v: View, push = true) => { page = v; if (!AREAS[0][1].includes(v)) clock.pause(); if (push) { history.pushState(null, '', link()); scrollTo(0, 0) } else note(); show(v) }
+  const open = (v: View, push = true) => { if (!AREAS[0][1].includes(v)) clock.pause(); page = v; if (push) { history.pushState(null, '', link()); scrollTo(0, 0) } else note(); show(v) }
   useEffect(() => {
     note()
-    const f = () => { const a = address(); clock.pick(a.sel); open(known(a.page), false) } // the reader went back, or changed the address
+    const f = () => { const a = address(); page = known(a.page); clock.pick(a.sel); open(page, false) } // the reader went back, or changed the address
     addEventListener('popstate', f)
     return () => removeEventListener('popstate', f)
   }, [])

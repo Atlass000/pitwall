@@ -93,7 +93,7 @@ export function Clock({ d, r, range, car, usual = 1 }: { d: RaceData; r?: Facts;
     <div className="zoom" role="group" aria-label="Part of the race in view">
       <button className="icon" aria-label="Zoom out" title="Zoom out" disabled={!close} onClick={() => setView((v) => zoom(v, 0.5, lap, total))}>−</button><button className="icon" aria-label="Zoom in" title="Zoom in" disabled={size <= 8} onClick={() => setView((v) => zoom(v, 2, lap, total))}>+</button>
       <button className="icon" aria-label="Show earlier laps" title="Show earlier laps" disabled={view[0] <= 0} onClick={() => setView((v) => pan(v, -size / 2, total))}><Icon name="left" /></button><button className="icon" aria-label="Show later laps" title="Show later laps" disabled={view[1] >= total} onClick={() => setView((v) => pan(v, size / 2, total))}><Icon name="right" /></button>
-      <button aria-label="Show the whole race" title="Show the whole race" disabled={!close} onClick={() => setView(() => whole(total))}>All</button></div>
+      <button aria-label="All laps" title="Show the whole race" disabled={!close} onClick={() => setView(() => whole(total))}>All</button></div>
     <div className="controls"><div className="keys">
       <button className="icon" aria-label="Back one lap" title="Back one lap" disabled={lap <= range[0]} onClick={() => step(-1)}><Icon name="back" /></button>
       <button className="play" aria-label={playing ? 'Pause' : end ? 'Play again from lap 1' : 'Play'} disabled={!last} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} /><span>{playing ? 'Pause' : end ? 'Play again' : 'Play'}</span></button>
@@ -175,7 +175,7 @@ function Track({ d, lap, range, total, flag, car, list, missing, view, setView, 
   const y = (lane: number) => TOP + lane * (LANE + GAP), code = d.codes[car], shown = Math.min(lap, d.cuts.length), narrow = w < 520
   const led = d.order.slice(0, shown).reduce<{ who: string; a: number; b: number }[]>((o, x, t) => { const who = d.codes[x.indexOf(1)], e = o.at(-1); e?.who === who ? (e.b = t + 1) : o.push({ who, a: t + 1, b: t + 1 }); return o }, [])
   const out = d.alive.slice(0, shown).findLastIndex((x) => x[car]) + 2, here = hover == null || hover > lap ? [] : [...new Set((['caution', 'lead', 'mine', 'place', 'any'] as Jump[]).flatMap((k) => list[k].filter((m) => m.lap === hover).map((m) => m.text)))]
-  return <div className="line" id="timeline" ref={box} data-from={view[0].toFixed(2)} data-to={view[1].toFixed(2)} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => setHover(null)}>
+  return <div className="line" id="timeline" ref={box} data-from={view[0].toFixed(2)} data-to={view[1].toFixed(2)} onMouseDown={(e) => e.preventDefault()} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => setHover(null)}>
     <input ref={slider} className="ghost" type="range" aria-label="Lap" min={range[0]} max={range[1] < flag ? total - 1 : total} value={lap} aria-valuetext={lap === 0 ? 'Before the start' : `Lap ${lap} of ${lap === flag ? flag : total}, ${status(d, lap).toLowerCase()}`} onChange={(e) => go(+e.target.value)} />
     {w > 0 && <svg width={w} height={BOX} aria-hidden="true">
       {[narrow ? 'SC' : 'Cautions', narrow ? '1st' : 'Leader', code].map((t, k) => <text key={k} x="0" y={y(k) + 11}>{t}</text>)}
@@ -212,7 +212,7 @@ function Strip({ view, total, lap, setView, side }: { view: Span; total: number;
     if (by) { e.preventDefault(); setView((v) => pan(v, by, total)) }
   }
   const stop = (e: PointerEvent) => { e.stopPropagation(); hold.current = null }
-  return <div className="strip" ref={box} style={{ marginLeft: side + 13, marginRight: 13 }}
+  return <div className="strip" ref={box} style={{ marginLeft: side + 13, marginRight: 13 }} onMouseDown={(e) => e.stopPropagation()}
     onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); const part = (e.target as HTMLElement).dataset.part, r = box.current!.getBoundingClientRect(); hold.current = { x: e.clientX, part: part ?? 'all' }; if (!part) setView((v) => pan(v, ((e.clientX - r.left) / r.width) * total - (v[0] + v[1]) / 2, total)) }}
     onPointerMove={(e) => { e.stopPropagation(); move(e) }} onPointerUp={stop} onPointerCancel={stop}>
     <i style={{ left: pc(lap) }} />

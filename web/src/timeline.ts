@@ -1,4 +1,5 @@
 import type { Facts, RaceData } from './data'
+import { and } from './format.ts'
 
 /** The part of the race the timeline shows, from one lap to another. */
 export type Span = [number, number]
@@ -37,7 +38,8 @@ export function events(d: RaceData, r: Facts | undefined, kind: Jump, car: numbe
   if (kind === 'mine') return stops(car)
   if (kind === 'lead') return o.flatMap((x, t) => (t && x.indexOf(1) !== o[t - 1].indexOf(1) ? [{ lap: t + 1, text: `${code[x.indexOf(1)]} leads` }] : []))
   if (kind === 'place') return o.flatMap((x, t) => (t && d.alive[t][car] && x[car] !== o[t - 1][car] ? [{ lap: t + 1, text: `${code[car]} from ${o[t - 1][car]} to ${x[car]}` }] : []))
-  const all = code.flatMap((_, i) => stops(i)).sort((a, b) => a.lap - b.lap)
-  return [...new Set(all.map((m) => m.lap))].map((lap) => ({ lap, text: all.filter((m) => m.lap === lap).map((m) => m.text).join(', ') }))
+  const all = new Map<number, string[]>()
+  code.forEach((c, i) => stops(i).forEach((m) => all.set(m.lap, [...(all.get(m.lap) ?? []), c])))
+  return [...all].sort((a, b) => a[0] - b[0]).map(([lap, who]) => ({ lap, text: `${and(who)} left the pits` }))
 }
 export const next = (list: Mark[], lap: number, back = false) => (back ? list.findLast((m) => m.lap < lap) : list.find((m) => m.lap > lap))
