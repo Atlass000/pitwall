@@ -115,9 +115,9 @@ Plan: [PROTOCOL_V6.md](PROTOCOL_V6.md). Settings were chosen on 2004 to 2013 and
 
 | Title method | Brier | vs leader (95% CI) | vs points gap (95% CI) |
 |---|---|---|---|
-| Gap | 0.356 | -0.225 (-0.359 to -0.090) | +0.000 (+0.000 to +0.000) |
-| Simulation | 0.359 | -0.222 (-0.393 to -0.073) | +0.003 (-0.079 to +0.089) |
-| Leader | 0.582 | +0.000 (+0.000 to +0.000) | +0.225 (+0.090 to +0.359) |
+| Gap | 0.356 | -0.225 (-0.360 to -0.090) | +0.000 (+0.000 to +0.000) |
+| Simulation | 0.359 | -0.222 (-0.393 to -0.073) | +0.003 (-0.079 to +0.090) |
+| Leader | 0.582 | +0.000 (+0.000 to +0.000) | +0.225 (+0.090 to +0.360) |
 
 ## Development: 2004 to 2013
 
@@ -167,12 +167,14 @@ Plan: [PROTOCOL_V6.md](PROTOCOL_V6.md). Settings were chosen on 2004 to 2013 and
 
 | Title method | Brier | vs leader (95% CI) | vs points gap (95% CI) |
 |---|---|---|---|
-| Simulation | 0.250 | -0.121 (-0.427 to +0.044) | -0.086 (-0.192 to +0.028) |
-| Gap | 0.336 | -0.035 (-0.234 to +0.137) | +0.000 (+0.000 to +0.000) |
-| Leader | 0.372 | +0.000 (+0.000 to +0.000) | +0.035 (-0.137 to +0.234) |
+| Simulation | 0.250 | -0.122 (-0.427 to +0.044) | -0.086 (-0.193 to +0.030) |
+| Gap | 0.336 | -0.035 (-0.233 to +0.139) | +0.000 (+0.000 to +0.000) |
+| Leader | 0.372 | +0.000 (+0.000 to +0.000) | +0.035 (-0.139 to +0.233) |
+
+**The title table was scored twice.** The first run counted the races left from the season as it was finally run, which looks ahead. The table above uses the calendar known at each date. No setting was refitted. The second run is development work. First scores on 2014 to 2022: Gap 0.3564, Simulation 0.3593, Leader 0.5816. Now: Gap 0.3561, Simulation 0.3593, Leader 0.5816.
 
 **Decision.** Winner: Blend. Retirement: Logistic. Title: Gap. The title simulation beat the leader rule but only tied the points-gap rule on 2014-2022, so the simpler rule is the default.
 
-The comparison with grid + form was added after the test was scored. The run was repeated once to add it and to save the forecasts. All scores were identical.
+The comparison with grid + form was added after the test was scored. The run was repeated once to add it and to save the forecasts. All scores were identical. The grid baseline is an easy one: 13 races won from sixth or lower supply most of the gain, so read the last column too.
 
 Limits: retirement forecasts beat the average rate by a small margin and separate cars poorly (AUC near 0.6). Title scores rest on nine test seasons. The points-gap rule gives close to 0% to rivals who can still win late in a season, so the app shows the simulation beside it.

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { open } from './history'
 import { COLOURS, Legend, Lines, Panel, Pick, Prob, State, lapTime, signed, useApi, type Series } from './ui'
 
 type D = { season: number; code: string; driver: string; team: string; races: number; points: number; wins: number; podiums: number; pace_pct: number; spread_pct: number; teammate_gap_pct: number | null; grid_wins: number; grid_races: number; race_wins: number; gained: number | null; rating_pct: number; rating_se: number }
@@ -60,17 +61,20 @@ function TrackMap({ d, at }: { d: Tel; at: number | null }) {
     <div className="legend"><span>{lo} km/h</span><span>{RAMP.map((c) => <i key={c} style={{ background: c, width: 24, height: 8, margin: 0 }} />)}</span><span>{hi} km/h</span></div></>
 }
 
-type Title = { season: number; after: number; remaining: number; note: string; drivers: { code: string; driver: string; team: string; points: number; title: number; mean: number; low: number; high: number; can_win: boolean }[]; constructors: { team: string; points: number; title: number; mean: number; low: number; high: number }[] }
+type Title = { after: number; remaining: number; max_points: number; note: string; drivers: { id: string; driver: string; team: string; points: number; chance: number | null; simulated: number; low: number; high: number; can_win: boolean }[]; constructors: { team: string; points: number; title: number; low: number; high: number }[] }
 export function ChampionshipView() {
-  const [season, setSeason] = useState(2025), [after, setAfter] = useState(18), [out, setOut] = useState('')
-  const last = { 2023: 22, 2024: 24, 2025: 24, 2026: 23 }[season]!
-  const { data, last: old, error } = useApi<Title>(`/championship?season=${season}&after=${after}&out=${out}`)
-  const d = data ?? (old?.season === season ? old : undefined)
+  const [season, setSeason] = useState(2026), [after, setAfter] = useState(12), [out, setOut] = useState('')
+  const last: number = season === 2023 ? 22 : season === 2026 ? 23 : 24
+  const { data, last: old, error } = useApi<Title>(`/history/title/${season}/${after}?out=${out}`)
+  const d = data ?? old
+  const cell = (v: number, x: Title['drivers'][number]) => (x.can_win ? open(v, d!.remaining === 0) : '–')
   return <><div className="bar"><Pick label="Season" value={season} options={[2026, 2025, 2024, 2023].map((s) => [s, String(s)])} onChange={(v) => { setSeason(+v); setAfter(12); setOut('') }} />
       <label className="field" style={{ width: 300 }}>After round {after} of {last}<input type="range" min={1} max={last} value={after} onChange={(e) => setAfter(+e.target.value)} /></label>
-      <Pick label="What if a driver misses the rest?" value={out} options={[['', 'Nobody'], ...(d?.drivers.slice().sort((a, b) => b.points - a.points).slice(0, 8).map((x) => [x.code, x.driver] as [string, string]) ?? [])]} onChange={setOut} /></div>
-    {!d ? <State error={error} what="Simulating the rest of the season" /> : <div className="cols">
-      <Panel title={`Drivers' title after round ${d.after}`} kind="simulated" note={`3,000 simulated finishes over ${d.remaining} remaining Grands Prix. ${d.note}`}><div className="scroll"><table><thead><tr><th>Driver</th><th>Points now</th><th>Final points, 90% range</th><th className="l">Title chance</th></tr></thead><tbody>{d.drivers.slice().sort((a, b) => b.title - a.title || b.points - a.points).slice(0, 10).map((x) => <tr key={x.code}><td>{x.driver}</td><td>{x.points}</td><td>{Math.round(x.low)} to {Math.round(x.high)}</td><td className="l">{x.can_win ? <Sim v={x.title} /> : <span className="soft">cannot catch up</span>}</td></tr>)}</tbody></table></div></Panel>
-      <Panel title={`Constructors' title after round ${d.after}`} kind="simulated"><div className="scroll"><table><thead><tr><th>Team</th><th>Points now</th><th>Final points, 90% range</th><th className="l">Title chance</th></tr></thead><tbody>{d.constructors.slice().sort((a, b) => b.title - a.title || b.points - a.points).map((x) => <tr key={x.team}><td>{x.team}</td><td>{x.points}</td><td>{Math.round(x.low)} to {Math.round(x.high)}</td><td><Sim v={x.title} /></td></tr>)}</tbody></table></div></Panel></div>}</>
+      <Pick label="What if a driver misses the rest?" value={out} options={[['', 'Nobody'], ...(d?.drivers.slice().sort((a, b) => b.points - a.points).slice(0, 8).map((x) => [x.id, x.driver] as [string, string]) ?? [])]} onChange={setOut} /></div>
+    {!d ? <State error={error} what="Working out the title chances" /> : <div className="cols">
+      <Panel title={`Drivers' title after round ${d.after}`} kind={out ? 'simulated' : ['predicted', 'simulated']} note={d.note}><div className="scroll"><table><thead><tr><th>Driver</th><th>Points now</th>{!out && <th className="l">Points-gap rule</th>}<th>Simulation</th><th>Simulated final points, 90% range</th></tr></thead><tbody>{d.drivers.slice(0, 10).map((x) => <tr key={x.id}><td>{x.driver}</td><td>{x.points}</td>{!out && <td className="l">{x.can_win && x.chance != null ? <div className="prob"><span><i style={{ width: `${100 * x.chance}%` }} /></span><b style={{ fontWeight: 560 }}>{open(x.chance, d.remaining === 0)}</b></div> : <span className="soft">cannot catch up</span>}</td>}<td>{cell(x.simulated, x)}</td><td>{Math.round(x.low)} to {Math.round(x.high)}</td></tr>)}</tbody></table></div>
+        {d.remaining > 0 && <p className="soft">{d.remaining} {d.remaining === 1 ? 'race' : 'races'} left on the calendar at the time, {d.max_points} points still available.</p>}</Panel>
+      <Panel title={`Constructors' title after round ${d.after}`} kind="simulated"><div className="scroll"><table><thead><tr><th>Team</th><th>Points now</th><th>Final points, 90% range</th><th className="l">Title chance</th></tr></thead><tbody>{d.constructors.map((x) => <tr key={x.team}><td>{x.team}</td><td>{x.points}</td><td>{Math.round(x.low)} to {Math.round(x.high)}</td><td><Sim v={x.title} /></td></tr>)}</tbody></table></div></Panel></div>}
+    <p className="note">The two drivers' methods were tested on 2014 to 2022. The constructors' simulation was not tested. Data: F1DB, CC BY 4.0, sprints included.</p></>
 }
 const Sim = ({ v }: { v: number }) => <div style={{ ['--predicted' as string]: 'var(--simulated)' }}><Prob v={v} /></div>

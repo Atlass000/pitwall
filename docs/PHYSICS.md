@@ -1,8 +1,8 @@
 # Lap simulation physics
 
 Code: `pitwall/engineering/track.py`, `vehicle.py`. Energy model: [ENERGY_SYSTEMS.md](ENERGY_SYSTEMS.md).
-SI units. **No CFD was solved.** OpenFOAM and SU2 were not available; drag and downforce are input numbers, not
-computed flow results.
+SI units. Drag and downforce of the car are input numbers. The solved flow in
+[CFD_GUIDE.md](CFD_GUIDE.md) is a single wing in two dimensions and does not feed this model.
 
 ## Status
 

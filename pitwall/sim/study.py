@@ -1,13 +1,12 @@
 """Fit the simulator, score it on real races, train the pit agent and save what the app needs. python -m pitwall.sim.study [score|agent|save]"""
 import json
-import pickle
 import sys
 from functools import lru_cache
 
 import numpy as np
 
 from .. import strategy, tyres
-from ..config import MODELS, REPORTS
+from ..config import REPORTS, load_model, save_model
 from ..features import dataset
 from ..predict import FACTORY, FOLDS, summarise
 from . import agent
@@ -58,7 +57,7 @@ def score(data):
 
 def save(data):
     p = fit([d for d in data if d["season"] <= 2024], wear(2025), losses(2025))
-    (MODELS / "simulator.pkl").write_bytes(pickle.dumps(p))
+    save_model("simulator.pkl", p)
     return p
 
 
@@ -76,6 +75,9 @@ def main(parts):
     if "agent" in parts:
         dev = [d for d in data if d["season"] <= 2024]
         agent.study(p, dev[:32], dev[32:], n_train=120, n_test=42)
+    if "agent-score" in parts:
+        dev = [d for d in data if d["season"] <= 2024]
+        agent.study(p, dev[:32], dev[32:], n_test=42, agent=load_model("pit_agent.pkl"))
 
 
 if __name__ == "__main__":

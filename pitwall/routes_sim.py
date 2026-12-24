@@ -1,13 +1,12 @@
 """What-if races: the rest of a real race, simulated from the state at any lap."""
 import json
-import pickle
 from functools import lru_cache
 from typing import Annotated
 
 import numpy as np
 from fastapi import APIRouter, HTTPException, Path, Query
 
-from .config import MODELS, REPORTS
+from .config import MODELS, REPORTS, load_model
 from .features import FEATURES, NOMINAL
 from .sim.race import simulate
 
@@ -17,16 +16,14 @@ DRAWS = 600
 
 @lru_cache(maxsize=1)
 def parameters():
-    file = MODELS / "simulator.pkl"
-    if not file.exists():
+    if not (MODELS / "simulator.pkl").exists():
         raise HTTPException(503, "The simulator is not fitted. Run: python -m pitwall.sim.study save")
-    return pickle.loads(file.read_bytes())  # trusted local file, see SECURITY.md
+    return load_model("simulator.pkl")
 
 
 @lru_cache(maxsize=1)
 def agent():
-    file = MODELS / "pit_agent.pkl"
-    return pickle.loads(file.read_bytes()) if file.exists() else None
+    return load_model("pit_agent.pkl") if (MODELS / "pit_agent.pkl").exists() else None
 
 
 @router.get("/report")
@@ -41,6 +38,11 @@ def summary(finish, car):
     place = finish[:, car]
     return dict(place=float(place.mean()), low=int(np.percentile(place, 10)), high=int(np.percentile(place, 90)), win=float((place == 1).mean()), podium=float((place <= 3).mean()), points=float((place <= 10).mean()),
                 places=np.bincount(place, minlength=finish.shape[1] + 1)[1:].tolist())
+
+
+def wet(season, rd, lap):
+    from .api import event, query
+    return bool(query("SELECT count(*) n FROM stints WHERE session_key = ? AND lap_start <= ? AND lap_end >= ? AND compound IN ('INTERMEDIATE', 'WET')", int(event(season, rd).session_key), lap, lap).n[0])
 
 
 @lru_cache(maxsize=128)
@@ -65,8 +67,10 @@ def run(season, rd, lap, code, stops):
     for r in out:
         r["against_habits"] = r["place"] - base
     warn = [] if stops or X[car, FEATURES.index("stops")] else ["This plan has no stop. The rules normally require two dry compounds."]
+    if wet(season, rd, lap):
+        warn.append("Cars were on wet-weather tyres on this lap. The simulator only knows dry races, so do not trust this result.")
     return dict(kind="simulated", code=code, lap=lap, total=total, position=int(d["order"][lap - 1, car]), draws=DRAWS, plans=out, gap_to_leader=traces, actual=int(d["finish"].get(code, 0)) or None, warnings=warn, seen_in_training=season <= 2024,
-                assumptions=["Pace, noise, passing, cautions and stopping habits are fitted to 2023 and 2024.", "One average tyre wear rate, measured in 2023 and 2024. Compounds are not modelled.", "Rivals follow their usual habits. They do not react to your stop."])
+                assumptions=["Pace, noise, passing, cautions and stopping habits are fitted to 2023 and 2024.", "One average tyre wear rate, measured in 2023 and 2024. Compounds are not modelled. Wet races are flagged for 2025 and 2026 only, because earlier tyre records are missing.", "Rivals follow their usual habits. They do not react to your stop."])
 
 
 @router.get("/{season}/{rd}")

@@ -14,6 +14,8 @@ from pathlib import Path
 
 import numpy as np
 
+from ..config import InputError
+
 TRACKS = Path(__file__).parent / "tracks"
 MAX_POINTS = 600
 
@@ -208,7 +210,7 @@ def available() -> list[str]:
 @lru_cache(maxsize=32)
 def load(name: str) -> Track:
     if name not in available():
-        raise ValueError(f"unknown track {name!r}; available: {available()}")
+        raise InputError(f"unknown track {name!r}; available: {available()}")
     j = json.loads((TRACKS / f"{name}.json").read_text())
     n = len(j["x"])
     return Track(j["name"], np.arange(n) * j["length_m"] / n, *(np.array(j[k]) for k in "xyz"),

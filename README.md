@@ -15,7 +15,9 @@ Race analysis built on real Formula 1 timing data: lap-by-lap replay, win foreca
 | 2025, 24 races | 0.788 | 0.558 | −0.230 (−0.361 to −0.087) |
 | 2026, 23 races, new rules | 1.066 | 0.945 | −0.121 (−0.229 to −0.013) |
 
-**Before the start.** A second study used [F1DB](https://github.com/f1db/f1db) results since 1950, and a [plan written before scoring](docs/PROTOCOL_V6.md). On 182 races from 2014 to 2022, never used before, the winner forecast scored 1.301 against 1.515 for grid position alone: −0.214 (−0.356 to −0.091). The title simulation only tied a one-line points-gap rule, so the simple rule stayed the default.
+The gain is not all due to the network. A linear model with the same inputs did as well in 2026 (0.907), though worse in 2025.
+
+**Before the start.** A second study used [F1DB](https://github.com/f1db/f1db) results since 1950, and a [plan written before scoring](docs/PROTOCOL_V6.md). On 182 races from 2014 to 2022, never used before, the winner forecast scored 1.301 against 1.515 for grid position alone: −0.214 (−0.356 to −0.091). Most of that gain comes from 13 races won from sixth or lower. Against a harder baseline that also knows recent form, the gain is −0.071 (−0.128 to −0.018). An [independent audit](docs/AUDIT_V6.md) rebuilt these scores and lists what it found wrong. The title simulation only tied a one-line points-gap rule, so the simple rule stayed the default.
 
 Several other models lost to simple rules. They are listed in the [validation report](docs/VALIDATION_REPORT.md) and on the Model results page.
 

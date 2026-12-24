@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
 
-from .config import REPORTS
+from .config import REPORTS, InputError
 from .etl import load
 from .features import form_table
 from .predict import paired, softmax
@@ -94,7 +94,7 @@ def simulate(season, after, draws=4000, seed=9, drift=.35, out=(), remaining=Non
     results = load("results")
     past = results[(results.season == season) & (results["round"] <= after)]
     if past.empty and after:
-        raise ValueError("No results for that round")
+        raise InputError("No results for that round")
     calendar = load("races")
     rounds = calendar[(calendar.season == season)]["round"]
     left = int((rounds > after).sum()) if remaining is None else int(remaining)

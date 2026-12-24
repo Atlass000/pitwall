@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..config import InputError
 from .vehicle import REG25, REG26, NoAssist, sensitivities, simulate
 
 _FIA = "https://www.fia.com/system/files/"
@@ -324,7 +325,7 @@ def solve(track, car, strategy="optimal", lim: Limits | None = None) -> dict:
         if r["beats_greedy_by_s"] < 0:
             r = dict(fallback, beats_greedy_by_s=r["beats_greedy_by_s"], fell_back=True)
     else:
-        raise ValueError("strategy must be 'optimal', 'greedy' or 'none'")
+        raise InputError("strategy must be 'optimal', 'greedy' or 'none'")
     r["balance"] = ledger(car, lim, r)
     return r
 

@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Independent audit in docs/AUDIT_V6.md, with a script that rebuilds the scores. Every headline number matched. Its findings are fixed below.
+- Fixed: title chances counted the races left from the final calendar. They now use the races planned at each date. Both sets of scores are published.
+- Championship page: shows the two methods that were tested, with sprints, instead of the version 5 simulation. It works without the timing data.
+- Fixed: strategy advice on laps 1 and 2 read lap times up to lap 3.
+- Pit agent: intervals now resample races, not starts. It still loses.
+- Model files are opened only if they match their checksum. Internal errors no longer reach the browser.
+- What-if page: warns when cars were on wet-weather tyres. SETUP.cmd rebuilds forecasts made by an older version.
+- Removed: a short converted telemetry series that no page used.
 - Tyres: pace loss by age measured from cars that share a lap. It is fast at first and levels off. A new short-term pace forecast beats no change in 2024, 2025 and 2026. See docs/TYRES.md.
 - Strategy planner: an assumed extra penalty after 30 laps is gone, because the data contradicts it.
 - Simulator: the wear rate now comes from 2023 and 2024 only.
@@ -8,7 +16,7 @@
 - The app now opens without the private timing data and shows every page that does not need it.
 - First solved CFD: 27 converged SU2 cases of a wing near the ground, checked against NASA, with a 3D view. Lift matches, drag is still 8 to 13% high. See docs/CFD_GUIDE.md.
 - Portfolio text in English and Turkish.
-- Dashboard: 14 pages in five areas, with new pages for history, what-if races, pre-race forecasts, statistics and research.
+- Dashboard: 16 pages in five areas, with new pages for history, what-if races, pre-race forecasts, statistics and research.
 - Pit stops: a new model beats the tyre-age table in 2024, 2025 and 2026, and is the default.
 - Race simulator for the whole field with traffic, cautions and retirements, and a pit agent trained inside it. The agent lost to a fixed mid-race stop. See docs/SIMULATOR.md.
 - Research library: 40 checked sources with search, and what they mean for the project in docs/RESEARCH_SUMMARY.md.

@@ -8,7 +8,7 @@
 | [f1-circuits](https://github.com/bacinger/f1-circuits) commit `fda4a2f74728fa033c81ba8d3b628966a4a095d2` | Circuit outlines on the Circuit in 3D page, `pitwall/circuits.json` | MIT, Copyright (c) 2019-2025 Tomislav Bacinger. Full notice in [licenses/f1-circuits.txt](licenses/f1-circuits.txt) |
 
 What this means for the project:
-- `local/` is excluded from Git. Do not publish raw or converted provider data until OpenF1 confirms that its licence covers the timing data.
+- `local/` is excluded from Git. Do not publish raw provider data, or the converted track of a single car, until OpenF1 confirms that its licence covers the timing data.
 - Credit every source wherever charts or numbers are shown, and keep the project non-commercial.
 - `reports/prerace_v6.parquet` and `reports/forecast_v6.json` come from F1DB only and may be shared with credit.
 - `pitwall/engineering/tracks/albert_park.json` is an averaged line computed from OpenF1 positions. Treat it as non-commercial, with credit to OpenF1.

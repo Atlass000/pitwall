@@ -2,7 +2,6 @@
 import json
 import logging
 import os
-import pickle
 import re
 import time
 from contextlib import asynccontextmanager
@@ -20,7 +19,8 @@ from pydantic import BaseModel, Field
 
 from . import __version__, research, routes_cfd, routes_circuit, routes_history, routes_sim, strategy
 from . import season as season_mod
-from .config import MODELS, REPORTS, ROOT, STORE
+from .config import MODELS, REPORTS, ROOT, STORE, InputError, forecasts_current, load_model
+from .engineering import BOUNDS
 from .features import FEATURES, NOMINAL, form_table, frames
 from .predict import temper
 
@@ -65,7 +65,7 @@ def forecasts():
 
 @lru_cache(maxsize=1)
 def bundle():
-    return pickle.loads((MODELS / "race_frozen.pkl").read_bytes())  # trusted local file, see SECURITY.md
+    return load_model("race_frozen.pkl")
 
 
 @lru_cache(maxsize=128)
@@ -108,7 +108,7 @@ async def guard(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
     if not request.url.path.startswith(("/demo", "/api/docs")):
-        response.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+        response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
     log.info(json.dumps(dict(path=request.url.path, status=response.status_code, ms=round(1000 * (time.perf_counter() - begin), 1))))
     return response
 
@@ -119,7 +119,7 @@ async def missing_file(_, error):
     return JSONResponse({"detail": NO_TIMING if not DB.exists() else "A data file is missing. Run SETUP.cmd again."}, 503)
 
 
-@app.exception_handler(ValueError)
+@app.exception_handler(InputError)
 async def bad_value(_, error):
     return JSONResponse({"detail": str(error)}, 422)
 
@@ -127,7 +127,7 @@ async def bad_value(_, error):
 @api.get("/health")
 def health():
     ok = dict(database=DB.exists(), forecasts=(STORE / "published" / "forecasts.parquet").exists(), model=(MODELS / "race_frozen.pkl").exists())
-    return dict(status="ok" if all(ok.values()) else "degraded", version=__version__, checks=ok, races=int(query("SELECT count(*) n FROM races").n[0]) if ok["database"] else 0)
+    return dict(forecasts_current=forecasts_current(), status="ok" if all(ok.values()) else "degraded", version=__version__, checks=ok, races=int(query("SELECT count(*) n FROM races").n[0]) if ok["database"] else 0)
 
 
 @api.get("/data")
@@ -236,7 +236,7 @@ def strategy_advice(season: Season, rd: Round, lap: int = Query(ge=1), code: str
     now = s.iloc[-1]
     gaps = d["X"][lap - 1, :, 1]
     behind = gaps[(gaps > gaps[i]) & d["alive"][lap - 1]] - gaps[i]
-    pace = query("SELECT median(lap_duration) p FROM laps WHERE session_key = ? AND driver_number = ? AND lap_number BETWEEN 2 AND ? AND NOT coalesce(is_pit_out_lap, false)", int(e.session_key), d["numbers"][i], max(lap, 3)).p[0]
+    pace = query("SELECT median(lap_duration) p FROM laps WHERE session_key = ? AND driver_number = ? AND lap_number BETWEEN 2 AND ? AND NOT coalesce(is_pit_out_lap, false)", int(e.session_key), d["numbers"][i], lap).p[0]
     out = strategy.advise(season, e.circuit, lap, now.compound, int(now.tyre_age_at_start + lap - now.lap_start), float(pace), used=s.compound.tolist(), gaps_behind=behind, round_=rd)
     later = query("SELECT lap_start, compound FROM stints WHERE session_key = ? AND driver_number = ? AND lap_start > ? ORDER BY 1", int(e.session_key), d["numbers"][i], lap)
     return dict(out, code=code, tyre=now.compound, tyre_age=int(now.tyre_age_at_start + lap - now.lap_start), actual=[dict(lap=int(r.lap_start) - 1, compound=r.compound) for r in later.itertuples()])
@@ -327,11 +327,11 @@ def statistics():
 class LapRequest(BaseModel):
     era: Literal["2025", "2026"] = "2026"
     strategy: Literal["optimal", "greedy", "none"] = "optimal"
-    mass_kg: float | None = Field(None, ge=600, le=950)
-    cl_a: float | None = Field(None, ge=0.5, le=8)
-    cd_a: float | None = Field(None, ge=0.3, le=3)
-    mu: float | None = Field(None, ge=.8, le=2.2)
-    ice_kw: float | None = Field(None, ge=100, le=800)
+    mass_kg: float | None = Field(None, ge=BOUNDS["mass_kg"][0], le=BOUNDS["mass_kg"][1])
+    cl_a: float | None = Field(None, ge=BOUNDS["cl_a"][0], le=BOUNDS["cl_a"][1])
+    cd_a: float | None = Field(None, ge=BOUNDS["cd_a"][0], le=BOUNDS["cd_a"][1])
+    mu: float | None = Field(None, ge=BOUNDS["mu"][0], le=BOUNDS["mu"][1])
+    ice_kw: float | None = Field(None, ge=BOUNDS["ice_kw"][0], le=BOUNDS["ice_kw"][1])
     sensitivities: bool = False
 
 

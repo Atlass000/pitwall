@@ -6,13 +6,12 @@ GBM      LightGBM win / podium / top-ten / finishing position heads
 GRU      PyTorch causal GRU per car with field attention, multi-task heads
 """
 import json
-import pickle
 from datetime import datetime, timezone
 
 import numpy as np
 from scipy.optimize import minimize
 
-from .config import MODELS, REPORTS, THREADS
+from .config import REPORTS, THREADS, save_model
 from .features import FEATURES, dataset
 
 EPS = 1e-6
@@ -369,11 +368,6 @@ def develop(data, names=tuple(FACTORY), verbose=print):
     return oof, held
 
 
-def save(name, obj):
-    MODELS.mkdir(parents=True, exist_ok=True)
-    (MODELS / name).write_bytes(pickle.dumps(obj))
-
-
 def apply_temperature(preds, races, T):
     return [dict(p, win=temper(p["win"], d["alive"], T)) for p, d in zip(preds, races)]
 
@@ -403,8 +397,8 @@ def study():
     refit = {m: FACTORY[m]().fit([d for d in data if d["season"] <= 2025]) for m in FACTORY}
     last = [d for d in data if d["season"] == 2026]
     report["tests"]["2026_refit"] = summarise(score(refit, last), last, "RankGap")
-    save("race_frozen.pkl", dict(models=fitted, temperature=T, chosen=chosen, trained_on="2023-2024"))
-    save("race_refit.pkl", dict(models=refit, temperature=T, chosen=chosen, trained_on="2023-2025"))
+    save_model("race_frozen.pkl", dict(models=fitted, temperature=T, chosen=chosen, trained_on="2023-2024"))
+    save_model("race_refit.pkl", dict(models=refit, temperature=T, chosen=chosen, trained_on="2023-2025"))
     REPORTS.mkdir(exist_ok=True)
     (REPORTS / "race_model.json").write_text(json.dumps(report, indent=1))
     return report
