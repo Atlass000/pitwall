@@ -187,6 +187,17 @@ def set_aside(raw, item):
     return place
 
 
+def aside(raw):
+    """Answers that were put aside and have not been replaced yet, as (source, path, query)."""
+    out = []
+    for file in sorted((raw / "damaged").glob("*/latest.json")):
+        source, name, _ = file.parent.name.split("-")
+        if not (raw / source / name / "latest.json").exists():
+            i = Item(source, "", file.parent, json.loads(file.read_text(encoding="utf8")))
+            out.append((source, urlsplit(i.record["url"]).path.split("/v1/" if source == "open" else "/f1/")[1], i.query))
+    return out
+
+
 def failures(raw):
     file = raw / "failures.json"
     return json.loads(file.read_text(encoding="utf8")) if file.exists() else {}

@@ -14,6 +14,7 @@ Exit codes: 0 done, 1 something is wrong or failed, 2 not agreed to or a wrong o
 """
 import argparse
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -41,9 +42,10 @@ def missing(manifest, races, endpoints=ENDPOINTS):
     return [(int(r.session_key), r.season, r.race, name) for r in races.dropna(subset=["session_key"]).itertuples() for name in endpoints if (name, str(int(r.session_key))) not in have]
 
 
-def raw_is_complete(manifest):
-    """Rebuilding from a partial raw folder would silently lose data, so refuse."""
-    return set(manifest.url) <= {i.record["url"] for i in archive.items(RAW)}
+def lost():
+    """Answers the database was built from that are no longer in the raw folder. Rebuilding without them would silently lose data."""
+    manifest = STORE / "tables" / "manifest.parquet"
+    return set(pd.read_parquet(manifest).url) - {i.record["url"] for i in archive.items(RAW)} if manifest.exists() else set()
 
 
 @contextmanager
@@ -78,7 +80,7 @@ def download(todo, client, minutes=None, say=print):
     """Work through the jobs. Returns the number of saved answers, the failures, and why it stopped early if it did."""
     queue, saved, failed, stop = deque(todo), 0, [], None
     left, spent, begin = sum(map(expected, todo)), 0., time.time()
-    number, silent, refused, last_page = 0, 0, 0, {}
+    number, silent, row, refused, last_page = 0, 0, 0, Counter(), {}
     while queue and not stop:
         if minutes and time.time() - begin > 60 * minutes:
             stop = f"{minutes} minutes are over"
@@ -89,8 +91,9 @@ def download(todo, client, minutes=None, say=print):
         url, query = job.url, {k: str(v) for k, v in job.params.items()}
         if job.source == "jol" and int(query["offset"]) >= last_page.get(job.path, 1e9):
             continue  # the plan expected more pages than there are
-        if (RAW / job.source / archive.tag(url) / "latest.json").exists() and not job.refresh:
-            continue
+        stored = RAW / job.source / archive.tag(url) / "latest.json"
+        if stored.exists() and not job.refresh and json.loads(stored.read_text(encoding="utf8")).get("records") != 0:
+            continue  # an empty answer is asked for again when the plan says so
         head, pace = f"[{number}/{number + len(queue)}] {job.label}", (time.time() - begin) / spent if spent > 20 else 1.
         try:
             body, data, facts = client.get(job.source, url, (lambda d: schema.wrong(job.path, query, d)) if job.source == "open" else (lambda d: schema.wrong_page(query, d)))
@@ -100,20 +103,25 @@ def download(todo, client, minutes=None, say=print):
                 queue.extendleft(reversed(halves(job)))
                 left += expected(job)
                 continue
-            known = dict(session_key=int(query["session_key"])) if "session_key" in query else {}
-            archive.note_failure(RAW, url, kind=e.kind, detail=e.detail, http=e.http, attempts=e.attempts, endpoint=job.path.rstrip("/").split("/")[-1], label=job.label, **known)
+            known, what = dict(session_key=int(query["session_key"])) if "session_key" in query else {}, job.path.rstrip("/").split("/")[-1]
+            archive.note_failure(RAW, url, kind=e.kind, detail=e.detail, http=e.http, attempts=e.attempts, endpoint=what, label=job.label, **known)
             say(f"{head}: {'nothing there' if e.kind == 'absent' else e.kind + ', ' + e.detail}")
             if e.kind != "absent":
                 failed.append((job, e))
-            silent, refused = silent + (e.kind == "failed"), refused + (e.kind == "refused")
+            silent, row = silent + (e.kind == "failed"), row + (e.kind == "refused")
+            refused[what] += e.kind == "refused"
+            if refused[what] == 2:  # no means no: the other requests of this kind are not even sent
+                queue, before = deque(j for j in queue if not j.path.rstrip("/").endswith(what)), len(queue)
+                left = sum(map(expected, queue))
+                say(f"    refused twice, so {before - len(queue)} more requests for {plan.NAMES.get(what, what)} are left out")
             if e.kind == "later":
                 stop = f"the provider asks for a break of {e.wait / 60:.0f} minutes"
-            elif refused >= 2:
+            elif row >= 2 or (refused[what] >= 2 and not queue):
                 stop = "the provider refuses these requests. During a live session it only serves paying users, so try again some hours after it"
             elif silent >= 3:
                 stop = "the provider does not answer"
             continue
-        silent = refused = 0
+        silent = row = 0
         spent += expected(job)
         count = len(data) if job.source == "open" else int(data["MRData"]["total"])
         if job.source == "open" and any((new := schema.changed(job.path, data)).values()):
@@ -126,8 +134,8 @@ def download(todo, client, minutes=None, say=print):
             step = int(data["MRData"]["limit"])  # the provider may send fewer than were asked for
             after = int(query["offset"]) + step
             ahead = replace(job, params=job.params | dict(offset=after), label=re.sub(r" page \d+$", "", job.label) + f" page {after // step + 1}", refresh=False)
-            stored = (RAW / "jol" / archive.tag(ahead.url) / "latest.json").exists() and not job.refresh
-            if after < count and not stored and all(j.url != ahead.url for j in queue):
+            there = (RAW / "jol" / archive.tag(ahead.url) / "latest.json").exists() and not job.refresh
+            if after < count and not there and all(j.url != ahead.url for j in queue):
                 queue.appendleft(ahead)
                 left += expected(ahead)
         say(f"{head}: {count:,} records, {len(body) / 1000:,.0f} kB, {plan.duration(left * pace)} left" if queue else f"{head}: {count:,} records, {len(body) / 1000:,.0f} kB")
@@ -168,6 +176,9 @@ def stored_tables():
 
 def rebuild():
     from .etl import build
+    if gone := lost():
+        print(f"{len(gone)} answers that the database was built from are still missing, so it was not rebuilt. Run the download again.")
+        return
     laps = STORE / "tables" / "laps.parquet"
     before = hashlib.sha256(laps.read_bytes()).hexdigest() if laps.exists() else None
     report = build(RAW, STORE)
@@ -253,8 +264,7 @@ def work(a):
         return verify(a.repair)
     if a.status:
         return status()
-    manifest = STORE / "tables" / "manifest.parquet"
-    if manifest.exists() and not raw_is_complete(pd.read_parquet(manifest)):
+    if lost() - {archive.link(*a) for a in archive.aside(RAW)}:
         print(f"The original downloads are not all in {RAW}.\nCopy the 'raw' folder from your existing 'local' folder there first. Nothing was changed.")
         return 1
     high = a.telemetry or bool(a.races)

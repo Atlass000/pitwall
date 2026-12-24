@@ -16,7 +16,7 @@ ALSO = ("drivers", "position")
 NAMES = dict(sessions="calendar", drivers="entry list", laps="lap times", stints="tyres", pit="pit stops", weather="weather", race_control="race control", position="positions", intervals="live gaps",
              car_data="car telemetry", location="car positions")
 MONACO = ((2025, 8), (2026, 6), (2024, 8), (2023, 6))  # the 78-lap benchmarks, the two that are wanted first in front
-CALENDAR = "Calendar and results"
+CALENDAR, DAMAGED = "Calendar and results", "Damaged answers that were put aside"
 SETTLED = 6 * 3600       # a session is asked for only this long after its end, otherwise a half-finished answer would be kept for good
 LATE = 14 * 86400        # an empty answer given this soon after a session is asked for again
 BEFORE, AFTER = 300, 120  # seconds around a car's race: the formation lap, and the way back to the pits
@@ -113,8 +113,8 @@ def spans(laps, results, races):
         g, won = by.get(int(r.session_key)), results[(results.season == r.season) & (results["round"] == r.round)].sort_values("position").iloc[0]
         if g is None:
             continue
-        finish = g[(g.driver_number == won.driver_number) & (g.lap_number <= won.laps)].end.max()
-        official = won.race_time_ms / 1000
+        timed = g[(g.driver_number == won.driver_number) & (g.lap_number <= won.laps) & g.end.notna()].sort_values("lap_number").end
+        finish, official = timed.iloc[-1] if len(timed) else np.nan, won.race_time_ms / 1000
         lights = finish - official if np.isfinite(finish) and np.isfinite(official) else g.start.min()
         cars = {}
         for number, m in g.sort_values("lap_number").groupby("driver_number"):
@@ -151,7 +151,8 @@ def jobs(raw, tables, races=None, small=True, high=False, intervals=False, sessi
     index = Index(raw, ends, recheck)
     calendar, results, laps = tables["races"].dropna(subset=["session_key"]), tables["results"], tables["laps"]
     title = {(int(r.season), int(r.round)): f"{r.season} {r.race}" for r in calendar.itertuples()}
-    out = catalogue(index, s, tables["races"], now)
+    out = [Job(DAMAGED, source, path, query, f"{path} {query.get('session_key', '')}".strip(), 50e3) for source, path, query in archive.aside(raw)]
+    out += catalogue(index, s, tables["races"], now)
     if small:
         for r in calendar.sort_values(["season", "round"]).itertuples():
             k, name = int(r.session_key), title[int(r.season), int(r.round)]
@@ -169,7 +170,9 @@ def jobs(raw, tables, races=None, small=True, high=False, intervals=False, sessi
         for key in order(every) if races == "all" else [r for r in races or MONACO[:2] if r in every]:
             entry = codes.loc[key]
             out += telemetry(index, every[key], window, f"Car telemetry and positions, {title[key]}", dict(zip(entry.driver_number, entry.code)), title[key])
-    rank = {g: n for n, g in enumerate(dict.fromkeys([CALENDAR, "Lap times of races without any", "Tyres, pit stops, race control and weather", "Entry lists and positions",
+    first = {j.url for j in out if j.group == DAMAGED}
+    out = [j for j in out if j.group == DAMAGED or j.url not in first]
+    rank = {g: n for n, g in enumerate(dict.fromkeys([CALENDAR, DAMAGED, "Lap times of races without any", "Tyres, pit stops, race control and weather", "Entry lists and positions",
                                                       "Lap times from Jolpica where OpenF1 has holes", *[j.group for j in out]]))}
     return sorted(out, key=lambda j: rank[j.group])
 
