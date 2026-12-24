@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 from scipy.optimize import minimize
+from scipy.stats import rankdata
 
 from .config import REPORTS, THREADS, save_model
 from .features import FEATURES, dataset
@@ -162,13 +163,24 @@ def make_net(hidden, features):
     return Net()
 
 
+def read(o, alive):
+    """Chances from the network outputs [lap, car, output]. Every lap is read on its own."""
+    sig = 1 / (1 + np.exp(-o))
+    out = dict(win=softmax(np.where(alive, o[..., 0], -1e9)))
+    out["podium"], out["points"] = (fill_to(sig[..., h], alive, MASS[HEADS[h]]) for h in (1, 2))
+    out["position"] = plackett(np.where(alive, o[..., 3], -1e9), 400)["position"]
+    out["pit"] = np.where(alive, sig[..., 4], 0)
+    return out
+
+
 class GRUNet:
     """Three seeds averaged. Uses CUDA with mixed precision when present, CPU otherwise."""
     def __init__(self, hidden=32, epochs=8, lr=2e-3, seeds=(1, 2, 3), decay=.02, device=None):
         self.hp = dict(hidden=hidden, epochs=epochs, lr=lr, seeds=seeds, decay=decay)
         self.device = device
 
-    def scale(self, X):
+    @staticmethod
+    def scale(X):
         z = X.astype(np.float32).copy()
         for k in ("gap", "gap_ahead", "gap_behind", "gap_per_lap", "stale"):
             z[..., I[k]] = np.log1p(z[..., I[k]])
@@ -242,13 +254,7 @@ class GRUNet:
             self._nets = self.nets()
         x = torch.tensor(((self.scale(d["X"]) - self.mean) / self.std).clip(-5, 5))
         with torch.no_grad():
-            o = np.mean([n(x, torch.tensor(d["alive"])).numpy() for n in self._nets], 0)
-        sig = 1 / (1 + np.exp(-o))
-        out = dict(win=softmax(np.where(d["alive"], o[..., 0], -1e9)))
-        out["podium"], out["points"] = (fill_to(sig[..., h], d["alive"], MASS[HEADS[h]]) for h in (1, 2))
-        out["position"] = plackett(np.where(d["alive"], o[..., 3], -1e9), 400)["position"]
-        out["pit"] = np.where(d["alive"], sig[..., 4], 0)
-        return out
+            return read(np.mean([n(x, torch.tensor(d["alive"])).numpy() for n in self._nets], 0), d["alive"])
 
     def __getstate__(self):
         return {k: v for k, v in self.__dict__.items() if k != "_nets"}
@@ -259,32 +265,39 @@ def d_win(y):
 
 
 # ---------------------------------------------------------------- baselines without fitting
+SLOTS = 30  # cars from place 30 on share the last cell of the tables below
+
+
+def slot(place):
+    return np.minimum(np.asarray(place).astype(int), SLOTS - 1)
+
+
 class Leader:
     """Fixed table: how often the car in each running position has gone on to win."""
     def fit(self, races):
-        count, wins = np.ones(30), np.full(30, .02)
+        count, wins = np.ones(SLOTS), np.full(SLOTS, .02)
         for d in races:
-            pos = d["X"][..., 0].astype(int)
+            pos = slot(d["X"][..., 0])
             np.add.at(count, pos.ravel(), 1 / len(pos))
             np.add.at(wins, pos[:, d["win"]], 1 / len(pos))
         self.table = wins / count
         return self
 
     def predict(self, d):
-        return plackett(np.where(d["alive"], np.log(self.table[d["X"][..., 0].astype(int)]), -1e9), 400)
+        return plackett(np.where(d["alive"], np.log(self.table[slot(d["X"][..., 0])]), -1e9), 400)
 
 
 class Grid(Leader):
     def fit(self, races):
-        count, wins = np.ones(30), np.full(30, .05)
+        count, wins = np.ones(SLOTS), np.full(SLOTS, .05)
         for d in races:
-            np.add.at(count, d["grid"].astype(int), 1)
-            wins[int(d["grid"][d["win"]])] += 1
+            np.add.at(count, slot(d["grid"]), 1)
+            wins[slot(d["grid"][d["win"]])] += 1
         self.table = wins / count
         return self
 
     def predict(self, d):
-        score = np.broadcast_to(np.log(self.table[d["grid"].astype(int)]), d["alive"].shape)
+        score = np.broadcast_to(np.log(self.table[slot(d["grid"])]), d["alive"].shape)
         return plackett(np.where(d["alive"], score, -1e9), 400)
 
 
@@ -324,6 +337,22 @@ def race_scores(p, d):
                 position_mae=float(mae), order_mae=float(np.abs(d["order"] - d["final"])[alive].mean()))
 
 
+def lap_scores(p, d):
+    """The scores of every snapshot of one race, each [lap]. Places are judged for the cars still running."""
+    y, alive, win = targets(d), d["alive"], p["win"]
+    out = dict(nll=nll(win, d), brier=((win - y["win"]) ** 2).sum(-1), top1=(win.argmax(-1) == d["win"]) * 1., top3=((win > win[:, [d["win"]]]).sum(-1) < 3) * 1.)
+    if "position" in p:
+        out["place_error"] = np.where(alive, np.abs(p["position"] - d["final"]), 0).sum(-1) / alive.sum(-1)
+        out["rank"] = np.array([rank_correlation(a[m], d["final"][m]) for a, m in zip(p["position"], alive)])
+    return out
+
+
+def rank_correlation(a, b):
+    """Spearman. 1 is the right order, 0 is no better than chance."""
+    a, b = rankdata(a), rankdata(b)
+    return float(np.corrcoef(a, b)[0, 1]) if a.std() > 0 and b.std() > 0 else 0.
+
+
 def calibration(preds, races, head="win", bins=10):
     p = np.concatenate([q[head][d["alive"]] for q, d in zip(preds, races)])
     y = np.concatenate([np.broadcast_to(targets(d)[head], d["alive"].shape)[d["alive"]] for d in races])
@@ -339,6 +368,20 @@ def paired(a, b, draws=10000, seed=11):
     boot = np.random.default_rng(seed).choice(diff, (draws, len(diff))).mean(1)
     return dict(mean=float(diff.mean()), low=float(np.percentile(boot, 2.5)), high=float(np.percentile(boot, 97.5)),
                 races_better=int((diff < 0).sum()), races=len(diff))
+
+
+def widened(diffs, draws=10000, seed=11):
+    """95% intervals that hold for all rows at once: race bootstrap of the largest t-value. `diffs` is [candidate, race]."""
+    D = np.asarray(diffs, float)
+    root = np.sqrt(D.shape[1])
+    middle, error = D.mean(1), D.std(1, ddof=1) / root
+    pick = np.random.default_rng(seed).integers(0, D.shape[1], (draws, D.shape[1]))
+    largest = np.zeros(draws)
+    for row, m in zip(D, middle):
+        b = row[pick]
+        largest = np.maximum(largest, np.abs(b.mean(1) - m) / np.maximum(b.std(1, ddof=1) / root, 1e-12))
+    c = float(np.percentile(largest, 95))
+    return middle - c * error, middle + c * error, c
 
 
 def blend(preds):
