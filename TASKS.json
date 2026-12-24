@@ -194,7 +194,7 @@
  {
   "id": "M9-1",
   "workstream": "Frontend",
-  "task": "15 pages in five areas on real data",
+  "task": "16 pages in five areas on real data",
   "status": "TESTED",
   "evidence": "tests/browser_check.py at 1440 and 390 px",
   "remaining": "The directive lists 35 screens. Related ones are combined"
@@ -202,10 +202,10 @@
  {
   "id": "M9-2",
   "workstream": "Frontend",
-  "task": "3D circuit and car views",
-  "status": "IMPLEMENTED",
-  "evidence": "3D wing coloured by solved pressure",
-  "remaining": "No 3D circuit or car"
+  "task": "3D wing and 3D circuits",
+  "status": "TESTED",
+  "evidence": "26 outlines within 0.5% of the official length. tests/test_circuit.py",
+  "remaining": "No 3D car. Start line confirmed at Melbourne only. Car positions are estimates"
  },
  {
   "id": "M9-3",

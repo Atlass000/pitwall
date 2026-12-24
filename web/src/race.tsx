@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { COLOURS, Lines, Panel, Pick, Prob, State, Tyre, lapTime, pct, signed, useApi, type Series } from './ui'
 
 export type Sel = { season: number; round: number; lap: number; code: string }
-export type RaceItem = { season: number; round: number; race: string; date: string; winner: string; forecast: boolean }
+export type RaceItem = { season: number; round: number; race: string; date: string; winner: string; forecast: boolean; circuit: string }
 type Stint = { driver_number: number; lap_start: number; lap_end: number; compound: string; tyre_age_at_start: number }
 export type RaceData = {
   race: string; date: string; distance: number; planned: number; codes: string[]; order: number[][]; gap: number[][]; alive: boolean[][]; stops: number[][]; tyre_age: number[][]; cuts: number[]
@@ -23,7 +23,8 @@ export function RacePicker({ races, sel, pick }: { races: RaceItem[]; sel: Sel; 
     <Pick label="Race" value={sel.round} options={races.filter((r) => r.season === sel.season).map((r) => [r.round, `${r.round}. ${r.race}`])} onChange={(v) => pick({ round: +v, lap: 1, code: '' })} /></>
 }
 
-export function Clock({ d, lap, pick, play }: { d: RaceData; lap: number; pick: (p: Partial<Sel>) => void; play?: boolean }) {
+export type Timed = { distance: number; cuts: number[]; neutral: RaceData['neutral'] }
+export function Clock({ d, lap, pick, play }: { d: Timed; lap: number; pick: (p: Partial<Sel>) => void; play?: boolean }) {
   const [on, set] = useState(false)
   const n = d.cuts.length
   useEffect(() => {
