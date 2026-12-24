@@ -33,7 +33,7 @@ T = [  # id, workstream, task, status, evidence, what is left
  ("M9-3", "AI race engineer", "Explain forecast changes from the model", "TESTED", "/explain endpoint", "No chat or language model"),
  ("M10-1", "Independent auditor", "Audit by a separate agent", "COMPLETE", "docs/AUDIT.md. Test scores reproduced. All ten findings fixed or disclosed", "The fixes were checked by tests, not by a second audit"),
  ("M10-2", "Independent auditor", "Audit of version 6", "COMPLETE", "docs/AUDIT_V6.md, scripts/audit_v6.py. Headline scores rebuilt and matched. No critical finding", "The builder made the fixes and tested them. The auditor did not look again"),
- ("M11-1", "Release", "Documentation and release archive", "IMPLEMENTED", "README, docs/", "Windows scripts not run on Windows"),
+ ("M11-1", "Release", "Documentation and release archive", "TESTED", "scripts/make_release.py. The archive was unpacked, installed and tested in an empty folder", "Windows scripts not run on Windows"),
 ]
 KEYS = ("id", "workstream", "task", "status", "evidence", "remaining")
 

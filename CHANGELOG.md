@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 6.0.0, 24 December 2026
 - Independent audit in docs/AUDIT_V6.md, with a script that rebuilds the scores. Every headline number matched. Its findings are fixed below.
 - Fixed: title chances counted the races left from the final calendar. They now use the races planned at each date. Both sets of scores are published.
 - Championship page: shows the two methods that were tested, with sprints, instead of the version 5 simulation. It works without the timing data.
