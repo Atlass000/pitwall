@@ -1,0 +1,204 @@
+{
+ "agent": "data",
+ "roles": [
+  "02",
+  "03"
+ ],
+ "tasks": [
+  {
+   "id": "D-1",
+   "title": "Coverage matrix 2023 to 2026",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Every session and endpoint has one of seven states, judged by content",
+   "files": [
+    "pitwall/telemetry/coverage.py",
+    "reports/coverage_v7.json",
+    "docs/TELEMETRY_COVERAGE_REPORT.md"
+   ],
+   "commands": [
+    "python scripts/verify_data.py --write"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_telemetry.py"
+   ],
+   "results": "418 complete, 6 partial, 150 cancelled, 4376 missing",
+   "limitations": "Non-race sessions have no official count to compare with",
+   "next": "Run again after a download"
+  },
+  {
+   "id": "D-2",
+   "title": "Deep checks of 93 races",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Exceptions listed, exit code 1 on a new problem",
+   "files": [
+    "pitwall/telemetry/checks.py",
+    "scripts/verify_data.py",
+    "scripts/coverage_report.py"
+   ],
+   "commands": [
+    "python scripts/verify_data.py"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_telemetry.py"
+   ],
+   "results": "0 new problems, 10 known exceptions, 150 notes. 11 injected errors found",
+   "limitations": "Tyre and pit checks cover 47 races",
+   "next": "Review new findings for 2023 and 2024 after the download"
+  },
+  {
+   "id": "D-3",
+   "title": "Collector",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Resumable, polite, asks before large downloads",
+   "files": [
+    "pitwall/collector.py",
+    "pitwall/telemetry/client.py",
+    "pitwall/telemetry/plan.py",
+    "pitwall/telemetry/raw.py",
+    "pitwall/telemetry/schema.py",
+    "tests/fake_provider.py"
+   ],
+   "commands": [
+    "python -m pitwall.collector --plan"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_telemetry.py"
+   ],
+   "results": "Survives 429, 500, cut and half answers, a kill, empty sessions and refusals from a synthetic provider",
+   "limitations": "Never run against a real provider or on Windows",
+   "next": "Owner runs --plan, then --run"
+  },
+  {
+   "id": "D-4",
+   "title": "ETL for whole races of telemetry",
+   "priority": "P0",
+   "dependencies": [
+    "D-3"
+   ],
+   "status": "TESTED",
+   "acceptance": "Bounded memory and unchanged old tables",
+   "files": [
+    "pitwall/etl.py",
+    "pitwall/telemetry/partition.py",
+    "scripts/telemetry_load_test.py",
+    "reports/telemetry_load_v7.json"
+   ],
+   "commands": [
+    "python scripts/telemetry_load_test.py <folder>"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_telemetry.py"
+   ],
+   "results": "16 of 16 tables equal. 78 laps x 20 cars: 6 s, 305 MB",
+   "limitations": "Synthetic samples",
+   "next": "Repeat with a real race"
+  },
+  {
+   "id": "D-5",
+   "title": "Coverage and telemetry endpoints",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Absent, late and partial data are named, gaps stay gaps",
+   "files": [
+    "pitwall/routes_data.py",
+    "pitwall/api.py"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest -q tests/test_telemetry.py"
+   ],
+   "results": "Null inside a gap, 404 with a reason, complete laps as in version 6",
+   "limitations": "Distance across a gap is an estimate",
+   "next": "Frontend uses /telemetry/{season}/{round}"
+  },
+  {
+   "id": "D-6",
+   "title": "Coverage page",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "One component, no errors at 1440 and 390 pixels",
+   "files": [
+    "web/src/coverage.tsx"
+   ],
+   "commands": [
+    "npm run check",
+    "npm run build"
+   ],
+   "tests": [],
+   "results": "Opened in Chromium with a real and a synthetic store",
+   "limitations": "Not wired. Only Chromium",
+   "next": "Orchestrator wires it"
+  },
+  {
+   "id": "D-7",
+   "title": "Download the missing data",
+   "priority": "P0",
+   "dependencies": [
+    "D-3"
+   ],
+   "status": "BLOCKED",
+   "acceptance": "Tyres, pit stops, race control and weather of 2023 and 2024, telemetry of Monaco 2025 and 2026",
+   "files": [],
+   "commands": [
+    "python -m pitwall.collector --run",
+    "python -m pitwall.collector --telemetry"
+   ],
+   "tests": [],
+   "results": "Not started",
+   "limitations": "Providers blocked in this environment",
+   "next": "Owner runs it on his computer"
+  },
+  {
+   "id": "D-8",
+   "title": "ETL tables for Q1 to Q3 and sprint results",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "Official qualifying and sprint results in tables",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "No archived answer to take the form from. Not in the task's priorities",
+   "next": "Add Jolpica qualifying and sprint to the plan"
+  }
+ ],
+ "blockers": [
+  {
+   "what": "OpenF1 and Jolpica cannot be reached here",
+   "evidence": "Stated in the brief. No request was sent",
+   "tried": "Collector proven against a synthetic local provider",
+   "resume": "python -m pitwall.collector --run and --telemetry on the owner's computer"
+  }
+ ],
+ "decisions": [
+  {
+   "decision": "One Parquet file per session, copied into DuckDB",
+   "reason": "Bounded memory, only changed sessions are read again, no paths inside the database",
+   "alternatives": "Views over Parquet: smaller, but break when the store moves"
+  },
+  {
+   "decision": "High-rate answers are kept as .json.gz, hashed before compression",
+   "reason": "10 to 14 times smaller",
+   "alternatives": "Plain JSON, 12.5 GB for all races"
+  },
+  {
+   "decision": "Lights out is the winner's finish minus the official race time",
+   "reason": "The first stamp is wrong in two races",
+   "alternatives": "First lap stamp"
+  },
+  {
+   "decision": "Provider errors are listed and not repaired",
+   "reason": "Frozen models were trained on these values",
+   "alternatives": "Correct lap 1 and tyre laps in the ETL"
+  }
+ ]
+}

@@ -38,8 +38,10 @@ def kind():
 
 
 def exceptions():
-    """What scripts/verify_data.py found in the races and could explain."""
+    """What scripts/verify_data.py found in the real races. A synthetic store has none of them."""
     file = REPORTS / "coverage_v7.json"
+    if kind() == "simulated":
+        return []
     return json.loads(file.read_text(encoding="utf8")).get("exceptions", []) if file.exists() else []
 
 

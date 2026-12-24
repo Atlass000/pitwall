@@ -795,6 +795,7 @@ def test_coverage_answers(web):
     car = one["cars"][1]
     assert car["code"] == "SAB" and car["laps"] == 6 and car["filled"] == 1 and car["telemetry"]["complete"] == 6 and car["stints"] == 2 and car["pit_records"] == car["stops"] == 1
     assert not {"position", "points", "status"} & set(car), "places and points stay in /result"
+    assert one["exceptions"] == [] and web("/coverage/2025/1").json()["kind"] == "simulated", "oddities of real races do not belong to made-up ones"
 
 
 # ---------------------------------------------------------------- the private archive
