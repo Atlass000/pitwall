@@ -24,7 +24,7 @@ Mean of a Plackett-Luce order model, CatBoost and extra trees for the winner. Lo
 See [SIMULATOR.md](SIMULATOR.md).
 
 ## Tyre wear
-Robust regression per race: driver, lap trend, compound offset, wear per lap. Weakly pooled across the season. Fuel and track evolution share the trend. Fits describe a race but did not predict short-term pace change better than "no change".
+Robust regression per race: driver, lap trend, compound offset, wear per lap. Weakly pooled across the season. Fuel and track evolution share the trend. Used by the strategy planner. Short-term pace has its own model, and wear by age is measured separately: see [TYRES.md](TYRES.md).
 
 ## Strategy simulation
 Scores every one-stop and a grid of two-stop plans, then compares the best seven over 1,500 random draws of wear, stop time and cautions. One car only: no traffic, no rivals reacting. Dry tyres only. Inputs come from earlier races only, so the 2025 opener has no advice.

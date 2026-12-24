@@ -66,7 +66,7 @@ def run(season, rd, lap, code, stops):
         r["against_habits"] = r["place"] - base
     warn = [] if stops or X[car, FEATURES.index("stops")] else ["This plan has no stop. The rules normally require two dry compounds."]
     return dict(kind="simulated", code=code, lap=lap, total=total, position=int(d["order"][lap - 1, car]), draws=DRAWS, plans=out, gap_to_leader=traces, actual=int(d["finish"].get(code, 0)) or None, warnings=warn, seen_in_training=season <= 2024,
-                assumptions=["Pace, noise, passing, cautions and stopping habits are fitted to 2023 and 2024.", "One average tyre wear rate, measured in 2025 and 2026. Compounds are not modelled.", "Rivals follow their usual habits. They do not react to your stop."])
+                assumptions=["Pace, noise, passing, cautions and stopping habits are fitted to 2023 and 2024.", "One average tyre wear rate, measured in 2023 and 2024. Compounds are not modelled.", "Rivals follow their usual habits. They do not react to your stop."])
 
 
 @router.get("/{season}/{rd}")

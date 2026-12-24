@@ -2,10 +2,11 @@
 import json
 import pickle
 import sys
+from functools import lru_cache
 
 import numpy as np
 
-from .. import strategy
+from .. import strategy, tyres
 from ..config import MODELS, REPORTS
 from ..features import dataset
 from ..predict import FACTORY, FOLDS, summarise
@@ -17,6 +18,13 @@ DRAWS, EVERY = 400, 4
 
 def losses(season):
     return strategy.pit_table(strategy.knowledge()["stops"], season)
+
+
+@lru_cache(maxsize=4)
+def wear(season):
+    """Pace lost per lap of tyre age in seasons before the given one. A curve was tried and scored worse, see docs/SIMULATOR.md."""
+    d = tyres.percent(tyres.aged(strategy.knowledge()["laps"]))
+    return tyres.straight(d[d.season < min(season, 2025)])
 
 
 def forecast(p, d, rows, draws=DRAWS):
@@ -35,7 +43,7 @@ def score(data):
     for name, parts in blocks.items():
         preds, races = {"Simulator": [], "RankGap": []}, []
         for past, held, season in parts:
-            p, base = fit(past, pit_loss=losses(season)), FACTORY["RankGap"]().fit(past)
+            p, base = fit(past, wear(season), losses(season)), FACTORY["RankGap"]().fit(past)
             for d in held:
                 rows = np.arange(1, len(d["X"]), EVERY)
                 part = dict(d, X=d["X"][rows], alive=d["alive"][rows], order=d["order"][rows])
@@ -49,7 +57,7 @@ def score(data):
 
 
 def save(data):
-    p = fit([d for d in data if d["season"] <= 2024], pit_loss=losses(2025))
+    p = fit([d for d in data if d["season"] <= 2024], wear(2025), losses(2025))
     (MODELS / "simulator.pkl").write_bytes(pickle.dumps(p))
     return p
 

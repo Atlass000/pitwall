@@ -100,8 +100,16 @@
   "workstream": "Strategy",
   "task": "Tyre wear, pit loss, one and two-stop simulation",
   "status": "TESTED",
-  "evidence": "Known wear rate recovered in a unit test",
-  "remaining": "No traffic or rivals. Wear model did not beat no change"
+  "evidence": "Wear by age measured on 93 races. docs/TYRES.md",
+  "remaining": "Planner ignores traffic and rivals. Compounds only for 2025 and 2026"
+ },
+ {
+  "id": "M5-8",
+  "workstream": "Strategy",
+  "task": "Pace three to five laps ahead",
+  "status": "VALIDATED",
+  "evidence": "Beats no change in 2024, 2025 and 2026. reports/tyre_model_v6.json",
+  "remaining": "2025 and 2026 were used seasons. Wear adds nothing"
  },
  {
   "id": "M5-7",

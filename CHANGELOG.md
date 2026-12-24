@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Tyres: pace loss by age measured from cars that share a lap. It is fast at first and levels off. A new short-term pace forecast beats no change in 2024, 2025 and 2026. See docs/TYRES.md.
+- Strategy planner: an assumed extra penalty after 30 laps is gone, because the data contradicts it.
+- Simulator: the wear rate now comes from 2023 and 2024 only.
 - Circuit in 3D: the outline of all 26 circuits used since 2023, with the estimated place of every car at each lap. Height is real for Melbourne only. The outlines also work without the timing data.
 - The app now opens without the private timing data and shows every page that does not need it.
 - First solved CFD: 27 converged SU2 cases of a wing near the ground, checked against NASA, with a 3D view. Lift matches, drag is still 8 to 13% high. See docs/CFD_GUIDE.md.
