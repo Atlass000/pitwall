@@ -30,4 +30,5 @@ build-backend = "setuptools.build_meta"
 include = ["pitwall*"]
 
 [tool.setuptools.package-data]
+"pitwall" = ["circuits.json"]
 "pitwall.engineering" = ["tracks/*.json"]

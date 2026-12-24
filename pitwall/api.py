@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, research, routes_cfd, routes_history, routes_sim, strategy
+from . import __version__, research, routes_cfd, routes_circuit, routes_history, routes_sim, strategy
 from . import season as season_mod
 from .config import MODELS, REPORTS, ROOT, STORE
 from .features import FEATURES, NOMINAL, form_table, frames
@@ -31,7 +31,7 @@ DB = STORE / "pitwall.duckdb"
 TABLES = ("laps", "results", "stints", "pit", "weather", "race_control", "position", "intervals", "car_data", "location", "races", "drivers", "standings", "neutral")
 
 
-NO_TIMING = "This page needs the race timing data, which is not included because of its licence. History, forecasts before the start, the wing study, statistics and research work without it. See README.md."
+NO_TIMING = "This page needs the race timing data, which is not included because of its licence. History, forecasts before the start, circuit outlines, the wing study, statistics and research work without it. See README.md."
 
 
 def query(sql, *args):
@@ -347,6 +347,7 @@ def export(name: Literal["laps", "stints", "pit", "weather", "race_control", "re
 
 app.include_router(api)
 app.include_router(routes_cfd.router)
+app.include_router(routes_circuit.router)
 app.include_router(routes_history.router)
 app.include_router(routes_sim.router)
 # Requests pick an entry here. They never form a path.
