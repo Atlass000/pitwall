@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Query
 from .checks import Code, Round, Season
 from .config import MODELS, REPORTS, load_model
 from .features import FEATURES
-from .limits import costly, shared
+from .limits import costly, remembered, shared
 from .sim.race import simulate
 
 router = APIRouter(prefix="/api/v1/simulator", tags=["simulator"])
@@ -27,6 +27,7 @@ def agent():
 
 
 @router.get("/report")
+@remembered(1)
 def report():
     out = json.loads((REPORTS / "simulator.json").read_text())
     for name in ("pit_agent", "pit_model_v6"):

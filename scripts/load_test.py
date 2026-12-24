@@ -83,13 +83,16 @@ class Asker:
         if name == "history race":
             return f"{a}/history/races/{rng.randint(1950, 2026)}/{rng.randint(1, 6)}", None
         fixed = {"races": "/races", "circuit shape": "/circuit/shape/monaco", "history seasons": "/history/seasons", "history drivers": f"/history/drivers?q={rng.choice(['ver', 'ham', 'sen', ''])}", "tyres by age": "/tyres/age", "telemetry list": "/telemetry", "models": "/models",
-                 "statistics": "/statistics", "research": f"/research?q={rng.choice(['tyre', 'pit stop', 'safety car', 'wing'])}", "wing study": "/cfd", "data status": "/data", "health": "/health", "tyres": "/tyres", "drivers": "/drivers"}
+                 "statistics": "/statistics", "research": f"/research?q={rng.choice(['tyre', 'pit+stop', 'safety+car', 'wing'])}", "wing study": "/cfd", "data status": "/data", "health": "/health", "tyres": "/tyres", "drivers": "/drivers"}
         return (rng.choice(["/", f"/assets/{self.asset}"]), None) if name == "page files" else (a + fixed[name], None)
 
 
 class Server:
     def __init__(self, store):
-        self.port, begin = free_port(), time.perf_counter()
+        self.port = free_port()
+        if system.port_owner(self.port) != "free":  # another server would answer in its place, and its numbers would be reported
+            raise SystemExit(f"Port {self.port} is in use. Close the program that uses it.")
+        begin = time.perf_counter()
         self.log = open(LOCAL / "bench" / "server.log", "ab")
         self.process = subprocess.Popen([sys.executable, "-m", "pitwall.api"], cwd=ROOT, stdout=self.log, stderr=subprocess.STDOUT, env=dict(os.environ, PITWALL_STORE=str(store), PITWALL_PORT=str(self.port), PYTHONWARNINGS="ignore"))  # noqa: S603 - our own server
         while not system.health(self.port, 5):
@@ -100,27 +103,34 @@ class Server:
         self.local = threading.local()
 
     def ask(self, path, body=None):
-        """(status, body, seconds) over a connection that stays open, as in a browser."""
-        c = getattr(self.local, "c", None)
-        if c is None:
-            c = self.local.c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=120)
+        """(status, body, seconds) over a connection that stays open, as in a browser. The server closes idle ones, and then a new one is opened, also as in a browser."""
         begin = time.perf_counter()
-        try:
-            c.request("POST" if body else "GET", path, json.dumps(body) if body else None, {"Accept-Encoding": "gzip"} | ({"Content-Type": "application/json"} if body else {}))
-            r = c.getresponse()
-            raw = r.read()
-        except (http.client.HTTPException, OSError):
-            c.close()
-            self.local.c = None
-            return 0, b"", time.perf_counter() - begin
-        seconds = time.perf_counter() - begin
-        return r.status, gzip.decompress(raw) if r.getheader("Content-Encoding") == "gzip" else raw, seconds
+        for _ in range(2):
+            c = getattr(self.local, "c", None)
+            fresh = c is None
+            if fresh:
+                c = self.local.c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=120)
+            try:
+                c.request("POST" if body else "GET", path, json.dumps(body) if body else None, {"Accept-Encoding": "gzip"} | ({"Content-Type": "application/json"} if body else {}))
+                r = c.getresponse()
+                raw = r.read()
+                seconds = time.perf_counter() - begin
+                return r.status, gzip.decompress(raw) if r.getheader("Content-Encoding") == "gzip" else raw, seconds
+            except (http.client.HTTPException, OSError):
+                c.close()
+                self.local.c = None
+                if fresh:
+                    break
+        return 0, b"", time.perf_counter() - begin
 
     def number(self, name):
         text = self.ask("/metrics")[1].decode()
         return float(next(line for line in text.splitlines() if line.startswith(f"pitwall_{name} ")).split()[-1])
 
-    def close(self):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
         self.process.terminate()
         self.process.wait(30)
         self.log.close()
@@ -204,9 +214,8 @@ def cold(store, asker, names):
     rng, out = random.Random(77), {}
     for name in names:
         path, body = asker.make(name, rng)
-        s = Server(store)
-        status, _, seconds = s.ask(path, body)
-        s.close()
+        with Server(store) as s:
+            status, _, seconds = s.ask(path, body)
         out[name] = dict(seconds=round(seconds, 3), status=status, start=round(s.started, 2))
         print(f"  {name:16} {seconds:6.2f} s")
     return out
@@ -262,29 +271,27 @@ def main(argv):
     sizes = (200, 500, 300) if a.quick else (2500, 5000, 2500)
     load = lambda: round(os.getloadavg()[0], 1) if hasattr(os, "getloadavg") else None
     before = load()
-    server = Server(a.store)
-    first = server.started
-    memory = dict(start=server.number("memory_bytes") / 1e6)
-    if server.ask("/api/v1/races")[0] != 200:
-        server.close()
-        print("Yarış zaman verisi yok, bu yüzden ölçüm yapılamaz.\nThere is no race timing data, so nothing can be measured.")
-        return 2
-    asker = Asker(lambda path: server.ask(path)[:2])
-    print("Isınma / warm-up")
-    watch = []
-    block(server, asker, sizes[0], 1, watch)
-    print("Ölçüm / measurement")
-    rows, seconds = block(server, asker, sizes[1], 2, watch)
-    memory["after_measurement"] = server.number("memory_bytes") / 1e6
-    print("Bellek için tekrar / again, for the memory")
-    more, _ = block(server, asker, sizes[2], 3, watch)
-    time.sleep(1)
-    memory["end"] = server.number("memory_bytes") / 1e6
-    print("WebSocket")
-    streams = replays(server, asker)
-    memory["after_replays"], memory["peak"] = server.number("memory_bytes") / 1e6, max(m for _, m in watch)
-    threads = server.number("threads")
-    server.close()
+    with Server(a.store) as server:
+        first = server.started
+        memory = dict(start=server.number("memory_bytes") / 1e6)
+        if server.ask("/api/v1/races")[0] != 200:
+            print("Yarış zaman verisi yok, bu yüzden ölçüm yapılamaz.\nThere is no race timing data, so nothing can be measured.")
+            return 2
+        asker = Asker(lambda path: server.ask(path)[:2])
+        print("Isınma / warm-up")
+        watch = []
+        block(server, asker, sizes[0], 1, watch)
+        print("Ölçüm / measurement")
+        rows, seconds = block(server, asker, sizes[1], 2, watch)
+        memory["after_measurement"] = server.number("memory_bytes") / 1e6
+        print("Bellek için tekrar / again, for the memory")
+        more, _ = block(server, asker, sizes[2], 3, watch)
+        time.sleep(1)
+        memory["end"] = server.number("memory_bytes") / 1e6
+        print("WebSocket")
+        streams = replays(server, asker)
+        memory["after_replays"], memory["peak"] = server.number("memory_bytes") / 1e6, max(m for _, m in watch)
+        threads = server.number("threads")
     print("Soğuk başlangıç / cold")
     first_answers = cold(a.store, asker, list(MIX)[:6] if a.quick else list(MIX))
     times = defaultdict(list)

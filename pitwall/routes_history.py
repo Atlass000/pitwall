@@ -9,7 +9,7 @@ from . import forecast
 from .checks import Round, Year
 from .config import REPORTS
 from .history import DB, table
-from .limits import costly, shared
+from .limits import brief, remembered, shared
 
 router = APIRouter(prefix="/api/v1/history", tags=["history"])
 SOURCE = dict(kind="measured", source="F1DB", licence="CC BY 4.0")
@@ -43,6 +43,7 @@ def named(frame, *columns):
 
 
 @router.get("/seasons")
+@remembered(1)
 def seasons():
     t, _ = store()
     first = t["driver_standings"][t["driver_standings"].position_number == 1].drop_duplicates("year")
@@ -55,6 +56,7 @@ def seasons():
 
 
 @router.get("/seasons/{year}")
+@remembered(100)  # all of them, 8 kB each
 def season(year: Year):
     t, _ = store()
     pick = lambda n, c: rows(named(t[n][t[n].year == year].sort_values("position_display_order")[["position_text", c, "points"]].copy(), c))
@@ -69,6 +71,7 @@ def season(year: Year):
 
 
 @router.get("/races/{year}/{rd}")
+@remembered(256)  # about 6 kB each
 def race(year: Year, rd: Round):
     t, _ = store()
     m = t["races"][(t["races"].year == year) & (t["races"]["round"] == rd)]
@@ -113,7 +116,7 @@ def title_chances(year, after, out=()):
                 kind=dict(chance="predicted", simulated="simulated", points="measured"), note="The points-gap rule cannot answer this question, so only the simulation is shown." if out else forecast.DECISION["note"])
 
 
-@router.get("/title/{year}/{after}", dependencies=[costly])
+@router.get("/title/{year}/{after}", dependencies=[brief])
 def title(year: Year, after: Round, out: str = Query("", pattern="^[a-z-]*$", max_length=60)):
     t, _ = store()
     first = forecast.DEV[0]
@@ -128,5 +131,6 @@ def title(year: Year, after: Round, out: str = Query("", pattern="^[a-z-]*$", ma
 
 
 @router.get("/forecast-report")
+@remembered(1)
 def report():
     return json.loads((REPORTS / "forecast_v6.json").read_text())

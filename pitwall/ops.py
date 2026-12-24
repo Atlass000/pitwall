@@ -203,7 +203,7 @@ def details() -> dict[str, Any]:
     """The part of /health that needs no database."""
     from . import live, registry
     disk = shutil.disk_usage(STORE if STORE.exists() else Path.cwd())
-    return dict(uptime_s=round(time.time() - STARTED), memory_mb=round(system.own_memory() / 1e6), disk_free_gb=round(disk.free / 1e9, 1), calculations=dict(running=limits.GATE.running, waiting=len(limits.GATE.waiting), at_once=limits.AT_ONCE),
+    return dict(uptime_s=round(time.time() - STARTED), memory_mb=round(system.own_memory() / 1e6), disk_free_gb=round(disk.free / 1e9, 1), calculations=dict(running=limits.SHORT.running + limits.LONG.running, waiting=len(limits.SHORT.waiting) + len(limits.LONG.waiting)),
                 replays_open=live.PLACES.taken, models=registry.active())
 
 
@@ -228,8 +228,8 @@ def metrics() -> PlainTextResponse:
         uptime_seconds=("Seconds since the start.", {"": time.time() - STARTED}),
         memory_bytes=("Memory of the server process.", {"": system.own_memory()}),
         threads=("Threads of the server process.", {"": threading.active_count()}),
-        calculations_running=("Calculations running now.", {"": limits.GATE.running}),
-        calculations_waiting=("Calculations waiting for their turn.", {"": len(limits.GATE.waiting)}),
+        calculations_running=("Calculations running now, by lane.", {'{lane="short"}': limits.SHORT.running, '{lane="long"}': limits.LONG.running}),
+        calculations_waiting=("Calculations waiting for their turn, by lane.", {'{lane="short"}': len(limits.SHORT.waiting), '{lane="long"}': len(limits.LONG.waiting)}),
         calculations_refused=("Calculations refused since the start, by status.", {f'{{status="{k}"}}': v for k, v in limits.REFUSED.items()}),
         replays_open=("Open WebSocket replays.", {"": live.PLACES.taken}),
         cache_entries=("Remembered answers by cache.", {f'{{cache="{k}"}}': fn.cache_info().currsize for k, fn in sorted(limits.CACHES.items())}))  # type: ignore[attr-defined]

@@ -23,7 +23,7 @@ from .checks import Code, Codes, Round, Season, refused, refused_body, refused_s
 from .config import MODELS, REPORTS, ROOT, STORE, InputError, forecasts_current, load_model
 from .engineering import BOUNDS
 from .features import FEATURES, form_table, frames, race_arrays, scheduled
-from .limits import costly, shared
+from .limits import brief, costly, remembered, shared
 from .live import router as live_router
 from .ops import Guard, details, serve
 from .ops import router as ops_router
@@ -183,6 +183,7 @@ def health():
 
 
 @api.get("/data")
+@remembered(1)
 def data_status():
     q = json.loads((STORE / "quality.json").read_text())
     q["sources"] = records(query('SELECT source, endpoint, count(*) responses, sum(records) records, sum(bytes) bytes, min(retrieved_utc) AS "first", max(retrieved_utc) AS "last" FROM manifest GROUP BY ALL ORDER BY 1, 2'))
@@ -203,6 +204,7 @@ def races(season: Season | None = None, winners: bool = False):
 
 
 @api.get("/races/{season}/{rd}/before")
+@remembered(128)
 def before_the_race(season: Season, rd: Round):
     """The grid and the forecast made on it. Nothing here depends on the race."""
     event(season, rd)
@@ -211,7 +213,7 @@ def before_the_race(season: Season, rd: Round):
     grid = grid.sort_values(["grid", "code"], na_position="last", ignore_index=True)
     forecast = None
     try:
-        rows = {r["driver"]: r for r in routes_history.race(season, rd)["results"]}
+        rows = {r["driver"]: r for r in routes_history.race.plain(season, rd)["results"]}
         chance = [rows.get(n, {}) for n in grid.driver]
         if any(c.get("win") is not None for c in chance):
             forecast = dict(kind="predicted", known="on the grid, before the start", win=[c.get("win") for c in chance], podium=[c.get("podium") for c in chance])
@@ -221,6 +223,7 @@ def before_the_race(season: Season, rd: Round):
 
 
 @api.get("/races/{season}/{rd}/result")
+@remembered(128)
 def race_result(season: Season, rd: Round):
     """The official classification, next to the order in which the cars crossed the line. Pages ask for it only at the flag."""
     e = event(season, rd)
@@ -291,7 +294,8 @@ GROUPS = {"Track position and gaps": ["pos", "gap", "gap_ahead", "gap_behind", "
           "Pit stops and tyre age": ["stops", "stops_vs_field", "since_stop", "age_vs_leader"], "Race stage": ["progress", "laps_left", "gap_per_lap", "neutral", "stale"]}
 
 
-@api.get("/races/{season}/{rd}/explain", dependencies=[costly])
+@api.get("/races/{season}/{rd}/explain", dependencies=[brief])
+@remembered(512)  # about 0.6 kB each
 def explain(season: Season, rd: Round, code: Code, lap: int, back: int = Query(3, ge=1)):
     """What moved a win probability. Restores each group of inputs for every car to its earlier value and re-runs the model. `back` reaches at most to lap 1."""
     b = bundle()
@@ -321,6 +325,7 @@ def explain(season: Season, rd: Round, code: Code, lap: int, back: int = Query(3
 
 
 @api.get("/races/{season}/{rd}/laps")
+@remembered(256)  # about 17 kB each
 def race_laps(season: Season, rd: Round, codes: Codes):
     e = event(season, rd)
     want = list(dict.fromkeys(codes.split(",")))
@@ -332,7 +337,8 @@ def race_laps(season: Season, rd: Round, codes: Codes):
     return {c: records(r[r.code == c].drop(columns="code")) for c in want}
 
 
-@api.get("/strategy", dependencies=[costly])
+@api.get("/strategy", dependencies=[brief])
+@remembered(256)  # about 3 kB each
 def strategy_advice(season: Season, rd: Round, lap: int, code: Code, reveal: bool = False):
     """`reveal` adds what the team did later. It is off by default because it lies in the future of the chosen lap."""
     e = event(season, rd)
@@ -353,7 +359,8 @@ def strategy_advice(season: Season, rd: Round, lap: int, code: Code, reveal: boo
     return dict(out, actual=[dict(lap=int(r.lap_start) - 1, compound=r.compound) for r in later.itertuples()])
 
 
-@api.get("/tyres", dependencies=[costly])
+@api.get("/tyres", dependencies=[brief])
+@remembered(1)
 def tyres():
     k = strategy.knowledge()
     s = k["stops"]
@@ -362,18 +369,15 @@ def tyres():
 
 
 @api.get("/tyres/age")
+@remembered(1)
 def tyre_age():
     return json.loads((REPORTS / "tyre_model_v6.json").read_text())
 
 
-@api.get("/drivers", dependencies=[costly])
+@api.get("/drivers", dependencies=[brief])
+@remembered(1)
 def drivers():
-    return Response(driver_page(), media_type="application/json")
-
-
-@shared(1)
-def driver_page():
-    return json.dumps(dict(drivers=records(pd.DataFrame(season_mod.driver_table())), constructors=season_mod.constructor_table(), note="Pace is % off the field median on clean green laps. Lower is faster. The rating separates driver from car using team changes and has wide uncertainty."), allow_nan=False).encode()
+    return dict(drivers=records(pd.DataFrame(season_mod.driver_table())), constructors=season_mod.constructor_table(), note="Pace is % off the field median on clean green laps. Lower is faster. The rating separates driver from car using team changes and has wide uncertainty.")
 
 
 @shared(256)  # about 10 kB each
@@ -405,6 +409,7 @@ def telemetry_index():
 
 
 @api.get("/telemetry")
+@remembered(1)
 def telemetry_list():
     return records(telemetry_index()[["season", "round", "race", "code", "lap_number", "lap_duration"]])
 
@@ -430,6 +435,7 @@ def telemetry(season: Season, rd: Round, code: Code, lap: int):
 
 
 @api.get("/models")
+@remembered(1)
 def models():
     out = {n: json.loads((REPORTS / f"{n}.json").read_text()) for n in ("race_model", "pit_model", "strategy_model", "season_model", "forecast_v6")}
     out["protocol"] = "docs/VALIDATION_PROTOCOL.md"
@@ -442,6 +448,7 @@ def research_search(q: str = Query("", max_length=200), topic: str | None = Quer
 
 
 @api.get("/statistics")
+@remembered(1)
 def statistics():
     return json.loads((REPORTS / "statistics.json").read_text())
 

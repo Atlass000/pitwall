@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Path
 from . import circuit as c
 from .checks import Round, Season
 from .features import race_arrays
-from .limits import shared
+from .limits import remembered, shared
 
 router = APIRouter(prefix="/api/v1/circuit", tags=["circuit"])
 Name = Annotated[str, Path(pattern="^[a-z_]{3,20}$")]
@@ -56,12 +56,14 @@ def recorded():
 
 
 @router.get("")
+@remembered(1)
 def circuits():
     d = c.outlines()
     return dict(source=d["source"], circuits=[dict(id=k, **{f: v[f] for f in ("name", "length_m", "official_m", "direction")}) for k, v in d["circuits"].items()])
 
 
 @router.get("/shape/{name}")
+@remembered(32)
 def shape(name: Name):
     s = c.outlines()["circuits"].get(name)  # the request picks an entry, it never forms a path
     if s is None:
@@ -70,7 +72,6 @@ def shape(name: Name):
     return dict(s, id=name, kind="estimated", source=c.outlines()["source"], height=r and {k: r[k] for k in ("z", "range_m", "fit_m", "line_m", "crossings", "race", "minutes")} | dict(kind="measured"))
 
 
-@shared(128)  # about 0.2 MB a race
 def placed(season, rd):
     from .api import event, query, race_frames, records
     e = event(season, rd)
@@ -95,5 +96,6 @@ def placed(season, rd):
 
 
 @router.get("/cars/{season}/{rd}")
+@remembered(128)  # about 40 kB a race
 def cars(season: Season, rd: Round):
     return placed(season, rd)

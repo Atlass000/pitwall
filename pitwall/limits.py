@@ -12,8 +12,11 @@ from collections.abc import AsyncIterator, Callable
 from functools import lru_cache, wraps
 
 from fastapi import Depends, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse, Response
 
-AT_ONCE = max(1, min(2, (os.cpu_count() or 2) - 1))  # always leaves a core for the pages
+LONG_ONES = max(1, min(2, (os.cpu_count() or 2) - 1))  # always leaves a core for the pages
+SHORT_ONES = 2
 LINE = 16         # a reader has one or two calculations open. A longer line means that something is wrong
 PATIENCE = 30.    # seconds in the line before giving up
 BURST, REFILL = 120., 1.  # seconds of calculation an address may use at once, and wins back every second. A replay at full speed uses about half a second per second
@@ -29,7 +32,7 @@ class Busy(Exception):
 class Gate:
     """A fixed number of calculations at a time, first come, first served. Whoever hangs up while waiting is dropped, so old slider steps cost nothing."""
 
-    def __init__(self, at_once: int = AT_ONCE, line: int = LINE, patience: float = PATIENCE):
+    def __init__(self, at_once: int, line: int = LINE, patience: float = PATIENCE):
         self.free, self.line, self.patience = at_once, line, patience
         self.waiting: deque[asyncio.Future] = deque()
         self.running = 0
@@ -92,28 +95,32 @@ class Budget:
             self.left.popitem(last=False)
 
 
-GATE, BUDGET = Gate(), Budget()
-REFUSED = {429: 0, 503: 0}
+BUDGET, REFUSED = Budget(), {429: 0, 503: 0}
+# Two lanes. A replay asks at every lap why a chance moved, which takes 0.04 s. In one line with simulations it would wait seconds for them.
+SHORT, LONG = Gate(SHORT_ONES), Gate(LONG_ONES)
 
 
-async def turn(request: Request) -> AsyncIterator[None]:
-    who = request.client.host if request.client else "unknown"
-    try:
-        BUDGET.check(who)
-        await GATE.enter(request.is_disconnected)
-    except Busy as e:
-        REFUSED[e.status] += 1
-        raise HTTPException(e.status, e.detail, {"Retry-After": str(max(1, round(e.after)))}) from None
-    begin = time.perf_counter()
-    try:
-        yield
-    finally:
-        GATE.leave()
-        BUDGET.charge(who, time.perf_counter() - begin)
+def lane(gate: Gate) -> Callable:
+    async def turn(request: Request) -> AsyncIterator[None]:
+        who = request.client.host if request.client else "unknown"
+        try:
+            BUDGET.check(who)
+            await gate.enter(request.is_disconnected)
+        except Busy as e:
+            REFUSED[e.status] += 1
+            raise HTTPException(e.status, e.detail, {"Retry-After": str(max(1, round(e.after)))}) from None
+        begin = time.perf_counter()
+        try:
+            yield
+        finally:
+            gate.leave()
+            BUDGET.charge(who, time.perf_counter() - begin)
+    return turn
 
 
-# Put this on every endpoint that calculates. "function" frees the place when the answer is ready, not when a slow reader has fetched it.
-costly = Depends(turn, scope="function")
+# One of these belongs on every endpoint that calculates. "function" frees the place when the answer is ready, not when a slow reader has fetched it.
+brief = Depends(lane(SHORT), scope="function")
+costly = Depends(lane(LONG), scope="function")
 
 CACHES: dict[str, Callable] = {}
 
@@ -141,4 +148,22 @@ def shared(size: int) -> Callable:
         if fn.__module__ != "__main__":
             CACHES[f"{fn.__module__.removeprefix('pitwall.')}.{fn.__name__}"] = inner
         return inner
+    return wrap
+
+
+def remembered(size: int) -> Callable:
+    """For an endpoint whose answer cannot change while the server runs, because the archive is only read. Keeps the finished text of `size` answers.
+
+    The text is ten times smaller than the same lists in Python, and sending it again needs no work. `plain` is the function itself, for other modules."""
+    def wrap(fn: Callable) -> Callable:
+        @shared(size)
+        @wraps(fn)
+        def body(*items: tuple[str, object]) -> bytes:
+            return bytes(JSONResponse(jsonable_encoder(fn(**dict(items)))).body)
+
+        @wraps(fn)
+        def endpoint(**given: object) -> Response:
+            return Response(body(*sorted(given.items())), media_type="application/json")
+        endpoint.plain = fn  # type: ignore[attr-defined]
+        return endpoint
     return wrap

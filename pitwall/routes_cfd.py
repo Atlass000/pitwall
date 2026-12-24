@@ -6,6 +6,7 @@ import numpy as np
 from fastapi import APIRouter, HTTPException
 
 from .cfd import OUT, study
+from .limits import remembered
 
 router = APIRouter(prefix="/api/v1/cfd", tags=["engineering"])
 
@@ -27,6 +28,7 @@ def names():
 
 
 @router.get("")
+@remembered(1)
 def overview():
     return results()
 
