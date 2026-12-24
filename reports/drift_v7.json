@@ -1,0 +1,953 @@
+{
+ "created_utc": "2026-12-24T19:27:13+00:00",
+ "kind": "measured",
+ "data": "39cb08b8106c40ee",
+ "model": "GRU",
+ "training": {
+  "seasons": "2023-2024",
+  "races": 46
+ },
+ "rule": {
+  "bins": 10,
+  "shuffles": 2000,
+  "psi_above": 0.1,
+  "chance_at_most": 0.01,
+  "window": 6
+ },
+ "inputs": {
+  "2025": [
+   {
+    "feature": "form_team",
+    "psi": 0.179,
+    "chance": 0.002,
+    "changed": true,
+    "training_mean": 0.5,
+    "season_mean": 0.504
+   },
+   {
+    "feature": "form_grid",
+    "psi": 0.1689,
+    "chance": 0.0005,
+    "changed": true,
+    "training_mean": 0.504,
+    "season_mean": 0.504
+   },
+   {
+    "feature": "field",
+    "psi": 0.0724,
+    "chance": 0.8151,
+    "changed": false,
+    "training_mean": 19.826,
+    "season_mean": 19.833
+   },
+   {
+    "feature": "stops",
+    "psi": 0.043,
+    "chance": 0.1054,
+    "changed": false,
+    "training_mean": 1.078,
+    "season_mean": 0.916
+   },
+   {
+    "feature": "age_vs_leader",
+    "psi": 0.0318,
+    "chance": 0.2559,
+    "changed": false,
+    "training_mean": -1.228,
+    "season_mean": -1.957
+   },
+   {
+    "feature": "form_driver",
+    "psi": 0.0257,
+    "chance": 0.5902,
+    "changed": false,
+    "training_mean": 0.504,
+    "season_mean": 0.508
+   },
+   {
+    "feature": "gap_ahead",
+    "psi": 0.0124,
+    "chance": 0.0535,
+    "changed": false,
+    "training_mean": 4.26,
+    "season_mean": 3.719
+   },
+   {
+    "feature": "gap_behind",
+    "psi": 0.0102,
+    "chance": 0.1024,
+    "changed": false,
+    "training_mean": 5.87,
+    "season_mean": 5.363
+   },
+   {
+    "feature": "gained",
+    "psi": 0.0088,
+    "chance": 0.6442,
+    "changed": false,
+    "training_mean": 0.508,
+    "season_mean": 0.512
+   },
+   {
+    "feature": "gap",
+    "psi": 0.0079,
+    "chance": 0.4548,
+    "changed": false,
+    "training_mean": 36.637,
+    "season_mean": 35.711
+   },
+   {
+    "feature": "since_stop",
+    "psi": 0.0068,
+    "chance": 0.4513,
+    "changed": false,
+    "training_mean": 13.662,
+    "season_mean": 14.087
+   },
+   {
+    "feature": "last_lap",
+    "psi": 0.0055,
+    "chance": 0.1844,
+    "changed": false,
+    "training_mean": 0.539,
+    "season_mean": 0.416
+   },
+   {
+    "feature": "pace10",
+    "psi": 0.0054,
+    "chance": 0.7136,
+    "changed": false,
+    "training_mean": -0.107,
+    "season_mean": -0.137
+   },
+   {
+    "feature": "stale",
+    "psi": 0.0045,
+    "chance": 0.5912,
+    "changed": false,
+    "training_mean": 0.441,
+    "season_mean": 0.443
+   },
+   {
+    "feature": "pace3",
+    "psi": 0.0044,
+    "chance": 0.5202,
+    "changed": false,
+    "training_mean": -0.079,
+    "season_mean": -0.113
+   },
+   {
+    "feature": "grid",
+    "psi": 0.0021,
+    "chance": 0.3528,
+    "changed": false,
+    "training_mean": 9.314,
+    "season_mean": 9.327
+   },
+   {
+    "feature": "gap_per_lap",
+    "psi": 0.0019,
+    "chance": 0.7361,
+    "changed": false,
+    "training_mean": 3.007,
+    "season_mean": 2.826
+   },
+   {
+    "feature": "stops_vs_field",
+    "psi": 0.0018,
+    "chance": 0.6927,
+    "changed": false,
+    "training_mean": 0.05,
+    "season_mean": 0.05
+   },
+   {
+    "feature": "pos",
+    "psi": 0.0,
+    "chance": 0.9955,
+    "changed": false,
+    "training_mean": 8.807,
+    "season_mean": 8.815
+   },
+   {
+    "feature": "progress",
+    "psi": 0.0,
+    "chance": 1.0,
+    "changed": false,
+    "training_mean": 0.492,
+    "season_mean": 0.492
+   },
+   {
+    "feature": "laps_left",
+    "psi": 0.0,
+    "chance": 1.0,
+    "changed": false,
+    "training_mean": 30.641,
+    "season_mean": 30.608
+   },
+   {
+    "feature": "form_missing",
+    "psi": 0.0,
+    "chance": 1.0,
+    "changed": false,
+    "training_mean": 0.028,
+    "season_mean": 0.005
+   },
+   {
+    "feature": "neutral",
+    "psi": 0.0,
+    "chance": 1.0,
+    "changed": false,
+    "training_mean": 0.048,
+    "season_mean": 0.063
+   }
+  ],
+  "2026": [
+   {
+    "feature": "field",
+    "psi": 8.808,
+    "chance": 0.0005,
+    "changed": true,
+    "training_mean": 19.826,
+    "season_mean": 21.609
+   },
+   {
+    "feature": "pace10",
+    "psi": 0.2355,
+    "chance": 0.0005,
+    "changed": true,
+    "training_mean": -0.107,
+    "season_mean": -0.075
+   },
+   {
+    "feature": "form_team",
+    "psi": 0.1703,
+    "chance": 0.001,
+    "changed": true,
+    "training_mean": 0.5,
+    "season_mean": 0.508
+   },
+   {
+    "feature": "pace3",
+    "psi": 0.1517,
+    "chance": 0.0005,
+    "changed": true,
+    "training_mean": -0.079,
+    "season_mean": 0.003
+   },
+   {
+    "feature": "gap",
+    "psi": 0.1058,
+    "chance": 0.0005,
+    "changed": true,
+    "training_mean": 36.637,
+    "season_mean": 47.254
+   },
+   {
+    "feature": "age_vs_leader",
+    "psi": 0.1057,
+    "chance": 0.003,
+    "changed": true,
+    "training_mean": -1.228,
+    "season_mean": -2.459
+   },
+   {
+    "feature": "form_grid",
+    "psi": 0.0767,
+    "chance": 0.02,
+    "changed": false,
+    "training_mean": 0.504,
+    "season_mean": 0.513
+   },
+   {
+    "feature": "form_driver",
+    "psi": 0.0666,
+    "chance": 0.0335,
+    "changed": false,
+    "training_mean": 0.504,
+    "season_mean": 0.508
+   },
+   {
+    "feature": "last_lap",
+    "psi": 0.0656,
+    "chance": 0.0005,
+    "changed": false,
+    "training_mean": 0.539,
+    "season_mean": 0.759
+   },
+   {
+    "feature": "gap_ahead",
+    "psi": 0.0457,
+    "chance": 0.0005,
+    "changed": false,
+    "training_mean": 4.26,
+    "season_mean": 5.973
+   },
+   {
+    "feature": "grid",
+    "psi": 0.0401,
+    "chance": 0.0005,
+    "changed": false,
+    "training_mean": 9.314,
+    "season_mean": 10.169
+   },
+   {
+    "feature": "gap_behind",
+    "psi": 0.0345,
+    "chance": 0.003,
+    "changed": false,
+    "training_mean": 5.87,
+    "season_mean": 6.905
+   },
+   {
+    "feature": "pos",
+    "psi": 0.0242,
+    "chance": 0.0005,
+    "changed": false,
+    "training_mean": 8.807,
+    "season_mean": 9.387
+   },
+   {
+    "feature": "stops",
+    "psi": 0.0175,
+    "chance": 0.3708,
+    "changed": false,
+    "training_mean": 1.078,
+    "season_mean": 0.973
+   },
+   {
+    "feature": "gained",
+    "psi": 0.0166,
+    "chance": 0.2849,
+    "changed": false,
+    "training_mean": 0.508,
+    "season_mean": 0.782
+   },
+   {
+    "feature": "stops_vs_field",
+    "psi": 0.0093,
+    "chance": 0.1959,
+    "changed": false,
+    "training_mean": 0.05,
+    "season_mean": 0.107
+   },
+   {
+    "feature": "gap_per_lap",
+    "psi": 0.0083,
+    "chance": 0.1244,
+    "changed": false,
+    "training_mean": 3.007,
+    "season_mean": 3.672
+   },
+   {
+    "feature": "stale",
+    "psi": 0.0063,
+    "chance": 0.4518,
+    "changed": false,
+    "training_mean": 0.441,
+    "season_mean": 0.437
+   },
+   {
+    "feature": "since_stop",
+    "psi": 0.0027,
+    "chance": 0.7536,
+    "changed": false,
+    "training_mean": 13.662,
+    "season_mean": 13.136
+   },
+   {
+    "feature": "laps_left",
+    "psi": 0.0012,
+    "chance": 0.8791,
+    "changed": false,
+    "training_mean": 30.641,
+    "season_mean": 31.175
+   },
+   {
+    "feature": "progress",
+    "psi": 0.0007,
+    "chance": 0.073,
+    "changed": false,
+    "training_mean": 0.492,
+    "season_mean": 0.484
+   },
+   {
+    "feature": "form_missing",
+    "psi": 0.0,
+    "chance": 1.0,
+    "changed": false,
+    "training_mean": 0.028,
+    "season_mean": 0.007
+   },
+   {
+    "feature": "neutral",
+    "psi": 0.0,
+    "chance": 1.0,
+    "changed": false,
+    "training_mean": 0.048,
+    "season_mean": 0.079
+   }
+  ]
+ },
+ "scores": {
+  "2024": {
+   "races": 24,
+   "model": 0.8985,
+   "rule": 0.9519,
+   "difference": {
+    "mean": -0.05339949463842018,
+    "low": -0.24221455199519068,
+    "high": 0.14788432647582062,
+    "races_better": 16,
+    "races": 24
+   },
+   "by_race": [
+    {
+     "round": 1,
+     "race": "Bahrain Grand Prix",
+     "model": 0.0451,
+     "rule": 0.196,
+     "last_six": null
+    },
+    {
+     "round": 2,
+     "race": "Saudi Arabian Grand Prix",
+     "model": 0.0609,
+     "rule": 0.3786,
+     "last_six": null
+    },
+    {
+     "round": 3,
+     "race": "Australian Grand Prix",
+     "model": 0.4682,
+     "rule": 0.2822,
+     "last_six": null
+    },
+    {
+     "round": 4,
+     "race": "Japanese Grand Prix",
+     "model": 0.118,
+     "rule": 0.4206,
+     "last_six": null
+    },
+    {
+     "round": 5,
+     "race": "Chinese Grand Prix",
+     "model": 0.1056,
+     "rule": 0.4754,
+     "last_six": null
+    },
+    {
+     "round": 6,
+     "race": "Miami Grand Prix",
+     "model": 2.64,
+     "rule": 1.7112,
+     "last_six": -0.0044
+    },
+    {
+     "round": 7,
+     "race": "Emilia Romagna Grand Prix",
+     "model": 0.1883,
+     "rule": 0.4321,
+     "last_six": -0.0198
+    },
+    {
+     "round": 8,
+     "race": "Monaco Grand Prix",
+     "model": 0.2686,
+     "rule": 0.3962,
+     "last_six": 0.0119
+    },
+    {
+     "round": 9,
+     "race": "Canadian Grand Prix",
+     "model": 0.8682,
+     "rule": 1.0091,
+     "last_six": -0.0426
+    },
+    {
+     "round": 10,
+     "race": "Spanish Grand Prix",
+     "model": 0.2657,
+     "rule": 0.769,
+     "last_six": -0.0761
+    },
+    {
+     "round": 11,
+     "race": "Austrian Grand Prix",
+     "model": 4.4106,
+     "rule": 3.3806,
+     "last_six": 0.1572
+    },
+    {
+     "round": 12,
+     "race": "British Grand Prix",
+     "model": 2.0043,
+     "rule": 1.7017,
+     "last_six": 0.0528
+    },
+    {
+     "round": 13,
+     "race": "Hungarian Grand Prix",
+     "model": 0.7327,
+     "rule": 1.3645,
+     "last_six": -0.0118
+    },
+    {
+     "round": 14,
+     "race": "Belgian Grand Prix",
+     "model": 0.8223,
+     "rule": 2.0676,
+     "last_six": -0.1981
+    },
+    {
+     "round": 15,
+     "race": "Dutch Grand Prix",
+     "model": 0.5093,
+     "rule": 0.6579,
+     "last_six": -0.1994
+    },
+    {
+     "round": 16,
+     "race": "Italian Grand Prix",
+     "model": 2.731,
+     "rule": 2.0065,
+     "last_six": 0.0052
+    },
+    {
+     "round": 17,
+     "race": "Azerbaijan Grand Prix",
+     "model": 0.6636,
+     "rule": 1.0019,
+     "last_six": -0.2228
+    },
+    {
+     "round": 18,
+     "race": "Singapore Grand Prix",
+     "model": 0.0882,
+     "rule": 0.2526,
+     "last_six": -0.3007
+    },
+    {
+     "round": 19,
+     "race": "United States Grand Prix",
+     "model": 0.2373,
+     "rule": 0.5549,
+     "last_six": -0.2483
+    },
+    {
+     "round": 20,
+     "race": "Mexico City Grand Prix",
+     "model": 0.7004,
+     "rule": 0.4521,
+     "last_six": 0.0006
+    },
+    {
+     "round": 21,
+     "race": "S\u00e3o Paulo Grand Prix",
+     "model": 2.6213,
+     "rule": 2.1448,
+     "last_six": 0.1048
+    },
+    {
+     "round": 22,
+     "race": "Las Vegas Grand Prix",
+     "model": 0.3486,
+     "rule": 0.3608,
+     "last_six": -0.018
+    },
+    {
+     "round": 23,
+     "race": "Qatar Grand Prix",
+     "model": 0.5295,
+     "rule": 0.488,
+     "last_six": 0.0453
+    },
+    {
+     "round": 24,
+     "race": "Abu Dhabi Grand Prix",
+     "model": 0.1374,
+     "rule": 0.3422,
+     "last_six": 0.0386
+    }
+   ],
+   "rounds_worse_than_the_rule_over_six_races": [
+    8,
+    11,
+    12,
+    16,
+    20,
+    21,
+    23,
+    24
+   ],
+   "calibration_error": 0.0028
+  },
+  "2025": {
+   "races": 24,
+   "model": 0.5579,
+   "rule": 0.788,
+   "difference": {
+    "mean": -0.23003907502496856,
+    "low": -0.36118518176432285,
+    "high": -0.08727638960203062,
+    "races_better": 21,
+    "races": 24
+   },
+   "by_race": [
+    {
+     "round": 1,
+     "race": "Australian Grand Prix",
+     "model": 0.1828,
+     "rule": 0.6541,
+     "last_six": null
+    },
+    {
+     "round": 2,
+     "race": "Chinese Grand Prix",
+     "model": 0.6008,
+     "rule": 0.5178,
+     "last_six": null
+    },
+    {
+     "round": 3,
+     "race": "Japanese Grand Prix",
+     "model": 0.667,
+     "rule": 0.9459,
+     "last_six": null
+    },
+    {
+     "round": 4,
+     "race": "Bahrain Grand Prix",
+     "model": 0.2407,
+     "rule": 0.5404,
+     "last_six": null
+    },
+    {
+     "round": 5,
+     "race": "Saudi Arabian Grand Prix",
+     "model": 0.8136,
+     "rule": 1.4545,
+     "last_six": null
+    },
+    {
+     "round": 6,
+     "race": "Miami Grand Prix",
+     "model": 0.2813,
+     "rule": 0.5374,
+     "last_six": -0.3107
+    },
+    {
+     "round": 7,
+     "race": "Emilia Romagna Grand Prix",
+     "model": 0.2694,
+     "rule": 0.3273,
+     "last_six": -0.2418
+    },
+    {
+     "round": 8,
+     "race": "Monaco Grand Prix",
+     "model": 0.3245,
+     "rule": 1.2331,
+     "last_six": -0.407
+    },
+    {
+     "round": 9,
+     "race": "Spanish Grand Prix",
+     "model": 0.1909,
+     "rule": 0.5269,
+     "last_six": -0.4165
+    },
+    {
+     "round": 10,
+     "race": "Canadian Grand Prix",
+     "model": 1.4044,
+     "rule": 1.2445,
+     "last_six": -0.3399
+    },
+    {
+     "round": 11,
+     "race": "Austrian Grand Prix",
+     "model": 0.5922,
+     "rule": 0.6424,
+     "last_six": -0.2415
+    },
+    {
+     "round": 12,
+     "race": "British Grand Prix",
+     "model": 2.6403,
+     "rule": 1.8008,
+     "last_six": -0.0589
+    },
+    {
+     "round": 13,
+     "race": "Belgian Grand Prix",
+     "model": 0.303,
+     "rule": 0.4826,
+     "last_six": -0.0792
+    },
+    {
+     "round": 14,
+     "race": "Hungarian Grand Prix",
+     "model": 1.5435,
+     "rule": 1.5466,
+     "last_six": 0.0717
+    },
+    {
+     "round": 15,
+     "race": "Dutch Grand Prix",
+     "model": 0.1679,
+     "rule": 0.466,
+     "last_six": 0.0781
+    },
+    {
+     "round": 16,
+     "race": "Italian Grand Prix",
+     "model": 0.5841,
+     "rule": 0.9039,
+     "last_six": -0.0019
+    },
+    {
+     "round": 17,
+     "race": "Azerbaijan Grand Prix",
+     "model": 0.3093,
+     "rule": 0.3516,
+     "last_six": -0.0006
+    },
+    {
+     "round": 18,
+     "race": "Singapore Grand Prix",
+     "model": 0.2863,
+     "rule": 0.4097,
+     "last_six": -0.1611
+    },
+    {
+     "round": 19,
+     "race": "United States Grand Prix",
+     "model": 0.1355,
+     "rule": 0.3305,
+     "last_six": -0.1636
+    },
+    {
+     "round": 20,
+     "race": "Mexico City Grand Prix",
+     "model": 0.1077,
+     "rule": 0.2586,
+     "last_six": -0.1883
+    },
+    {
+     "round": 21,
+     "race": "S\u00e3o Paulo Grand Prix",
+     "model": 0.2626,
+     "rule": 0.7741,
+     "last_six": -0.2238
+    },
+    {
+     "round": 22,
+     "race": "Las Vegas Grand Prix",
+     "model": 0.2496,
+     "rule": 0.3918,
+     "last_six": -0.1942
+    },
+    {
+     "round": 23,
+     "race": "Qatar Grand Prix",
+     "model": 0.7653,
+     "rule": 1.5745,
+     "last_six": -0.322
+    },
+    {
+     "round": 24,
+     "race": "Abu Dhabi Grand Prix",
+     "model": 0.4675,
+     "rule": 0.996,
+     "last_six": -0.3896
+    }
+   ],
+   "rounds_worse_than_the_rule_over_six_races": [
+    14,
+    15
+   ],
+   "calibration_error": 0.0146
+  },
+  "2026": {
+   "races": 23,
+   "model": 0.9445,
+   "rule": 1.0658,
+   "difference": {
+    "mean": -0.12127361864024336,
+    "low": -0.22938964505536716,
+    "high": -0.012552477162720128,
+    "races_better": 16,
+    "races": 23
+   },
+   "by_race": [
+    {
+     "round": 1,
+     "race": "Australian Grand Prix",
+     "model": 0.6891,
+     "rule": 1.0627,
+     "last_six": null
+    },
+    {
+     "round": 2,
+     "race": "Chinese Grand Prix",
+     "model": 0.3541,
+     "rule": 0.4221,
+     "last_six": null
+    },
+    {
+     "round": 3,
+     "race": "Japanese Grand Prix",
+     "model": 1.2481,
+     "rule": 1.2246,
+     "last_six": null
+    },
+    {
+     "round": 4,
+     "race": "Miami Grand Prix",
+     "model": 1.0861,
+     "rule": 1.0794,
+     "last_six": null
+    },
+    {
+     "round": 5,
+     "race": "Canadian Grand Prix",
+     "model": 0.5171,
+     "rule": 0.6513,
+     "last_six": null
+    },
+    {
+     "round": 6,
+     "race": "Monaco Grand Prix",
+     "model": 0.21,
+     "rule": 0.2687,
+     "last_six": -0.1007
+    },
+    {
+     "round": 7,
+     "race": "Barcelona Grand Prix",
+     "model": 1.396,
+     "rule": 1.4506,
+     "last_six": -0.0475
+    },
+    {
+     "round": 8,
+     "race": "Austrian Grand Prix",
+     "model": 0.5602,
+     "rule": 0.8457,
+     "last_six": -0.0838
+    },
+    {
+     "round": 9,
+     "race": "British Grand Prix",
+     "model": 0.9824,
+     "rule": 0.8537,
+     "last_six": -0.0663
+    },
+    {
+     "round": 10,
+     "race": "Belgian Grand Prix",
+     "model": 0.7922,
+     "rule": 1.1511,
+     "last_six": -0.1272
+    },
+    {
+     "round": 11,
+     "race": "Hungarian Grand Prix",
+     "model": 1.2817,
+     "rule": 1.033,
+     "last_six": -0.0634
+    },
+    {
+     "round": 12,
+     "race": "Dutch Grand Prix",
+     "model": 1.2139,
+     "rule": 1.1286,
+     "last_six": -0.0394
+    },
+    {
+     "round": 13,
+     "race": "Italian Grand Prix",
+     "model": 2.1066,
+     "rule": 2.5116,
+     "last_six": -0.0978
+    },
+    {
+     "round": 14,
+     "race": "Spanish Grand Prix",
+     "model": 1.3711,
+     "rule": 1.6262,
+     "last_six": -0.0927
+    },
+    {
+     "round": 15,
+     "race": "Azerbaijan Grand Prix",
+     "model": 0.3824,
+     "rule": 0.4411,
+     "last_six": -0.1239
+    },
+    {
+     "round": 16,
+     "race": "Bahrain Grand Prix in Malaysia",
+     "model": 0.6162,
+     "rule": 0.6204,
+     "last_six": -0.0648
+    },
+    {
+     "round": 17,
+     "race": "Singapore Grand Prix",
+     "model": 0.4156,
+     "rule": 0.3347,
+     "last_six": -0.0928
+    },
+    {
+     "round": 18,
+     "race": "United States Grand Prix",
+     "model": 0.4686,
+     "rule": 0.613,
+     "last_six": -0.1311
+    },
+    {
+     "round": 19,
+     "race": "Mexico City Grand Prix",
+     "model": 1.3074,
+     "rule": 1.5518,
+     "last_six": -0.1043
+    },
+    {
+     "round": 20,
+     "race": "Brazilian Grand Prix",
+     "model": 1.4213,
+     "rule": 0.8457,
+     "last_six": 0.0341
+    },
+    {
+     "round": 21,
+     "race": "Las Vegas Grand Prix",
+     "model": 0.4599,
+     "rule": 0.8386,
+     "last_six": -0.0192
+    },
+    {
+     "round": 22,
+     "race": "Qatar Grand Prix",
+     "model": 0.8642,
+     "rule": 1.2265,
+     "last_six": -0.0789
+    },
+    {
+     "round": 23,
+     "race": "Abu Dhabi Grand Prix",
+     "model": 1.9797,
+     "rule": 2.7321,
+     "last_six": -0.2178
+    }
+   ],
+   "rounds_worse_than_the_rule_over_six_races": [
+    20
+   ],
+   "calibration_error": 0.0201
+  }
+ },
+ "note": "2024 shaped the model and 2025 and 2026 are used test seasons. This report watches, it does not choose a model."
+}
