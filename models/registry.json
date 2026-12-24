@@ -1,0 +1,102 @@
+{
+ "race_frozen.pkl": {
+  "active": 1,
+  "versions": [
+   {
+    "version": 1,
+    "sha256": "dbbe324fa6769c38f7637d9d77acc6cf1dcefbda6e8ca117b112cf79f7be4aa4",
+    "bytes": 544585,
+    "created_utc": "2026-12-22T21:18:43+00:00",
+    "data": "46 races of 2023 and 2024",
+    "scores": {
+     "log loss 2025": 0.5579,
+     "log loss 2026": 0.9445
+    },
+    "note": "The default race model since version 5. All six candidates are inside, the network is in use. reports/race_model.json",
+    "code": "e00cd47"
+   }
+  ],
+  "switches": [
+   {
+    "at": "2026-12-22T21:18:43+00:00",
+    "version": 1,
+    "why": "first entry"
+   }
+  ]
+ },
+ "race_refit.pkl": {
+  "active": 1,
+  "versions": [
+   {
+    "version": 1,
+    "sha256": "ce0197d48fb05126421157a02509782a16842bbaaeda8aee16ba573dfb4f376f",
+    "bytes": 545075,
+    "created_utc": "2026-12-22T21:18:43+00:00",
+    "data": "70 races of 2023 to 2025",
+    "scores": {
+     "log loss 2026": 0.9191
+    },
+    "note": "The same candidates with 2025 added. Kept for comparison, no page uses it. reports/race_model.json",
+    "code": "e00cd47"
+   }
+  ],
+  "switches": [
+   {
+    "at": "2026-12-22T21:18:43+00:00",
+    "version": 1,
+    "why": "first entry"
+   }
+  ]
+ },
+ "simulator.pkl": {
+  "active": 1,
+  "versions": [
+   {
+    "version": 1,
+    "sha256": "8e887f85996be7efdbdfd201098e2e48a6e28923d2c53feeb2bee6860c3bbea1",
+    "bytes": 2149,
+    "created_utc": "2026-12-24T13:20:58+00:00",
+    "data": "46 races of 2023 and 2024",
+    "scores": {
+     "2024 folds": 0.9575,
+     "2025": 0.8729,
+     "2026": 0.9502
+    },
+    "note": "No measurable difference from the position-and-gap rule. The date is that of its commit. reports/simulator.json",
+    "code": "e290abf"
+   }
+  ],
+  "switches": [
+   {
+    "at": "2026-12-24T13:20:58+00:00",
+    "version": 1,
+    "why": "first entry"
+   }
+  ]
+ },
+ "pit_agent.pkl": {
+  "active": 1,
+  "versions": [
+   {
+    "version": 1,
+    "sha256": "6720ac841d718d47a325adf75fc0b1dc0f24f4d1f46b589ea950eeea613d6b68",
+    "bytes": 917822,
+    "created_utc": "2026-12-24T13:20:58+00:00",
+    "data": "32 simulated races from 2023 and 2024",
+    "scores": {
+     "mean finish": 9.33,
+     "best fixed stop": 8.45
+    },
+    "note": "Lost to a fixed stop at mid-race. Shown as an experiment. The date is that of its commit. reports/pit_agent.json",
+    "code": "e290abf"
+   }
+  ],
+  "switches": [
+   {
+    "at": "2026-12-24T13:20:58+00:00",
+    "version": 1,
+    "why": "first entry"
+   }
+  ]
+ }
+}

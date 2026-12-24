@@ -27,6 +27,7 @@ from .config import LOCAL, RAW, ROOT, STORE, forecasts_current
 RUN, LOGS = LOCAL / "run", LOCAL / "logs"
 NOTE = RUN / "server.json"
 KEEP_LOGS = 30
+POLITE, FIRM = 15., 10.  # seconds for the server to end by itself, and after it was told to
 CUDA = "https://download.pytorch.org/whl/cu132"  # the CUDA version of the PyTorch 2.16 packages. Chosen without a test on a real card, see the installation guide
 
 
@@ -253,11 +254,11 @@ def stop(args: list[str]) -> int:
         return 0
     gone = lambda seconds: wait_until(lambda: system.process_start(now["pid"]) != now["started"], seconds)
     (RUN / f"stop-{now['ident']}").touch()  # the server looks for this file, finishes its answers and ends by itself
-    if not gone(15):
+    if not gone(POLITE):
         say("Pitwall yanıt vermiyor, kapatılıyor.", "Pitwall does not react, so it is being ended.")
         if server() == now:  # checked again just before, so that no other program can be hit
             os.kill(now["pid"], signal.SIGTERM)
-        if not gone(10):
+        if not gone(FIRM):
             raise Halt("Pitwall kapatılamadı.", "Pitwall could not be closed.")
     for f in (NOTE, RUN / f"stop-{now['ident']}"):
         f.unlink(missing_ok=True)

@@ -12,9 +12,11 @@ import json
 import os
 import shutil
 import stat
+import struct
 import sys
 import tempfile
 import zipfile
+import zlib
 from collections.abc import Callable, Iterator
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -25,6 +27,9 @@ from . import __version__, config
 LIST = "BACKUP.json"
 MOST_FILES, MOST_BYTES = 20_000, 20_000_000_000  # far above any real backup. They stop a small ZIP that unpacks into a full disk
 CHUNK = 1024 * 1024
+
+
+DAMAGE = (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, OSError, UnicodeDecodeError, struct.error)  # what reading a broken ZIP can raise
 
 
 class BackupError(RuntimeError):
@@ -111,7 +116,7 @@ def _listed(z: zipfile.ZipFile) -> dict[str, dict[str, Any]]:
         files = content["files"]
         if content["format"] != 1 or not all(set(v) == {"sha256", "bytes"} for v in files.values()):
             raise ValueError
-    except (KeyError, ValueError, TypeError, AttributeError):
+    except (KeyError, ValueError, TypeError, AttributeError, *DAMAGE):
         raise BackupError("This ZIP is not a Pitwall backup.") from None
     return dict(files)
 
@@ -123,11 +128,17 @@ def verify(file: Path) -> list[str]:
             members, listed = {i.filename: i for i in checked_members(z)}, _listed(z)
             bad = [f"{n}: missing" for n in listed if n not in members] + [f"{n}: not in the list" for n in members if n not in listed and n != LIST]
             for name in listed.keys() & members.keys():
-                with z.open(name) as f, open(os.devnull, "wb") as nowhere:
-                    if _copy(f, nowhere) != (listed[name]["sha256"], listed[name]["bytes"]):
-                        bad.append(f"{name}: changed")
+                try:
+                    with z.open(name) as f, open(os.devnull, "wb") as nowhere:
+                        same = _copy(f, nowhere) == (listed[name]["sha256"], listed[name]["bytes"])
+                except DAMAGE:
+                    same = False
+                if not same:
+                    bad.append(f"{name}: damaged")
             return sorted(bad)
-    except zipfile.BadZipFile:
+    except BackupError as e:
+        return [str(e)]
+    except DAMAGE:
         return [f"{file.name}: not a readable ZIP file"]
 
 
@@ -135,7 +146,7 @@ def restore(file: Path, tell: Callable[[str], None] = print) -> dict[str, Path]:
     """Put a backup back. Returns where the previous content of each part was moved."""
     try:
         archive = zipfile.ZipFile(file)
-    except (zipfile.BadZipFile, OSError) as e:
+    except DAMAGE as e:
         raise BackupError(f"{file} cannot be read as a ZIP file.") from e
     with archive as z:
         members, listed = checked_members(z), _listed(z)
@@ -159,13 +170,19 @@ def restore(file: Path, tell: Callable[[str], None] = print) -> dict[str, Path]:
                 name, inside = i.filename.split("/", 1)
                 to = fresh[name] / inside
                 to.parent.mkdir(parents=True, exist_ok=True)
-                with z.open(i) as source, to.open("xb") as out:
-                    if _copy(source, out) != (listed[i.filename]["sha256"], listed[i.filename]["bytes"]):
-                        raise BackupError(f"{i.filename} is damaged in the backup. Nothing was changed.")
+                try:
+                    with to.open("xb") as out, z.open(i) as source:
+                        same = _copy(source, out) == (listed[i.filename]["sha256"], listed[i.filename]["bytes"])
+                except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError):
+                    same = False
+                if not same:
+                    raise BackupError(f"{i.filename} is damaged in the backup. Nothing was changed.")
             tell(f"{len(listed)} files unpacked and checked")
             for name, path in targets.items():
                 if path.exists():
                     old = path.with_name(f"{path.name}.before-{stamp}")
+                    while old.exists():  # two restores within one second
+                        old = old.with_name(old.name + "x")
                     path.rename(old)
                     moved[name] = old
                 fresh.pop(name).rename(path)

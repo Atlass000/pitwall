@@ -29,7 +29,7 @@ from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import __version__, limits, system
-from .config import LOCAL, STORE
+from .config import LOCAL, REPORTS, STORE
 
 log = logging.getLogger("pitwall")
 REQUEST: ContextVar[str] = ContextVar("request", default="-")
@@ -205,6 +205,19 @@ def details() -> dict[str, Any]:
     disk = shutil.disk_usage(STORE if STORE.exists() else Path.cwd())
     return dict(uptime_s=round(time.time() - STARTED), memory_mb=round(system.own_memory() / 1e6), disk_free_gb=round(disk.free / 1e9, 1), calculations=dict(running=limits.GATE.running, waiting=len(limits.GATE.waiting), at_once=limits.AT_ONCE),
                 replays_open=live.PLACES.taken, models=registry.active())
+
+
+@router.get("/api/v1/registry", tags=["operations"])
+def model_registry() -> dict[str, Any]:
+    """Every stored model version with its data, scores and checksum, and the log of experiments, failed ones included."""
+    from . import registry
+    return dict(models=registry.read(), problems=registry.verify(), experiments=registry.experiments())
+
+
+@router.get("/api/v1/drift", tags=["operations"])
+def drift() -> Any:
+    """How far the inputs and scores of later seasons moved away from the training races. Made by python -m pitwall.drift."""
+    return json.loads((REPORTS / "drift_v7.json").read_text(encoding="utf8"))
 
 
 @router.get("/metrics", include_in_schema=False)

@@ -105,12 +105,12 @@ def rollback(name: str, to: int | None = None) -> dict[str, Any]:
     if target not in numbers:
         raise LookupError(f"{name} has the versions {', '.join(map(str, numbers))}. Version {entry['active']} is in use" + (", and there is none before it" if to is None else ""))
     wanted = _version(entry, target)
-    file = config.MODELS / name if target == entry["active"] else _kept(name, target)
-    if not file.exists():
-        raise LookupError(f"The file of {name} version {target} is not here: {file}")
-    raw = file.read_bytes()
-    if digest(raw) != wanted["sha256"]:
-        raise RuntimeError(f"{file} was changed since it was stored, so it is not used")
+    kept = _kept(name, target)  # a switch that was interrupted leaves the good copy here, also of the version that counts as active
+    raw = next((r for r in (f.read_bytes() for f in (kept, config.MODELS / name) if f.exists()) if digest(r) == wanted["sha256"]), None)
+    if raw is None and kept.exists():
+        raise RuntimeError(f"{kept} was changed since it was stored, so it is not used")
+    if raw is None:
+        raise LookupError(f"The file of {name} version {target} is not here: {kept}")
     config.open_model(raw)
     _keep_current(entry, name)
     _switch(book, name, raw, target, "rollback")
@@ -188,8 +188,10 @@ def experiments(file: Path | None = None) -> list[dict[str, Any]]:
     return out
 
 
-def record(name: str, result: str, scores: dict[str, Any], settings: dict[str, Any] | None = None, data: str | None = None, note: str = "", at: str | None = None, file: Path | None = None) -> dict[str, Any]:
-    """Add one experiment to the end of the log. Failed ones belong here too. `result` says in one line what came out."""
+def record(name: str, result: str, scores: dict[str, Any], settings: dict[str, Any] | None = None, data: str | None = None, note: str = "", at: str | None = None, code: str | None = None, file: Path | None = None) -> dict[str, Any]:
+    """Add one experiment to the end of the log. Failed ones belong here too. `result` says in one line what came out.
+
+    `at` and `code` are only for entries made later than the run itself. Say so in `note`."""
     file = file or log_file()
     file.parent.mkdir(parents=True, exist_ok=True)
     lock = file.with_suffix(".lock")
@@ -206,7 +208,7 @@ def record(name: str, result: str, scores: dict[str, Any], settings: dict[str, A
     try:
         old = experiments(file)
         last = file.read_text(encoding="utf8").splitlines()[-1] if old else ""
-        row = dict(n=len(old) + 1, at=at or now(), name=name, result=result, scores=scores, settings=settings or {}, data=data, code=commit(), note=note, before=digest(last.encode())[:16] if old else "")
+        row = dict(n=len(old) + 1, at=at or now(), name=name, result=result, scores=scores, settings=settings or {}, data=data, code=code if at else commit(), note=note, before=digest(last.encode())[:16] if old else "")
         with file.open("a", encoding="utf8", newline="\n") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
         return row
