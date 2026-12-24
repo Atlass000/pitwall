@@ -157,7 +157,12 @@ class LineAges(Line):
     names = ("wait", "age_first", "age_other")
 
 
-GAINS = dict(no_gain=NoGain, one_median=OneMedian, line=Line, line_and_ages=LineAges)
+class LineGap(Line):
+    """Added after the first run had shown that the plain line promises too much to a car stopping first from behind."""
+    names = ("wait", "before")
+
+
+GAINS = dict(no_gain=NoGain, one_median=OneMedian, line=Line, line_and_gap=LineGap, line_and_ages=LineAges)
 
 
 def ahead_chance(model, p):
@@ -175,6 +180,18 @@ def estimate(model, gap, wait, age_first, age_other):
 
 
 # ---------------------------------------------------------------- double stack
+def lane_stacks(pit, results):
+    """Pairs of one team on the same lap from the pit lane records of 2025 and 2026: extra seconds in the lane for the second car.
+
+    Cars without a recorded standstill are left out, because they only drove through behind a safety car."""
+    p = pit.merge(results[["season", "round", "driver_number", "constructor"]], on=["season", "round", "driver_number"]).dropna(subset=["stop_duration"])
+    p = p[p.lane_duration < 90]
+    a = p.merge(p, on=["session_key", "constructor", "lap_number"], suffixes=("", "_2"))
+    a = a[a.date < a.date_2]
+    a = a.assign(gap=(a.date_2 - a.date).dt.total_seconds(), extra=a.lane_duration_2 - a.lane_duration, race=a.session_key)
+    return a[a.gap < 60][["race", "season", "gap", "extra"]]
+
+
 class NoWait:
     def fit(self, s):
         return self

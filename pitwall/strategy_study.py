@@ -283,6 +283,9 @@ def pairs():
     out["double_stack"] = dict(compare(s, keys, undercut.STACKS, "extra"), measured=dict(cases=len(s), under_caution=int(s.caution.sum()), median_extra_s=float(s.extra.median()), close_median_s=float(s[s.gap < 3].extra.median()), close=int((s.gap < 3).sum()), apart_median_s=float(s[s.gap >= 6].extra.median()), apart=int((s.gap >= 6).sum())))
     q = undercut.Queue().fit(s[s.season <= 2024])
     out["double_stack"]["queue"] = dict(service_s=float(q.service), base_s=float(q.base))
+    lane = undercut.lane_stacks(load("pit").merge(races[["session_key", "season", "round"]], on="session_key"), load("results"))
+    out["double_stack"]["pit_lane_records"] = [dict(gap_s=label, cases=len(g), median_extra_s=float(g.extra.median()), low_s=float(g.extra.quantile(.25)), high_s=float(g.extra.quantile(.75)))
+                                               for label, g in (("under 8", lane[lane.gap < 8]), ("8 to 15", lane[lane.gap.between(8, 15)]), ("15 to 60", lane[lane.gap > 15]))]
     out["coming_out"] = coming_out(x, keys)
     return out
 
