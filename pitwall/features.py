@@ -49,8 +49,12 @@ def form_table(results):
     return f.fillna({"form_driver": .4, "form_team": .4, "form_grid": .4})
 
 
-def race_arrays(laps, cars):
-    """Lap-end times (s from first start), durations and pit-out flags as [car, lap] arrays."""
+def race_arrays(laps, cars, either=False):
+    """Lap-end times (s from first start), durations and pit-out flags as [car, lap] arrays.
+
+    A lap ends when the next one starts. Its own start plus duration is used only if no next lap exists, and that depends on what comes later.
+    With `either` the earlier of the two counts, because each of them is known at its own moment. See docs/DATA_LEAKAGE_AUDIT.md.
+    """
     laps = laps[laps.driver_number.isin(cars)]
     n = int(laps.lap_number.max())
     index = {c: i for i, c in enumerate(cars)}
@@ -67,7 +71,7 @@ def race_arrays(laps, cars):
     out[:, 1] = False
     end = np.where(np.isfinite(start[:, 1:]), start[:, 1:], np.nan)  # start of lap k+1 is the end of lap k
     fallback = start[:, :-1] + dur
-    end = np.where(np.isfinite(end), end, fallback)
+    end = np.fmin(end, fallback) if either else np.where(np.isfinite(end), end, fallback)
     end[:, 0] = np.nan
     end[~seen] = np.nan
     dur = np.where(np.isfinite(dur), dur, end - start[:, :-1])
@@ -78,7 +82,8 @@ def frames(entries, laps, circuit, form, upto=None, total=None, rule="v6"):
     """`total` is the scheduled distance, by default the circuit's. Return X [cut, car, feature], order [cut, car], alive mask and metadata for one race.
 
     `rule` says which cars still count as running. The frozen models were fitted with "v6": a car without a finished lap does not count.
-    With "v7" its clock starts at lights out, and a car once judged out stays out until it finishes another lap. See docs/PROTOCOL_V7_MODELS.md.
+    With "v7" its clock starts at lights out, a car once judged out stays out until it finishes another lap, and the end of a lap never waits
+    for a later row (`either` above). See docs/PROTOCOL_V7_MODELS.md.
     """
     if rule not in ("v6", "v7"):
         raise ValueError(f"Unknown rule {rule}")
@@ -87,7 +92,7 @@ def frames(entries, laps, circuit, form, upto=None, total=None, rule="v6"):
     m = len(cars)
     grid = entries.grid.where(entries.grid > 0, m).to_numpy(float)
     f = entries[["driver_id"]].merge(form, on="driver_id", how="left")
-    end, dur, out = race_arrays(laps, cars)
+    end, dur, out = race_arrays(laps, cars, either=rule == "v7")
     total = total or NOMINAL[circuit]
     last = end.shape[1] - 1
     X, orders, alive, cuts = [], [], [], []

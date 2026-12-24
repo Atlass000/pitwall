@@ -46,6 +46,8 @@ V6 rule: a car counts if it has finished a lap and its last crossing is less tha
 
 New rule, from the same inputs: before its first finished lap a car's clock starts at lights out, and its gap is the time since the leader crossed. A car once judged out stays out until it finishes another lap.
 
+*Added on 24 December, before any score of this section was computed.* The leakage audit found a third fault. V6 dates the end of a lap by the start of the next lap, and by the lap's own time only if there is no next lap. In 37 of 5,506 snapshots the car had finished its lap by its own time, but the start of the next lap was stamped after the cut, so the inputs depended on a later row. In the new rule a lap is over at the earlier of the two times.
+
 Measured on 2024 folds, laps 1 to 3 and all laps: how many cars that later finished in the top ten, on the podium or first had chance zero; log loss of the top ten and podium chances with a floor of 0.001; win log loss. The new rule is offered as an option if the first count falls and the win log loss over all laps does not rise by more than 0.005. Two ways are scored: the old weights with the new inputs, and new weights.
 
 **Laps to go.** V6 counts them from the planned distance, also when an extra formation lap has already shortened the race. A second option feeds the distance known at each lap. Race control messages exist for 2025 and 2026 only, so the 2024 folds cannot judge it. It is reported for the races it changes and stays off.
