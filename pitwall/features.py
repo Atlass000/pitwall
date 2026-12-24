@@ -74,8 +74,14 @@ def race_arrays(laps, cars):
     return end, dur, out
 
 
-def frames(entries, laps, circuit, form, upto=None, total=None):
-    """`total` is the scheduled distance, by default the circuit's. Return X [cut, car, feature], order [cut, car], alive mask and metadata for one race."""
+def frames(entries, laps, circuit, form, upto=None, total=None, rule="v6"):
+    """`total` is the scheduled distance, by default the circuit's. Return X [cut, car, feature], order [cut, car], alive mask and metadata for one race.
+
+    `rule` says which cars still count as running. The frozen models were fitted with "v6": a car without a finished lap does not count.
+    With "v7" its clock starts at lights out, and a car once judged out stays out until it finishes another lap. See docs/PROTOCOL_V7_MODELS.md.
+    """
+    if rule not in ("v6", "v7"):
+        raise ValueError(f"Unknown rule {rule}")
     entries = entries.sort_values("driver_number", ignore_index=True)
     cars = entries.driver_number.tolist()
     m = len(cars)
@@ -85,6 +91,7 @@ def frames(entries, laps, circuit, form, upto=None, total=None):
     total = total or NOMINAL[circuit]
     last = end.shape[1] - 1
     X, orders, alive, cuts = [], [], [], []
+    gone, before = np.zeros(m, bool), np.zeros(m, int)
     for k in range(1, last + 1):
         if not np.isfinite(end[:, k]).any():
             break
@@ -105,6 +112,12 @@ def frames(entries, laps, circuit, form, upto=None, total=None):
         lead = order[0]
         lead_lap = d[lead, done[lead]] if np.isfinite(d[lead, done[lead]]) else 90.0
         stale = np.where(done > 0, (cut - crossing) / max(lead_lap, 60), 9.0)
+        if rule == "v7":
+            waiting = done == 0
+            gap[waiting] = cut - first[1]  # at least this far behind
+            stale[waiting] = cut / max(lead_lap, 60)
+            gone = (gone & (done == before)) | (stale >= 2.1)
+            before = done
         lo = max(1, k - 11)
         window = d[:, lo:k + 1]
         counts = np.isfinite(window).sum(0)
@@ -143,7 +156,7 @@ def frames(entries, laps, circuit, form, upto=None, total=None):
         x[:, 8:11] = np.clip(x[:, 8:11], -10, 10)
         X.append(x)
         orders.append(pos + 1)
-        alive.append((done > 0) & (stale < 2.1))
+        alive.append(~gone if rule == "v7" else (done > 0) & (stale < 2.1))
         cuts.append(cut)
     pit_next = np.full((len(X), m), np.nan)
     for t in range(len(X)):  # label: does the car's next lap end in the pits?
@@ -156,15 +169,28 @@ def frames(entries, laps, circuit, form, upto=None, total=None):
                 names=entries.driver.tolist())
 
 
-def dataset(store=STORE):
+def announced(total, laps, messages):
+    """The distance as known at lights out. An aborted start or an extra formation lap has taken a lap off by then."""
+    from .state import distance
+    at = (messages.date - laps.date_start.min()).dt.total_seconds()
+    m = messages[at > -4 * 3600]  # one session also carries messages of the day before
+    return distance(total, list(zip(at[m.index], m.category, m.message))).known(0.)
+
+
+def dataset(store=STORE, rule="v6", at_start=False):
+    """Every archived race. `at_start` counts laps to go from the distance known at lights out where race control messages exist (2025 and 2026)."""
     results, laps, races = load("results", store), load("laps", store), load("races", store)
+    messages = dict(tuple(load("race_control", store).sort_values("date").groupby("session_key"))) if at_start else {}
     form = form_table(results)
     data = []
     by_key = dict(tuple(laps.groupby("session_key")))
     for r in races.dropna(subset=["session_key"]).sort_values(["season", "round"]).itertuples():
         entries = results[(results.season == r.season) & (results["round"] == r.round)]
         entries = entries[~entries.status.isin(["Did not start", "Withdrew"])]
-        race = frames(entries, by_key[r.session_key], r.circuit, form[form.order == r.season * 100 + r.round], total=scheduled(r.circuit, getattr(r, "planned", None)))
+        total = scheduled(r.circuit, getattr(r, "planned", None))
+        if r.session_key in messages:
+            total = announced(total, by_key[r.session_key], messages[r.session_key])
+        race = frames(entries, by_key[r.session_key], r.circuit, form[form.order == r.season * 100 + r.round], total=total, rule=rule)
         final = entries.sort_values("driver_number")
         race.update(season=int(r.season), round=int(r.round), race=r.race, circuit=r.circuit, session_key=int(r.session_key),
                     date=r.date, final=final.position.to_numpy(), classified=final.classified.to_numpy(),
