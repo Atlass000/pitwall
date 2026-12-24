@@ -78,6 +78,7 @@ def build(path=ZIP):
     report = dict(built_utc=datetime.now(timezone.utc).isoformat(), source=URL, licence="CC BY 4.0", sha256=hashlib.sha256(raw).hexdigest(), rows={k: len(v) for k, v in out.items()},
                   seasons=[int(r.year.min()), int(r.year.max())], checks=checks(out))
     (H / "report.json").write_text(json.dumps(report, indent=1))
+    store_features()
     return report
 
 
@@ -162,10 +163,38 @@ def prerace(first=1994):
     return r[r.year >= first].reset_index(drop=True)
 
 
+def features_file():
+    """The name holds a checksum of the code above and of the tables, so features of older code or data are never read."""
+    import inspect
+    parts = [inspect.getsource(f) for f in (prerace, best_gap)] + [(H / "report.json").read_text()]
+    return H / f"features-{hashlib.sha256(''.join(parts).encode()).hexdigest()[:12]}.parquet"
+
+
+def store_features():
+    """`prerace` takes six seconds. Stored next to the tables, the first title page of a day opens at once."""
+    file = features_file()
+    if not file.exists():
+        prerace().to_parquet(file.with_suffix(".tmp"), index=False)
+        file.with_suffix(".tmp").replace(file)
+        for old in H.glob("features-*.parquet"):
+            if old != file:
+                old.unlink()
+
+
+def stored_features():
+    """The stored copy, or a fresh calculation. Nothing is written here, because the server only reads."""
+    file = features_file() if (H / "report.json").exists() else None
+    return pd.read_parquet(file) if file and file.exists() else prerace()
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--download", action="store_true")
+    ap.add_argument("--features", action="store_true", help="only add the stored features if they are missing")
     a = ap.parse_args()
+    if a.features:
+        store_features()
+        raise SystemExit
     if a.download or not ZIP.exists():
         download()
     print(json.dumps(build(), indent=1))

@@ -102,7 +102,7 @@ def rollback(name: str, to: int | None = None) -> dict[str, Any]:
     entry = book[name]
     numbers = [v["version"] for v in entry["versions"]]
     target = to if to is not None else max((n for n in numbers if n < entry["active"]), default=None)
-    if target not in numbers:
+    if target is None or target not in numbers:
         raise LookupError(f"{name} has the versions {', '.join(map(str, numbers))}. Version {entry['active']} is in use" + (", and there is none before it" if to is None else ""))
     wanted = _version(entry, target)
     kept = _kept(name, target)  # a switch that was interrupted leaves the good copy here, also of the version that counts as active

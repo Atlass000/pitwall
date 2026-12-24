@@ -463,6 +463,8 @@ def test_setup_goes_on_where_it_stopped(desk, monkeypatch, capsys):
             (store / "pitwall.duckdb").touch()
         if name == "pitwall.history":
             (store / "history.duckdb").touch()
+            (store / "history").mkdir(exist_ok=True)
+            (store / "history" / "features-x.parquet").touch()
     monkeypatch.setattr(launcher, "must", must)
     assert launcher.main(["setup"]) == 1 and "could not be downloaded" in capsys.readouterr().out
     assert done == ["venv --clear", "pip install", "pip install", "pitwall.etl", "pitwall.publish", "pitwall.history"]

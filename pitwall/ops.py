@@ -150,6 +150,8 @@ class Guard:
                 seen["status"] = message["status"]
                 h = MutableHeaders(scope=message)
                 h["X-Request-ID"] = ident
+                if scope["path"].startswith("/assets/") and message["status"] == 200:  # their names change with their content
+                    h.setdefault("Cache-Control", "public, max-age=31536000, immutable")
                 for name, value in HEADERS.items():
                     h.setdefault(name, value)
             elif message["type"] == "websocket.accept":

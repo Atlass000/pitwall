@@ -179,6 +179,8 @@ def prepare_data() -> None:
         say("Eklemek için eski \"local\" klasörünüzü bu klasöre kopyalayın ve SETUP.cmd dosyasını yeniden çalıştırın.", "To add it, copy your earlier \"local\" folder into this folder and run SETUP.cmd again.")
     if not (STORE / "history.duckdb").exists():
         must([py, "-m", "pitwall.history", "--download"], "1950'den beri sonuçlar indirilemedi. İnternet bağlantısını kontrol edin.", "The results since 1950 could not be downloaded. Check the internet connection.")
+    elif not list((STORE / "history").glob("features-*.parquet")):
+        must([py, "-m", "pitwall.history", "--features"], *fail)
 
 
 def setup(args: list[str]) -> int:

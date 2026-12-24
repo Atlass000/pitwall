@@ -395,6 +395,21 @@ def test_the_budget_counts_seconds_and_not_requests(monkeypatch):
     assert len(b.left) == 3  # the table does not grow with the number of addresses
 
 
+def test_a_busy_reader_never_meets_the_budget(monkeypatch):
+    """Four windows replay 78 laps at two laps a second on a computer five times slower than measured, with a simulation every five seconds on top."""
+    clock = [0.]
+    monkeypatch.setattr(limits.time, "monotonic", lambda: clock[0])
+    b = limits.Budget()
+    for lap in range(78):
+        for _ in range(4):
+            b.check("reader")
+            b.charge("reader", .2)
+        if lap % 10 == 0:
+            b.check("reader")
+            b.charge("reader", 10)
+        clock[0] += .5
+
+
 def test_parallel_callers_share_one_calculation():
     calls, start = [], threading.Barrier(8)
 

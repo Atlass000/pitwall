@@ -3,6 +3,7 @@
 Seasons come from the archive at hand, laps and cars from the race itself (`api.lap_state`, `api.car_state`). A longer race, a bigger grid or a new season
 needs no change here.
 """
+from collections.abc import Sequence
 from typing import Annotated
 
 from fastapi import Request, WebSocket
@@ -83,7 +84,7 @@ def sentence(error: dict) -> str:
     return HINTS.get(field, f"{name} is not valid.")
 
 
-def wording(errors) -> str:
+def wording(errors: Sequence[dict]) -> str:
     return " ".join(dict.fromkeys(sentence(e) for e in errors[:3]))
 
 

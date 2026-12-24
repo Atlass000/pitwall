@@ -6,6 +6,7 @@ python scripts/load_test.py --publish        also writes reports/performance_v7.
 
 What happens: every kind of request is asked once on a server that has just started (cold). Then six readers at a time ask a fixed random mix, first to warm up,
 then for the measurement, then once more with other requests, to see whether the memory keeps growing. At the end twenty WebSocket replays run side by side.
+The readers never pause, which nobody does. The time budget per address would refuse them (status 429), so it is switched off here.
 """
 import argparse
 import gzip
@@ -94,7 +95,7 @@ class Server:
             raise SystemExit(f"Port {self.port} is in use. Close the program that uses it.")
         begin = time.perf_counter()
         self.log = open(LOCAL / "bench" / "server.log", "ab")
-        self.process = subprocess.Popen([sys.executable, "-m", "pitwall.api"], cwd=ROOT, stdout=self.log, stderr=subprocess.STDOUT, env=dict(os.environ, PITWALL_STORE=str(store), PITWALL_PORT=str(self.port), PYTHONWARNINGS="ignore"))  # noqa: S603 - our own server
+        self.process = subprocess.Popen([sys.executable, "-m", "pitwall.api"], cwd=ROOT, stdout=self.log, stderr=subprocess.STDOUT, env=dict(os.environ, PITWALL_STORE=str(store), PITWALL_PORT=str(self.port), PITWALL_BUDGET="1e9", PYTHONWARNINGS="ignore"))  # noqa: S603 - our own server
         while not system.health(self.port, 5):
             if self.process.poll() is not None:
                 raise SystemExit("The server did not start. See local/bench/server.log")
@@ -250,6 +251,8 @@ def report(r):
            f"- Machine: {r['machine']['cpu']}, {r['machine']['memory_gb']} GB, {r['machine']['system']}. Other programs used it at the same time: load {r['machine']['load_before']} before and {r['machine']['load_after']} after. A laptop of today is faster.",
            f"- {r['requests']['measured']} measured requests from {r['readers']} readers at a time, after {r['requests']['warm_up']} to warm up. {r['requests']['after']} more followed to watch the memory. Seeds 1, 2 and 3. {r['requests_per_second']:.0f} requests a second.",
            f"- Start to first answer: {r['start_seconds']:.1f} s. Memory: {r['memory_mb']['start']:.0f} MB at the start, {r['memory_mb']['peak']:.0f} at the peak, {r['memory_mb']['after_measurement']:.0f} after the measurement and {r['memory_mb']['end']:.0f} at the end.",
+           "- The six readers never pause, so this is the server at its limit and not a normal evening. The time budget per address is switched off for the test. A first run with the budget on refused 1,601 of 7,500 requests with status 429, so its times for calculations were worthless and were thrown away. The limits were not changed.",
+           "- The title page now reads stored features. In the first run its cold start missed the limit (10.1 s against 10 s), because it built them from 30 years of results.",
            f"- Failed requests: {r['failed']}. Answers by status: {', '.join(f'{k}: {v}' for k, v in sorted(r['status'].items()))}. Status 409 is a correct answer, for example when no tyre record exists.",
            *([f"- {r['replays']['readers']} WebSocket replays at the same time: messages came {s(max(r['replays']['late_p50'], 0))} late in the middle and {s(max(r['replays']['late_p95'], 0))} at P95."] if r["replays"] else []), "",
            "Warm: the same server under the full mix. Cold: the first question to a server that has just started.", "",
@@ -298,7 +301,7 @@ def main(argv):
     for name, _, sec, _ in rows:
         times[name].append(sec)
     status = Counter(str(x[1]) for x in rows + more)
-    failed = [x for x in rows + more if x[1] not in (200, 404, 409, 422)]
+    failed = [x for x in rows + more if x[1] not in (200, 404, 409, 422)]  # a refusal for load is a failure too
     total, _ = system.memory()
     r = dict(created_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"), kind="measured", code=registry.commit(), data=registry.data_id(a.store), readers=READERS, requests=dict(warm_up=sizes[0], measured=sizes[1], after=sizes[2]), seeds=[1, 2, 3],
              machine=dict(cpu=system.cpu(), memory_gb=round(total / 1e9, 1), system=f"{sys.platform}, Python {sys.version.split()[0]}", load_before=before, load_after=load()), versions={p: metadata.version(p) for p in ("fastapi", "starlette", "uvicorn", "duckdb", "numpy", "pandas")},

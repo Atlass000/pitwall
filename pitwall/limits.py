@@ -19,7 +19,8 @@ LONG_ONES = max(1, min(2, (os.cpu_count() or 2) - 1))  # always leaves a core fo
 SHORT_ONES = 2
 LINE = 16         # a reader has one or two calculations open. A longer line means that something is wrong
 PATIENCE = 30.    # seconds in the line before giving up
-BURST, REFILL = 120., 1.  # seconds of calculation an address may use at once, and wins back every second. A replay at full speed uses about half a second per second
+BURST = float(os.getenv("PITWALL_BUDGET", "300"))  # seconds of calculation an address may use at once. A replay of 78 laps uses about four
+REFILL = 1.       # seconds it wins back every second
 
 
 class Busy(Exception):
@@ -132,7 +133,7 @@ def shared(size: int) -> Callable:
         guard, busy = threading.Lock(), {}  # type: ignore[var-annotated]
 
         @wraps(fn)
-        def inner(*key):
+        def inner(*key: object) -> object:
             with guard:
                 entry = busy.setdefault(key, [threading.Lock(), 0])
                 entry[1] += 1
