@@ -37,9 +37,10 @@ function Stages({ rows, measure }: { rows: { name: string; races: number; values
     return () => o.disconnect()
   }, [])
   const m = MEASURES[measure], H = 330, L = 46, T = 10, B = 64
-  const top = m.top ?? Math.max(...rows.flatMap((r) => r.values.map((x) => x.v.high))) * 1.05
+  const most = m.top ?? Math.max(...rows.flatMap((r) => r.values.map((x) => x.v.high)))
+  const unit = 10 ** Math.floor(Math.log10(most / 4)), tick = [1, 2, 2.5, 5, 10].map((k) => k * unit).find((k) => k * 5 >= most)!, top = m.top ?? tick * Math.ceil(most / tick)
   const step = (w - L - 8) / rows.length, X = (i: number) => L + step * (i + 0.5), Y = (v: number) => T + (1 - Math.max(0, v) / top) * (H - T - B)
-  const lines = [0, 0.25, 0.5, 0.75, 1].map((k) => k * top)
+  const lines = m.top ? [0, 0.25, 0.5, 0.75, 1] : Array.from({ length: Math.round(top / tick) + 1 }, (_, i) => i * tick)
   const short = (s: string) => s.replace('Before the start', 'Grid').replace('Last forecast, 1 lap to go', 'Last').replace(' laps to go', ' to go').replace('Lap ', '')
   return <div className="chart" ref={box}>
     <svg viewBox={`0 0 ${w} ${H}`} height={H} role="img" aria-label={`${m.name} by stage of the race, with 95% intervals. The table below holds the same numbers.`} onPointerLeave={() => setAt(null)}>
@@ -53,7 +54,7 @@ function Stages({ rows, measure }: { rows: { name: string; races: number; values
         </g></g>)}
       <text x={(L + w) / 2} y={H - 5} textAnchor="middle">{step >= 44 ? 'Laps completed, and races that have this stage' : 'Laps completed'}</text>
     </svg>
-    {at != null && <div className="tip" style={{ top: 4, ...(X(at) > w / 2 ? { right: w - X(at) + step / 2 } : { left: X(at) + step / 2 }) }}><div className="soft">{rows[at].name}, {rows[at].races} races</div>{rows[at].values.map((x) => <div key={x.name}><span className="chip" style={{ background: x.color }} /><b>{m.show(x.v.value)}</b> {x.name} <span className="soft">({m.show(x.v.low)} to {m.show(x.v.high)})</span></div>)}</div>}
+    {at != null && <div className="tip" style={{ top: 4, ...(w < 560 ? { left: 0 } : X(at) > w / 2 ? { right: w - X(at) + step / 2 } : { left: X(at) + step / 2 }) }}><div className="soft">{rows[at].name}, {rows[at].races} races</div>{rows[at].values.map((x) => <div key={x.name}><span className="chip" style={{ background: x.color }} /><b>{m.show(x.v.value)}</b> {x.name} <span className="soft">({m.show(x.v.low)} to {m.show(x.v.high)})</span></div>)}</div>}
   </div>
 }
 
