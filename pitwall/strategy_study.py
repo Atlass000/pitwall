@@ -4,15 +4,17 @@ The plan and the choice rule are in docs/STRATEGY_V7.md and were committed befor
 """
 import json
 import sys
+from dataclasses import replace
 
 import numpy as np
 import pandas as pd
 
-from . import horizon, tyres, undercut
-from .config import REPORTS
+from . import horizon, planner, strategy, tyres, undercut
+from .config import REPORTS, InputError
 from .etl import load
 from .features import dataset
 from .predict import paired
+from .strategy import DRY
 
 FILE = REPORTS / "strategy_v7.json"
 FOLDS = ((12, 17), (17, 22), (22, 30), (30, 38), (38, 46))
@@ -290,7 +292,261 @@ def pairs():
     return out
 
 
-PARTS = dict(forecast=forecast, compound=compound, life=life, pairs=pairs)
+# ---------------------------------------------------------------- 5 to 8. the advice
+def prior_costs(season, circuit, rd, pace):
+    """What the planner may know before a race: wear, pit loss and caution rate from earlier races."""
+    q = strategy.parameters(season, circuit, rd)
+    return planner.Costs(tuple(map(float, q["beta"])), pace, q["pit_loss"], q["pit_loss_caution"], q["caution"]["SC"] + q["caution"]["VSC"])
+
+
+def one_stop_at_half(lap, total, tyre, age, used):
+    other = "HARD" if tyre != "HARD" else "MEDIUM"
+    if lap >= total - 1 or (len(set(used)) > 1 and lap >= total // 2):
+        return []
+    return [(max(total // 2, lap + 1), other)]
+
+
+def usual_life(model, lap, total, tyre, age, used):
+    """Stop when a set reaches the age at which half of all sets have come off, unless fewer than eight laps are left. Then swap between medium and hard."""
+    life, plan, kinds = tyres.remaining(model, 0, total, total)["median"] or total // 2, [], set(used)
+    k = max(lap + 1, lap + life - age)
+    while k < total - 8:
+        tyre = "HARD" if tyre != "HARD" else "MEDIUM"
+        plan.append((k, tyre))
+        kinds.add(tyre)
+        k += life
+    if len(kinds) < 2 and lap < total - 1:
+        plan.append((max(lap + 1, total - 9), "HARD" if tyre != "HARD" else "MEDIUM"))
+    return plan
+
+
+def v6_plan(lap, total, costs, tyre, age, used):
+    plans = strategy.candidates(lap, total, used)
+    return min(plans, key=lambda q: planner.quiet_cost(q, lap, total, costs, tyre, age)) if plans else None
+
+
+def dry_races():
+    """Races of 2025 and 2026 without wet tyres or a red flag: total laps, caution per lap and the sets every finisher used."""
+    from .features import scheduled
+    from .stats.data import caution_windows
+    from .stats.survival import stint_lives
+    races = load("races").dropna(subset=["session_key"]).astype({"session_key": "int64"})
+    windows, sets, wet = caution_windows(), stint_lives(), undercut.wet_races()
+    laps = strategy.knowledge()["laps"]
+    results = load("results")
+    out = []
+    for r in races[races.season >= 2025].sort_values(["season", "round"]).itertuples():
+        w = windows[windows.session_key == r.session_key]
+        g = laps[laps.session_key == r.session_key]
+        if r.session_key in wet or (w.kind == "RED").any():
+            continue
+        final = results[(results.season == r.season) & (results["round"] == r.round)]
+        total = int(final.laps.max())
+        if total != scheduled(r.circuit, getattr(r, "planned", None)):
+            continue
+        at = (g.date_start + pd.to_timedelta(g.lap_duration, unit="s")).groupby(g.lap_number).median()
+        slow = np.array([k in at.index and bool(((w.start <= at[k]) & (w.end > at[k])).any()) for k in range(1, total + 1)])
+        cars = {}
+        for n, c in sets[sets.session_key == r.session_key].sort_values("set").groupby("driver_number"):
+            f = final[final.driver_number == n].iloc[0]
+            if f.classified and f.laps >= total - 3 and c.lap_start.iloc[0] == 1 and (c.lap_start.to_numpy()[1:] == c.lap_end.to_numpy()[:-1] + 1).all() and c.lap_end.iloc[-1] >= f.laps - 1:
+                plan = [(int(e), str(t)) for e, t in zip(c.lap_end[:-1], c.compound[1:])]
+                cars[int(n)] = dict(tyre=str(c.compound.iloc[0]), age0=int(c.age0.iloc[0]), plan=[q for q in plan if q[0] < total], position=int(f.position))
+        out.append(dict(season=int(r.season), round=int(r.round), circuit=r.circuit, key=int(r.session_key), total=total, slow=slow, cars=cars, pace=float(g[g.clean].lap_duration.median())))
+    return out
+
+
+def state_at(car, lap):
+    """Tyre, its age and the compounds used once `lap` laps are done, before any stop at the end of that lap."""
+    tyre, start, age0, used = car["tyre"], 0, car["age0"], [car["tyre"]]
+    for k, c in car["plan"]:
+        if k < lap:
+            tyre, start, age0 = c, k, 0
+            used.append(c)
+    return tyre, age0 + lap - start, used
+
+
+def optimisers(races, old, new):
+    """Every method plans from the same real situations and is played in the same 400 random races. Only the optimiser differs."""
+    names = ("dp_reacting", "dp_fixed_plan", "v6_search", "monte_carlo", "half_distance", "usual_life")
+    rows, quiet, worst = [], [], 0.
+    for r in races:
+        if (r["season"], r["circuit"]) in planner.EVENTS:
+            continue
+        try:
+            costs = prior_costs(r["season"], r["circuit"], r["round"], r["pace"])
+        except InputError:
+            continue
+        rng, total, rules = np.random.default_rng(r["key"]), r["total"], planner.Rules()
+        life_model = tyres.Life(share=True).fit(old if len(new[order(new) < r["season"] * 100 + r["round"]]) < 200 else new[order(new) < r["season"] * 100 + r["round"]])
+        picks = sorted(r["cars"])[:: max(1, len(r["cars"]) // 3)][:3]
+        for n in picks:
+            for share in (.1, .4, .7):
+                lap = int(round(share * total))
+                tyre, age, used = state_at(r["cars"][n], lap)
+                _, act = planner.solve(lap, total, costs, rules, age)
+                plans = planner.fixed(lap, total, costs, rules, tyre, age, used)
+                best = min(plans.values(), key=lambda v: v[0])[1]
+                old_plan = v6_plan(lap, total, costs, tyre, age, used)
+                mc = planner.sampled_plan(lap, total, costs, rules, tyre, age, used, 1, rng)
+                every = dict(dp_reacting=act, dp_fixed_plan=best, v6_search=old_plan, monte_carlo=mc, half_distance=one_stop_at_half(lap, total, tyre, age, used), usual_life=usual_life(life_model, lap, total, tyre, age, used))
+                slow = planner.luck(lap, total, costs, 400, rng)
+                rows.append((r["key"], *(planner.play(every[k], slow, lap, total, costs, tyre, age, used, rules=rules)[0].mean() for k in names)))
+                calm = replace(costs, slow_starts=0.)
+                exact = min(v[0] for v in planner.fixed(lap, total, calm, rules, tyre, age, used).values())
+                quiet.append((r["key"], planner.quiet_cost(v6_plan(lap, total, calm, tyre, age, used), lap, total, calm, tyre, age) - exact))
+                worst = min(worst, quiet[-1][1])
+    d = pd.DataFrame(rows, columns=["race", *names]).groupby("race").mean()
+    q = pd.DataFrame(quiet, columns=["race", "gap"])
+    return dict(kind="simulated", races=len(d), situations=len(rows), draws=400, extra_seconds_against_dp_reacting={n: paired(d[n], d.dp_reacting) for n in names[1:]},
+                without_cautions=dict(v6_search_behind_exact_s=float(q.gap.mean()), largest_s=float(q.gap.max()), search_equals_exact=float((q.gap < .01).mean()), lowest_s=worst))
+
+
+def hindsight(r):
+    """What the race turned out to cost: wear fitted on the race itself and the pit loss measured there."""
+    k = strategy.knowledge()
+    fit = k["models"].get((r["season"], r["round"], r["circuit"]))
+    s = k["stops"][k["stops"].session_key == r["key"]]
+    if fit is None or (~s.caution).sum() < 5:
+        return None
+    q = strategy.parameters(r["season"], r["circuit"], r["round"])
+    return planner.Costs(tuple(map(float, fit["beta"])), r["pace"], float(s[~s.caution].loss.median()), float(s[s.caution].loss.median()) if s.caution.sum() >= 3 else q["pit_loss_caution"], 0.)
+
+
+def curved(costs, curve):
+    """The same race fit with the measured shape of wear, which levels off, instead of a straight line. Equal at 25 laps of age."""
+    shape = tyres.loss(np.asarray(curve), np.arange(200.)) / tyres.loss(np.asarray(curve), 25.) * 25
+    return lambda plan, slow, tyre, age, total: drive(plan, slow, tyre, age, total, costs, shape)
+
+
+def drive(plan, slow, tyre, age, total, costs, shape):
+    offset, wear, stops, cost, i = costs.offset(), costs.wear(), dict(plan), 0., DRY.index(tyre)
+    for k in range(2, total + 1):
+        cost += 0 if slow[k - 1] else offset[i] + wear[i] * shape[age]
+        age += 1
+        if k in stops:
+            cost += costs.stop_slow if slow[k - 1] else costs.stop
+            i, age = DRY.index(stops[k]), 0
+    return cost
+
+
+def follow(act, slow, tyre, age, total, rules):
+    """The stops a reacting driver makes when the real cautions arrive one by one."""
+    i, m, s, plan = DRY.index(tyre), planner.bits([tyre]), 0, []
+    for k in range(2, total):
+        c = int(act[k][int(slow[k - 1]), i, age, m, s])
+        age += 1
+        if c >= 0:
+            plan.append((k, DRY[c]))
+            i, age, m, s = c, 0, planner.AFTER[m, c], min(s + 1, rules.sets - 1)
+    return plan
+
+
+def backtest(races, old, new):
+    """Advice made on lap 1 with earlier races only, costed with what the race later turned out to be."""
+    curve = json.loads((REPORTS / "tyre_model_v6.json").read_text())["curves"]["2023 and 2024"]["loss"]
+    names = ("team", "advice_reacting", "advice_fixed", "half_distance", "usual_life")
+    rows, kept = [], []
+    for r in races:
+        true = hindsight(r)
+        try:
+            costs = prior_costs(r["season"], r["circuit"], r["round"], r["pace"])
+        except InputError:
+            continue
+        if true is None:
+            continue
+        rules, past = planner.EVENTS.get((r["season"], r["circuit"]), planner.Rules()), new[order(new) < r["season"] * 100 + r["round"]]
+        life_model = tyres.Life(share=True).fit(old if len(past) < 200 else past)
+        bent = curved(true, curve)
+        for n, car in r["cars"].items():
+            tyre, age, total = car["tyre"], car["age0"] + 1, r["total"]
+            if any(k < 2 for k, _ in car["plan"]) or not planner.legal(car["plan"], 1, total, rules, tyre, age, [tyre]):
+                continue
+            _, act = planner.solve(1, total, costs, rules, age)
+            options = planner.fixed(1, total, costs, rules, tyre, age, [tyre])
+            plans = dict(team=car["plan"], advice_reacting=follow(act, r["slow"], tyre, age, total, rules), advice_fixed=min(options.values(), key=lambda v: v[0])[1],
+                         half_distance=one_stop_at_half(1, total, tyre, age, [tyre]), usual_life=usual_life(life_model, 1, total, tyre, age, [tyre]))
+            slow = r["slow"][None, 1:]
+            cost = {k: float(planner.play(p, slow, 1, total, true, tyre, age)[0][0]) for k, p in plans.items()}
+            bend = {k: float(bent(p, r["slow"], tyre, age, total)) for k, p in plans.items()}
+            best = min(v[0] for v in planner.fixed(1, total, replace(true, slow_starts=0.), rules, tyre, age, [tyre]).values())
+            rows.append(dict(race=r["key"], season=r["season"], circuit=r["circuit"], car=n, special=rules != planner.Rules(), best=best, **cost, **{k + "_bent": v for k, v in bend.items()}, **{k + "_stops": len(p) for k, p in plans.items()}, **{k + "_slow": sum(bool(r["slow"][x - 1]) for x, _ in p) for k, p in plans.items()}))
+            kept.append((r, n, car, plans))
+    d = pd.DataFrame(rows)
+    by = d.groupby("race")
+    free = d[~d.special].groupby("race")
+    vs = lambda a, b, g=by: paired(g[a].mean(), g[b].mean())
+    out = dict(kind="simulated", races=int(d.race.nunique()), cars=len(d), costed_with="Wear fitted on the race itself, pit loss and cautions as they really were. The advice saw none of this.",
+               seconds_against_the_team={n: vs(n, "team", by if n.startswith("advice") else free) for n in names[1:]},
+               with_curved_wear={n: vs(n + "_bent", "team_bent", by if n.startswith("advice") else free) for n in names[1:]},
+               reacting_against_fixed=vs("advice_reacting", "advice_fixed"), share_of_cars_where_advice_was_quicker=float((d.advice_reacting < d.team).mean()),
+               stops={n: float(d[n + "_stops"].mean()) for n in names}, stops_under_caution={n: float(d[n + "_slow"].sum() / max(d[n + "_stops"].sum(), 1)) for n in names},
+               seconds_per_stop_against_team=float((d.advice_reacting - d.team).sum() / d.team_stops.sum()),
+               by_season={str(y): paired(g.groupby("race").advice_reacting.mean(), g.groupby("race").team.mean()) for y, g in d.groupby("season")},
+               worst_races=[dict(circuit=c, season=int(y), advice_minus_team_s=float(v)) for (c, y), v in (d.advice_reacting - d.team).groupby([d.circuit, d.season]).mean().sort_values(ascending=False).head(6).items()])
+    return out, kept
+
+
+def places(kept, data):
+    """Average finishing place in the race simulator, from lap 1, with the same luck for each plan. The simulator knows one kind of tyre only."""
+    from .config import load_model
+    from .sim.race import simulate
+    p, frames, rows = load_model("simulator.pkl"), {(d["season"], d["round"]): d for d in data}, []
+    seen = {}
+    for r, n, car, plans in sorted(kept, key=lambda x: (x[0]["key"], x[2]["position"])):
+        seen.setdefault(r["key"], []).append((r, n, plans))
+    for group in seen.values():
+        for r, n, plans in group[:: max(1, len(group) // 3)][:3]:
+            d = frames[r["season"], r["round"]]
+            i = d["numbers"].index(n)
+            if not d["alive"][0, i]:
+                continue
+            place = lambda q: float(simulate(p, d["X"][0], d["alive"][0], r["circuit"], r["pace"], 300, seed=r["key"], policy={i: {k for k, _ in q}}, total=r["total"], lap=1)[:, i].mean())
+            rows.append((r["key"], *(place(plans[k]) for k in ("team", "advice_fixed", "half_distance"))))
+    d = pd.DataFrame(rows, columns=["race", "team", "advice", "half"]).groupby("race").mean()
+    return dict(kind="simulated", races=len(d), starts=len(rows), draws=300, mean_place=d.mean().to_dict(), advice_against_team=paired(d.advice, d.team), half_distance_against_team=paired(d.half, d.team))
+
+
+def rule_evidence(races):
+    """What the archive says about rules: sets used, longest life, cautions and red flags."""
+    from .stats.data import caution_windows
+    from .stats.survival import stint_lives
+    s, raw, results = stint_lives(), load("stints"), load("results")
+    r = load("races").dropna(subset=["session_key"]).astype({"session_key": "int64"})
+    ok = results[results.classified][["season", "round", "driver_number"]]
+    sets = raw.merge(r[["session_key", "season", "round", "circuit"]], on="session_key").merge(ok, on=["season", "round", "driver_number"])
+    count = sets.groupby(["season", "circuit", "driver_number"]).size().groupby(["season", "circuit"]).min()
+    life_ = (s.length + s.age0).groupby([s.season, s.circuit])
+    top, at_top = life_.max(), life_.apply(lambda x: int((x == x.max()).sum()))
+    k = strategy.knowledge()["stops"]
+    k, windows, kind = k[k.season >= 2025], caution_windows(), []
+    laps = strategy.knowledge()["laps"].set_index(["session_key", "driver_number", "lap_number"])
+    for q in k.itertuples():
+        t = laps.loc[(q.session_key, q.driver_number, q.lap_number)]
+        end = t.date_start + pd.Timedelta(seconds=float(t.lap_duration))
+        w = windows[(windows.session_key == q.session_key) & (windows.start <= end) & (windows.end > end)]
+        kind.append(w.kind.iloc[0] if len(w) else "green")
+    by = k.assign(kind=kind).groupby("kind").loss
+    red = s[s.reason == "red flag"]
+    wet = raw[raw.compound.isin(["INTERMEDIATE", "WET"])].session_key.nunique()
+    return dict(kind="measured", monaco_2025=dict(fewest_sets_of_a_classified_car=int(count[2025, "monaco"]), cars=int((sets.season.eq(2025) & sets.circuit.eq("monaco")).groupby(sets.driver_number).any().sum()), elsewhere_in_2025=int(count[2025].drop("monaco").min())),
+                losail_2025=dict(longest_life=int(top[2025, "losail"]), sets_that_reached_exactly_that=int(at_top[2025, "losail"]), longest_life_2026=int(top[2026, "losail"]), longest_life_anywhere_else_in_2025=int(top[2025].drop("losail").max())),
+                pit_loss_by_state={n: dict(stops=int(v.size), median_s=float(v.median()), low_s=float(v.quantile(.25)), high_s=float(v.quantile(.75))) for n, v in by},
+                red_flag=dict(sets_changed=len(red), races=int(red.session_key.nunique())), wet=dict(races=int(wet), dry_to_wet=int((s.reason == "wet tyres").sum())))
+
+
+def advice():
+    races = dry_races()
+    old, new = lives()
+    out = dict(rules=rule_evidence(races), optimiser=optimisers(races, old, new))
+    print(json.dumps(out["optimiser"]), flush=True)
+    out["backtest"], kept = backtest(races, old, new)
+    print(json.dumps(out["backtest"]), flush=True)
+    out["places"] = places(kept, dataset())
+    return out
+
+
+PARTS = dict(forecast=forecast, compound=compound, life=life, pairs=pairs, advice=advice)
 
 
 def main(names):
