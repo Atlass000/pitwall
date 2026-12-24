@@ -259,7 +259,8 @@ def study(score=True):
         rows["baseline"] = dict(last_ten=float(np.mean(late([q["win"] for q in p["V6 RankGap"]], races))), favourite=favourite([q["win"] for q in p["V6 RankGap"]], races))
         if chosen != "C0":
             rows["difference"], rows["last_ten_difference"] = paired(rows[chosen]["by_race"], rows["C0"]["by_race"]), paired(rows[chosen]["ten"], rows["C0"]["ten"])
-            p["V7 GRU, late-race calibration"] = [dict(q, win=v) for q, v in zip(p["V6 GRU"], w)]
+            if late_race["offered"]:  # only a form that passed the rule on the folds may join the benchmark
+                p["V7 GRU, late-race calibration"] = [dict(q, win=v) for q, v in zip(p["V6 GRU"], w)]
         seasons[str(season)] = dict(status="development: V5 and V6 had already scored this season", scores=benchmark(p, races, before_start(season)))
         now = [d for d in other if d["season"] == season]
         running[str(season)] = running_study({"V6 rule": (p["V6 GRU"], races), "new rule, V6 weights": (frozen(now)[0]["V6 GRU"], now)})
@@ -284,7 +285,7 @@ def show(out):
     print("late-race calibration on the 2024 folds, leave one race out. Chosen:", c["chosen"], "offered:", c["offered"])
     for form, r in c["forms"].items():
         f = r["favourite"]
-        extra = f" vs C0 {r['vs_C0']['mean']:+.4f} [{r['vs_C0']['low']:+.4f}, {r['vs_C0']['high']:+.4f}] last ten {r['last_ten_vs_C0']['mean']:+.4f} [{r['last_ten_vs_C0']['low']:+.4f}, {r['last_ten_vs_C0']['high']:+.4f}] forward {r['forward']:.4f} numbers {r['numbers']}" if "vs_C0" in r else ""
+        extra = f" vs C0 {r['vs_C0']['mean']:+.4f} [{r['vs_C0']['low']:+.4f}, {r['vs_C0']['high']:+.4f}] last ten {r['last_ten_vs_C0']['mean']:+.4f} [{r['last_ten_vs_C0']['low']:+.4f}, {r['last_ten_vs_C0']['high']:+.4f}] forward {r['forward']:.4f} numbers {r['numbers']}" if "forward" in r else ""
         print(f"  {form:13} loss {r.get('nll', float('nan')):.4f} last ten {r['last_ten']:.4f} favourite said {f['said']:.3f} won {f['won']:.3f}" + extra)
     for where, sets in out["running"].items():
         print("which cars are running,", where)

@@ -95,3 +95,9 @@ The V6 network was itself picked on these 24 races, so its score is a little fla
 **Left out, with the reason.** Temporal Fusion Transformer: its extra parts serve fixed traits, known future inputs and forecasts of many horizons, which this task does not have, and what remains is a recurrent encoder with attention, which is in the table. Learning from telemetry without labels, contrastive or not: the archive holds five minutes of one race. Bayesian search of settings: with 24 scored races, more search mostly finds luck.
 
 Also planned: the V6 network without one group of inputs at a time, on the folds, to see what it relies on.
+
+## Choices made on the 2024 folds, written down before 2025 and 2026 were scored
+
+- **Calibration:** C2, the mix with the baseline (0.885 against 0.929 for C0). Its interval, -0.116 to +0.024, crosses zero and the check with earlier blocks shows no gain (1.174 against 1.172). So it is not offered. It is scored once on 2025 and 2026 as the plan says.
+- **Running cars:** the new rule passes. Four top-ten finishers had chance zero in laps 1 to 3, now none has, and the win log loss does not rise (0.959 against 0.962).
+- **Models:** no family passes. The closest is the GRU with more tasks, 0.005 better, widened interval -0.095 to +0.085.
