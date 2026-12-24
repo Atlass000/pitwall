@@ -5,7 +5,7 @@ Code: `pitwall/sim/`. Results: `reports/simulator.json`, `reports/pit_agent.json
 ## What happens on each lap
 
 1. **Pace.** Each car gets a lasting pace, estimated from its recent laps, form and tyre age, plus an error drawn once per race. Lap noise is added every lap.
-2. **Tyres.** Pace falls by 0.05% of lap time per lap of tyre age.
+2. **Tyres.** Pace falls by 0.054% of lap time per lap of tyre age.
 3. **Stops.** Rivals stop with the frequency of real teams at that tyre age, race stage and caution state. A car without a stop is brought in before the end, because two dry compounds are required.
 4. **Traffic.** A car that catches the one ahead passes with a fitted probability or is held half a second behind.
 5. **Cautions and retirements** arrive at their observed rates. Under a caution nobody passes, the field closes up and a stop costs less.
@@ -29,9 +29,9 @@ Win chances from real mid-race states, log loss, lower is better. The baseline u
 
 | Races | Simulator | Baseline | Difference (95% CI) |
 |---|---|---|---|
-| 2024 folds | 0.957 | 0.989 | -0.032 (-0.297 to +0.214) |
-| 2025 | 0.869 | 0.756 | +0.113 (-0.085 to +0.290) |
-| 2026 | 0.950 | 1.064 | -0.114 (-0.346 to +0.100) |
+| 2024 folds | 0.957 | 0.989 | -0.032 (-0.301 to +0.216) |
+| 2025 | 0.873 | 0.756 | +0.117 (-0.081 to +0.295) |
+| 2026 | 0.950 | 1.064 | -0.114 (-0.345 to +0.099) |
 
 **It neither beats nor loses to the baseline measurably.** It is fit for comparing strategies, not for replacing the neural network as the forecast. All three rows are development scores: 2024 shaped the design, and version 5 had already used 2025 and 2026.
 
@@ -47,18 +47,18 @@ Average finishing place on 42 starts from races it never trained on, all with th
 
 | Strategy | Average finish | Against the best fixed stop |
 |---|---|---|
-| Habits of real teams | 10.59 | +2.20 (+2.06 to +2.33) |
-| One stop at mid-race | 8.40 | +0.01 (-0.01 to +0.03) |
-| Best fixed stop lap | 8.39 |  |
-| Agent | 9.25 | +0.86 (+0.76 to +0.96) |
+| Habits of real teams | 10.60 | +2.16 (+2.02 to +2.28) |
+| One stop at mid-race | 8.44 | -0.01 (-0.02 to +0.01) |
+| Best fixed stop lap | 8.45 |  |
+| Agent | 9.33 | +0.88 (+0.80 to +0.97) |
 
-**The agent lost.** It beats the stopping habits of real teams inside the simulator, but one stop at mid-race, a rule with no learning at all, finishes 0.85 places higher on average. The agent did not beat the best fixed stop in any of the 42 starts. The app therefore shows the agent for comparison and never recommends it.
+**The agent lost.** One stop at mid-race, a rule with no learning at all, finishes 0.89 places higher on average. The agent did not beat the best fixed stop in any of the 42 starts. The app therefore shows it for comparison and never recommends it.
 
-The table also points to a weakness of the simulator. Real teams would hardly give away two places by habit. The likely reason is that worn tyres get worse faster than the straight-line wear used here, which makes the simulator too kind to long stints and single stops. This has not been tested. Better tyre data comes before a better agent.
+**Why every plan beats the usual habits.** Rivals in the simulator stop on laps drawn at random with realistic frequency. That gives the right number of stops on average, 1.9 against 1.7 in the real test races, but poor timing: 24% make three stops or more, against 11% in reality. Real teams are better than this, so the simulator flatters any plan that is compared with them. An earlier version of this page blamed tyre wear. That was wrong.
 
 ## Limits
 
-- Rivals never react to your stop, so an undercut looks safer than it is.
+- Rivals never react to your stop and time their own stops at random, so any plan looks better than it is.
 - One wear rate for all tyres and circuits. No compounds, no weather changes.
 - Passing chances are the same at every circuit.
 - The agent is only as good as the simulator it learned in. Nothing here shows it would help in a real race.
