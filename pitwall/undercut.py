@@ -125,7 +125,9 @@ class NoGain:
         return self
 
     def finish(self, p):
-        self.error = np.sort(p.gain.to_numpy() - self.predict(p))
+        e, behind = p.gain.to_numpy() - self.predict(p), p.before.to_numpy() < 0
+        # A car stopping first from behind gains less than one stopping from ahead, so each side keeps its own misses.
+        self.error, self.side = np.sort(e), {True: np.sort(e[behind]), False: np.sort(e[~behind])}
         self.n, self.races = len(p), p.race.nunique()
 
     def predict(self, p):
@@ -165,18 +167,19 @@ class LineGap(Line):
 GAINS = dict(no_gain=NoGain, one_median=OneMedian, line=Line, line_and_gap=LineGap, line_and_ages=LineAges)
 
 
-def ahead_chance(model, p):
+def ahead_chance(model, p, by_side=True):
     """Chance that the car stopping first is ahead once both have stopped: the share of training errors that would carry it past."""
     need = -(p.before.to_numpy() + model.predict(p))
-    return 1 - np.searchsorted(model.error, need, side="right") / len(model.error)
+    share = lambda e: 1 - np.searchsorted(e, need, side="right") / len(e)
+    return np.where(p.before < 0, share(model.side[True]), share(model.side[False])) if by_side else share(model.error)
 
 
 def estimate(model, gap, wait, age_first, age_other):
     """One chosen pair. `gap` is negative when the car stopping first is behind."""
     p = pd.DataFrame([dict(before=gap, wait=wait, age_first=age_first, age_other=age_other)])
     g = float(model.predict(p)[0])
-    low, high = np.percentile(model.error, [10, 90])
-    return dict(gain_s=g, low_s=float(g + low), high_s=float(g + high), ahead=float(ahead_chance(model, p)[0]))
+    low, middle, high = np.percentile(model.side[gap < 0], [10, 50, 90])
+    return dict(gain_s=float(g + middle), low_s=float(g + low), high_s=float(g + high), ahead=float(ahead_chance(model, p)[0]))
 
 
 # ---------------------------------------------------------------- double stack

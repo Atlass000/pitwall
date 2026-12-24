@@ -275,11 +275,11 @@ def pairs():
         rows = []
         for a, b in part:
             a_b, b_b, m = a[a.from_behind], b[b.from_behind], make().fit(a)
-            low, high = np.percentile(m.error, [10, 90])
+            low, high = np.percentile(m.side[True], [10, 90])
             miss = b_b.gain - m.predict(b_b)
-            rows.append(pd.DataFrame(dict(race=b_b.race, y=(b_b.before + b_b.gain > 0).astype(float), p=undercut.ahead_chance(m, b_b), rate=(a_b.before + a_b.gain > 0).mean(), inside=(miss >= low) & (miss <= high))))
+            rows.append(pd.DataFrame(dict(race=b_b.race, y=(b_b.before + b_b.gain > 0).astype(float), p=undercut.ahead_chance(m, b_b), shared=undercut.ahead_chance(m, b_b, by_side=False), rate=(a_b.before + a_b.gain > 0).mean(), inside=(miss >= low) & (miss <= high))))
         r = pd.concat(rows)
-        out["ahead_after_both_stopped"][label] = dict(chance_score(r.race, r.y, r.p, r.rate), inside_80=float(r.inside.mean()), pairs=len(r))
+        out["ahead_after_both_stopped"][label] = dict(chance_score(r.race, r.y, r.p, r.rate), first_version_sharing_all_errors=chance_score(r.race, r.y, r.shared, r.rate)["chance"], inside_80=float(r.inside.mean()), pairs=len(r))
     out["double_stack"] = dict(compare(s, keys, undercut.STACKS, "extra"), measured=dict(cases=len(s), under_caution=int(s.caution.sum()), median_extra_s=float(s.extra.median()), close_median_s=float(s[s.gap < 3].extra.median()), close=int((s.gap < 3).sum()), apart_median_s=float(s[s.gap >= 6].extra.median()), apart=int((s.gap >= 6).sum())))
     q = undercut.Queue().fit(s[s.season <= 2024])
     out["double_stack"]["queue"] = dict(service_s=float(q.service), base_s=float(q.base))
