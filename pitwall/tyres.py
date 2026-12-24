@@ -145,6 +145,82 @@ def per_race(error, race):
     return np.abs(error).groupby(race).mean().tolist()
 
 
+# ---------------------------------------------------------------- how much longer a set stays on
+LIFE_LAPS, LIFE_SHARE = 4, .06  # width of one step of the hazard, in laps or in shares of the distance
+
+
+def lives_without_compound(laps, totals):
+    """One row per stint of 2023 and 2024. The end is a choice of the team, unless the race ended or the whole field left the pits together."""
+    d = aged(laps)
+    started = d.groupby(["session_key", "lap_number"]).out.transform("mean") >= .95
+    g = d.assign(together=d.out & started).groupby(["session_key", "season", "round", "circuit", "driver_number", "stint_no"], as_index=False).agg(length=("lap_number", "size"), together=("together", "max"))
+    g["ended"] = (g.groupby(["session_key", "driver_number"]).stint_no.shift(-1).notna()) & ~g.groupby(["session_key", "driver_number"]).together.shift(-1, fill_value=False).astype(bool)
+    return g.assign(total=g.session_key.map(totals), compound="ANY")
+
+
+class Life:
+    """Chance per lap that a team takes a set off, by the laps it has done in this race. A set still on at the flag, at a retirement or
+    at a red flag counts as 'at least this long' and not as an end. `share` measures age against the race distance."""
+
+    def __init__(self, share=False, by_compound=False):
+        self.share, self.by_compound = share, by_compound
+
+    def unit(self, total):
+        return LIFE_SHARE * np.asarray(total, float) if self.share else np.full(np.shape(total), float(LIFE_LAPS))
+
+    def count(self, d, bins=26):
+        ends, laps = np.zeros(bins), np.zeros(bins)
+        unit, n = self.unit(d.total), d.length.to_numpy(float)
+        for b in range(bins):
+            laps[b] = (np.clip(n - b * unit, 0, unit) / unit).sum()  # exposure in steps
+        np.add.at(ends, np.minimum(((n - 1e-9) // unit).astype(int), bins - 1), d.ended.to_numpy(float))
+        return ends, laps
+
+    def fit(self, d, weight=6.):
+        ends, laps = self.count(d)
+        level = ends.sum() / laps.sum()
+        self.rate = {"ANY": (ends + weight * level) / (laps + weight)}
+        if self.by_compound:
+            for c in DRY:  # each compound leans on the common curve where it has few sets
+                e, n = self.count(d[d.compound == c])
+                self.rate[c] = (e + weight * self.rate["ANY"]) / (n + weight)
+        return self
+
+    def stay(self, age, total, ahead, compound="ANY"):
+        """Chance that the set is still on after 0, 1, ... `ahead` more laps."""
+        unit = float(self.unit(total))
+        rate = self.rate.get(compound, self.rate["ANY"]) / unit
+        step = np.minimum((age + np.arange(ahead)) // unit, len(rate) - 1).astype(int)
+        return np.r_[1., np.exp(-np.cumsum(rate[step]))]
+
+
+def life_error(model, d, starts=(1, 5, 10, 15, 20, 25), ahead=15):
+    """Minus the log likelihood of what happened in the next 15 laps, for sets that had reached a given age. One number per race."""
+    rows = []
+    for r in d.itertuples():
+        for a in starts:
+            if r.length > a or (r.length == a and r.ended):
+                s = model.stay(a, r.total, ahead, r.compound)
+                more = int(r.length - a)
+                if r.ended and more == 0:
+                    continue  # it came off on this very lap
+                rows.append((r.session_key, -np.log(max(s[more - 1] - s[more], 1e-6)) if r.ended and more <= ahead else -np.log(max(s[min(more, ahead)], 1e-6))))
+    e = pd.DataFrame(rows, columns=["race", "e"])
+    return e.groupby("race").e.mean()
+
+
+def remaining(model, age, total, left, compound="ANY"):
+    """Laps the set would still stay on if teams behave as before. None means: most likely on until the flag."""
+    s = model.stay(age, total, max(left, 0) + 1, compound)
+    reach = lambda q: int(np.argmax(s <= q)) if (s <= q).any() and np.argmax(s <= q) < left else None
+    return dict(low=reach(.9), median=reach(.5), high=reach(.1), to_the_flag=float(s[max(left - 1, 0)]))
+
+
+def corrected_pace(lap_time, lap, reference, trend_pct, pace):
+    """Lap times moved to one lap of the race. The trend is fitted and mixes fuel burn with the track getting faster. Fuel load itself is never observed."""
+    return np.asarray(lap_time, float) - trend_pct / 100 * pace * (np.asarray(lap, float) - reference)
+
+
 def study():
     from sklearn.linear_model import HuberRegressor
     laps = aged(lap_table())

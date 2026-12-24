@@ -7,7 +7,7 @@ import sys
 
 import numpy as np
 
-from . import horizon
+from . import horizon, tyres
 from .config import REPORTS
 from .etl import load
 from .features import dataset
@@ -64,7 +64,7 @@ def quality(races, answers, preds, base):
         y, q = np.concatenate(Y), np.concatenate(P)
         mine, table = ([by_race(d, a, p)[h] for d, a, p in zip(races, answers, x)] for x in (preds, base))
         out[str(n)] = dict(cases=len(y), base_rate=float(y.mean()), log_loss=float(np.mean(mine)), table=float(np.mean(table)), vs_table=paired(mine, table), brier=float(np.mean([((a - b) ** 2).mean() for a, b in zip(Y, P)])),
-                           pr_auc=float(average_precision_score(y, q)), pr_auc_per_race=float(np.mean(ap)), pr_auc_minus_rate=paired(ap, rate), calibration=calibration(y, q))
+                           pr_auc=float(average_precision_score(y, q)), pr_auc_per_race=float(np.mean(ap)), pr_auc_minus_rate={k: v for k, v in paired(ap, rate).items() if k in ("mean", "low", "high")}, calibration=calibration(y, q))
     return out
 
 
@@ -101,7 +101,96 @@ def forecast():
     return out
 
 
-PARTS = dict(forecast=forecast)
+# ---------------------------------------------------------------- 2. the next compound
+def order(d):
+    return d.season * 100 + d["round"]
+
+
+def walk(d, make, races):
+    """Predictions for each race from a model fitted on the races before it."""
+    return {r: make().fit(d[order(d) < r]).predict(d[order(d) == r]) for r in races}
+
+
+def compound():
+    from sklearn.metrics import average_precision_score
+    c = horizon.changes()
+    races = sorted(order(c).unique())
+    first = [r for r in races if 202509 <= r < 202600]
+    names = list(horizon.COMPOUNDS)
+    out = dict(kind="predicted", source="2025 and 2026 only, both used seasons. 2023 and 2024 have no tyre records.", stops=len(c), races=len(races))
+    truth = lambda r: np.array([horizon.DRY.index(k) for k in c.next[order(c) == r]])
+    score = lambda p: [float(-np.log(np.clip(p[r][np.arange(len(p[r])), truth(r)], 1e-3, 1)).mean()) for r in p]
+    for label, part in (("2025", first), ("2026", [r for r in races if r > 202600])):
+        p = {n: walk(c, horizon.COMPOUNDS[n], part) for n in names}
+        e = {n: score(v) for n, v in p.items()}
+        if label == "2025":
+            out["chosen"], out["best_mean"] = choose(e)
+        chosen, y = out["chosen"], np.concatenate([truth(r) for r in part])
+        q = np.concatenate([p[chosen][r] for r in part])
+        out[label] = dict(note="chosen here" if label == "2025" else "development score", races=len(part), stops=len(y), log_loss={n: float(np.mean(v)) for n, v in e.items()},
+                          hit_rate={n: float((np.concatenate([p[n][r] for r in part]).argmax(1) == y).mean()) for n in names},
+                          chosen_vs={n: paired(e[chosen], e[n]) for n in names if n != chosen},
+                          pr_auc={k: dict(value=float(average_precision_score(y == i, q[:, i])), base_rate=float((y == i).mean())) for i, k in enumerate(horizon.DRY)},
+                          calibration_error=float(np.mean([calibration((y == i) * 1., q[:, i], 6)["error"] for i in range(3)])))
+    return out
+
+
+# ---------------------------------------------------------------- 3. how long a set stays on
+def lives():
+    """Sets of 2023 and 2024 without a compound, and sets of 2025 and 2026 with one."""
+    from .features import scheduled
+    from .stats.survival import stint_lives
+    from .strategy import lap_table
+    races = load("races").dropna(subset=["session_key"]).astype({"session_key": "int64"})
+    totals = {r.session_key: scheduled(r.circuit, getattr(r, "planned", None)) for r in races.itertuples()}
+    laps = lap_table()
+    old = tyres.lives_without_compound(laps[laps.season <= 2024], totals)
+    new = stint_lives()
+    return old, new.assign(total=new.session_key.map(totals))
+
+
+def life():
+    old, new = lives()
+    keys = sorted(old.assign(o=order(old)).o.unique())
+    laps, share = (lambda: tyres.Life()), (lambda: tyres.Life(share=True))
+    e = {"laps": [], "share": []}
+    for a, b in FOLDS:
+        train, test = old[order(old) < keys[a]], old[order(old).isin(keys[a:b])]
+        for name, make in (("laps", laps), ("share", share)):
+            e[name] += tyres.life_error(make().fit(train), test).tolist()
+    scale, _ = choose(e)
+    out = dict(kind="predicted", what="Laps a set stays on, as teams use it. This is not the lap at which the rubber fails, which nobody records.",
+               folds=dict(races=len(e["laps"]), error={k: float(np.mean(v)) for k, v in e.items()}, share_vs_laps=paired(e["share"], e["laps"]), chosen=scale))
+    models = {"one curve": lambda: tyres.Life(share=scale == "share"), "curve per compound": lambda: tyres.Life(share=scale == "share", by_compound=True)}
+    races = sorted(order(new).unique())
+    for label, part in (("2025", [r for r in races if 202509 <= r < 202600]), ("2026", [r for r in races if r > 202600])):
+        e, cover = {n: [] for n in models}, {n: [] for n in models}
+        for r in part:
+            for n, make in models.items():
+                m = make().fit(new[order(new) < r])
+                e[n].append(float(tyres.life_error(m, new[order(new) == r]).iloc[0]))
+                cover[n].append((m, new[order(new) == r]))
+        if label == "2025":
+            out["chosen"], _ = choose(e)
+        out[label] = dict(races=len(part), sets=int(order(new).isin(part).sum()), error={k: float(np.mean(v)) for k, v in e.items()}, per_compound_vs_one=paired(e["curve per compound"], e["one curve"]),
+                          came_off_before_stated_share=pooled(cover[out["chosen"]]))
+    return out
+
+
+def pooled(pairs):
+    from .stats.survival import kaplan_meier, step
+    u, seen = [], []
+    for model, d in pairs:
+        for r in d.itertuples():
+            for a in (5, 10, 15, 20):
+                if r.length > a:
+                    u.append(1 - model.stay(a, r.total, int(r.length - a), r.compound)[-1])
+                    seen.append(bool(r.ended))
+    k = kaplan_meier(u, seen)
+    return {str(q): float(1 - step(k, q)) for q in (.1, .5, .9)}
+
+
+PARTS = dict(forecast=forecast, compound=compound, life=life)
 
 
 def main(names):
