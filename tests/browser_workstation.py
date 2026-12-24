@@ -176,7 +176,8 @@ def timeline(browser, out, log, problems):
         p.mouse.wheel(0, -600)
         p.wait_for_timeout(150)
         a, z = w.view()
-        w.step(f"{tag} the wheel zooms around the pointer", z - a < known * 0.5 and abs(w.x(half)[0] - x) < 3, view=[a, z])
+        # A wheel event reports whole pixels, and one pixel before the zoom is this many after it.
+        w.step(f"{tag} the wheel zooms around the pointer", z - a < known * 0.5 and abs(w.x(half)[0] - x) <= known / (z - a), view=[a, z], off_px=round(w.x(half)[0] - x, 2))
         p.keyboard.down("Shift")
         p.mouse.wheel(0, 300)
         p.keyboard.up("Shift")

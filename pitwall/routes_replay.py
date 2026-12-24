@@ -70,8 +70,8 @@ def known(season, rd):
     end, _, out = race_arrays(query("SELECT * FROM laps WHERE session_key = ?", key), d["numbers"])
     clean = lambda v: None if v is None or v != v else round(float(v), 1)
     times, sets = {n: {} for n in d["numbers"]}, {n: [] for n in d["numbers"]}
-    for r in query("SELECT driver_number, lap_number, lane_duration, stop_duration FROM pit WHERE session_key = ? AND lap_number IS NOT NULL", key).itertuples():
-        times.setdefault(r.driver_number, {})[int(r.lap_number)] = clean(r.lane_duration), clean(r.stop_duration)
+    for r in query("SELECT * FROM pit WHERE session_key = ? AND lap_number IS NOT NULL", key).to_dict("records"):  # older records have one duration only, the time in the lane
+        times.setdefault(r["driver_number"], {})[int(r["lap_number"])] = clean(r.get("lane_duration", r.get("pit_duration"))), clean(r.get("stop_duration"))
     for r in query("SELECT driver_number, lap_start, compound, tyre_age_at_start FROM stints WHERE session_key = ? AND lap_start IS NOT NULL ORDER BY driver_number, stint_number", key).to_dict("records"):
         sets.setdefault(r["driver_number"], []).append(r)
     return dict(season=season, round=rd, kind="measured", codes=d["codes"], **facts(end, out, d["cut"], [times[n] for n in d["numbers"]], [sets[n] for n in d["numbers"]], int(e.distance)))

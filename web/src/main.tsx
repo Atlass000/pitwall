@@ -30,7 +30,7 @@ const note = () => { if (clock.get().playing && performance.now() - wrote < 1000
 clock.watch(note)
 
 function App() {
-  const [view, show] = useState(page), races = useApi<RaceItem[]>('/races'), up = useConnection(), [season, setSeason] = useState<{ season: number; after: number }>()
+  const [view, show] = useState(page), races = useApi<RaceItem[]>('/races'), up = useConnection(), [, redraw] = useState({}), [season, setSeason] = useState<{ season: number; after: number }>()
   const open = (v: View, push = true) => { if (!AREAS[0][1].includes(v)) clock.pause(); page = v; if (push) { history.pushState(null, '', link()); scrollTo(0, 0) } else note(); show(v) }
   useEffect(() => {
     note()
@@ -40,8 +40,11 @@ function App() {
   }, [])
   // A copy without the private timing data opens on a page that works.
   useEffect(() => { if (bare && races.error?.includes('licence')) open('history', false) }, [races.error])
+  // Without an address the archive decides which race opens. It may be a small one.
+  const { sel } = clock.get(), lost = bare && !!races.data?.length && !races.data.some((r) => r.season === sel.season && r.round === sel.round)
+  useEffect(() => { if (lost) { const { season, round } = races.data!.at(-1)!; clock.pick({ season, round }); redraw({}) } }, [lost])
   useEffect(() => { document.title = `${VIEWS[view]} | Pitwall` }, [view])
-  const area = AREAS.find(([, views]) => views.includes(view))![1], list = races.data, standings = (after: number) => { setSeason({ season: clock.get().sel.season, after }); open('championship') }
+  const area = AREAS.find(([, views]) => views.includes(view))![1], list = lost ? undefined : races.data, standings = (after: number) => { setSeason({ season: clock.get().sel.season, after }); open('championship') }
   return <>
     <header className="top"><h1 className="brand">Pitwall</h1>
       <nav aria-label="Areas">{AREAS.map(([name, views]) => <button key={name} aria-current={views.includes(view) ? 'true' : undefined} onClick={() => !views.includes(view) && open(views[0])}>{name}</button>)}</nav></header>

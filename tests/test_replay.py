@@ -85,3 +85,20 @@ def test_facts_agree_with_the_race_they_come_from(season, rd):
 def test_races_that_do_not_exist_are_refused():
     assert web.get("/api/v1/replay/2025/39").status_code == 404
     assert web.get("/api/v1/replay/2019/1").status_code == 422
+
+
+def test_invented_races_of_any_length_have_facts(tmp_path):
+    """The invented store has no lane times and cars that retire. It goes through the same code as the archive."""
+    import json
+    import os
+    import subprocess
+    import sys
+
+    from pitwall.config import ROOT
+    env = dict(os.environ, PITWALL_STORE=str(tmp_path), PYTHONWARNINGS="ignore")
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "make_synthetic.py"), str(tmp_path)], cwd=ROOT, env=env, check=True, capture_output=True, timeout=300)  # noqa: S603 - our own script
+    code = "import json\nfrom fastapi.testclient import TestClient\nfrom pitwall.api import app\nc = TestClient(app)\nprint('JSON' + json.dumps([c.get(f'/api/v1/replay/2026/{k}').json() for k in range(1, 6)]))"
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, check=True, capture_output=True, text=True, timeout=300).stdout  # noqa: S603
+    for f, (laps, cars) in zip(json.loads(out.split("JSON", 1)[1]), ((90, 22), (100, 20), (150, 26), (44, 20), (51, 22))):
+        assert np.array(f["done"]).shape == (laps - 1, cars) and all(p["known"] <= laps for car in f["pits"] for p in car)
+        assert all(p["lane"] == 22. and p["still"] is None for car in f["pits"] for p in car)
