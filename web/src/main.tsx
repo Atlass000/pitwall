@@ -43,7 +43,7 @@ function App() {
   // Without an address the archive decides which race opens. It may be a small one.
   const { sel } = clock.get(), lost = bare && !!races.data?.length && !races.data.some((r) => r.season === sel.season && r.round === sel.round)
   useEffect(() => { if (lost) { const { season, round } = races.data!.at(-1)!; clock.pick({ season, round }); redraw({}) } }, [lost])
-  useEffect(() => { document.title = `${VIEWS[view]} | Pitwall` }, [view])
+  useEffect(() => { document.title = `${VIEWS[view]} | Pitwall`; for (const e of document.querySelectorAll('nav [aria-current]')) { const n = e.parentElement!; n.scrollLeft = (e as HTMLElement).offsetLeft - n.offsetLeft - (n.clientWidth - (e as HTMLElement).offsetWidth) / 2 } }, [view]) // on a phone the chosen page may lie outside the row
   const area = AREAS.find(([, views]) => views.includes(view))![1], list = lost ? undefined : races.data, standings = (after: number) => { setSeason({ season: clock.get().sel.season, after }); open('championship') }
   return <>
     <header className="top"><h1 className="brand">Pitwall</h1>

@@ -96,7 +96,7 @@ export function Clock({ d, r, range, car, usual = 1 }: { d: RaceData; r?: Facts;
       <button aria-label="All laps" title="Show the whole race" disabled={!close} onClick={() => setView(() => whole(total))}>All</button></div>
     <div className="controls"><div className="keys">
       <button className="icon" aria-label="Back one lap" title="Back one lap" disabled={lap <= range[0]} onClick={() => step(-1)}><Icon name="back" /></button>
-      <button className="play" aria-label={playing ? 'Pause' : end ? 'Play again from lap 1' : 'Play'} disabled={!last} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} /><span>{playing ? 'Pause' : end ? 'Play again' : 'Play'}</span></button>
+      <button className={'play' + (end && !playing ? ' end' : '')} aria-label={playing ? 'Pause' : end ? 'Play again from lap 1' : 'Play'} disabled={!last} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} /><span>{playing ? 'Pause' : end ? 'Play again' : 'Play'}</span></button>
       <button className="icon" aria-label="Forward one lap" title="Forward one lap" disabled={lap >= flag} onClick={() => step(1)}><Icon name="forward" /></button>
       <label className="speed"><span className="quiet">Playing speed</span><select aria-label="Playing speed" value={speed} onChange={(e) => clock.speed(+e.target.value)}>{SPEEDS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
       <button className="show" aria-expanded={more} onClick={() => setMore(!more)}>More</button>

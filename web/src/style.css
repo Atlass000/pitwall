@@ -8,6 +8,7 @@
   font-family: 'Archivo Variable', system-ui, sans-serif; font-size: 15px; line-height: 1.5;
 }
 * { box-sizing: border-box; }
+@media (min-width: 901px) and (min-height: 641px) { html { scroll-padding-top: 190px; } } /* what the Tab key reaches is not left under the clock */
 body { margin: 0; background: var(--ground); color: var(--ink); font-variant-numeric: tabular-nums; }
 h1, h2, h3, p { margin: 0; }
 h2 { font-size: 1.12rem; font-weight: 640; font-stretch: 112%; line-height: 1.3; }
@@ -68,7 +69,7 @@ footer.note { max-width: none; padding: 16px 26px 30px; border-top: 1px solid va
 .extra { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }
 .extra form, .extra > div { display: flex; gap: 6px; align-items: center; }
 .icon { display: inline-grid; place-items: center; width: 36px; padding: 0; flex: none; }
-.play { display: inline-flex; gap: 5px; align-items: center; min-width: 88px; padding-left: 9px; font-weight: 600; }
+.play { display: inline-flex; white-space: nowrap; gap: 5px; align-items: center; min-width: 88px; padding-left: 9px; font-weight: 600; }
 button:disabled { color: var(--faint); cursor: default; border-color: transparent; }
 .quiet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .show { display: none; }
@@ -158,7 +159,7 @@ td button.code:focus-visible { outline: 2px solid var(--alert); }
   .top, .sub, main, footer.note { padding-left: 14px; padding-right: 14px; }
   .panel { padding: 13px 12px; } .hide { display: none; } .prob { min-width: 88px; } td, th { padding-left: 5px; padding-right: 5px; }
   .clock { grid-template: "no state" auto "line line" auto "controls controls" auto "zoom zoom" auto "said said" auto / max-content minmax(0, 1fr); gap: 4px 12px; padding: 12px; } .clock .status { align-self: center; max-width: none; } .lapno { font-size: 2rem; min-width: 0; }
-  .controls, .keys { width: 100%; } .extra .jump { flex-wrap: wrap; } #jump { flex: 1 1 200px; max-width: none; } .slot .tags { gap: 8px; } .slot .tag { font-size: .76rem; } .show { display: inline-block; margin-left: auto; } .extra, .zoom { display: none; } .clock.more .extra, .clock.more .zoom { display: flex; } .zoom { padding-top: 6px; } .zoom button { width: 40px; height: 36px; } .play { min-width: 82px; } .speed select { max-width: 104px; padding: 6px; }
+  .controls, .keys { width: 100%; } .extra .jump { flex-wrap: wrap; } #jump { flex: 1 1 200px; max-width: none; } .slot .tags { gap: 8px; } .slot .tag { font-size: .76rem; } .show { display: inline-block; margin-left: auto; } .extra, .zoom { display: none; } .clock.more .extra, .clock.more .zoom { display: flex; } .zoom { padding-top: 6px; } .zoom button { width: 40px; height: 36px; } .play { min-width: 82px; } .play.end svg { display: none; } .play.end { padding: 0 9px; } .speed select { max-width: 104px; padding: 6px; }
   .help dl { grid-template-columns: 1fr; } .help dl div { grid-template-columns: 130px 1fr; } .offline { padding: 10px 14px; }
 }
 @media (prefers-reduced-motion: no-preference) { .prob i { transition: width .18s; } }
