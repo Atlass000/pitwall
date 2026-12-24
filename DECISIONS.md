@@ -1,0 +1,10 @@
+# Decisions in version 7
+
+| Date | Decision | Why | Not chosen |
+|---|---|---|---|
+| 2026-12-24 | Work only in the local copy. No push, no pull request, no upload | The handoff rules ask for the owner's explicit approval first. The push address of the local repository is switched off | Continue with pull requests as in version 6 |
+| 2026-12-24 | One module, `pitwall/state.py`, owns distances and race states | Version 6 used one word for four different numbers. That caused most of the lap 77 errors | Correct each page on its own |
+| 2026-12-24 | The result has its own endpoint, requested at the flag | A replay must not know its end, not even in a hidden answer | Hide the result in the page only |
+| 2026-12-24 | The frozen forecast model still reads the planned distance of the circuit | Changing its input would change the published model without a clean test | Feed it the shortened distance |
+| 2026-12-24 | The reference change set 6.0.1 was read and not copied | Its page code ends lap 78 correctly, but it still shows the result count as distance and was built by hand | Overlay it |
+| 2026-12-24 | At most four agents at once, each in its own worktree | Two processor cores and 7 GB of memory | One agent per role, 25 in total |
