@@ -104,6 +104,20 @@ def test_title_chances_are_probabilities_and_end_with_the_champion():
     assert forecast.title(2014, 18, 50)["max_points"] == 50
 
 
+def test_the_calendar_is_the_one_known_at_the_time():
+    planned = lambda year, last: [forecast.races_planned(year, r, last) for r in range(1, last + 1)]
+    assert planned(2020, 17)[:8] == [8, 10, 10, 13, 13, 13, 17, 17]
+    assert planned(2026, 23)[:3] == [24, 22, 22] and planned(2026, 23)[10] == 23
+    assert planned(2008, 18) == [18] * 18
+
+
+@built
+def test_title_forecast_does_not_know_races_added_later():
+    first = forecast.title(2020, 1, 50)
+    assert first["remaining"] == 7 and first["max_points"] == 7 * 26  # 25 and a point for the fastest lap
+    assert forecast.title(2023, 5, 50)["remaining"] == 18  # Imola was still planned
+
+
 @built
 def test_history_api():
     from pitwall import routes_history
@@ -120,6 +134,11 @@ def test_history_api():
     t = get("title/2008/17").json()
     assert t["kind"] == dict(chance="predicted", simulated="simulated", points="measured")
     assert sum(d["chance"] for d in t["drivers"]) == pytest.approx(1, abs=.01)
+    gone = get("title/2008/17?out=lewis-hamilton").json()
+    assert all(d["chance"] is None for d in gone["drivers"]) and gone["kind"]["simulated"] == "simulated"
+    chance = lambda r: next(d["simulated"] for d in r["drivers"] if d["id"] == "lewis-hamilton")
+    assert chance(gone) < chance(t)  # sitting out the final costs him
+    assert get("title/2008/17?out=A%20B").status_code == 422
     assert get("races/2008/29").status_code == 404 and get("title/2008/25").status_code == 404 and get("seasons/1949").status_code == 422
 
 

@@ -141,7 +141,7 @@
   "task": "Title simulation with backtest",
   "status": "VALIDATED",
   "evidence": "Beat the leader rule on 2014 to 2022, tied the points-gap rule. The simpler rule is the default",
-  "remaining": "The gap rule is overconfident near the end of a season"
+  "remaining": "Rescored after the audit with the calendar known at each date. The gap rule is overconfident near the end of a season"
  },
  {
   "id": "M6-1",
@@ -222,6 +222,14 @@
   "status": "COMPLETE",
   "evidence": "docs/AUDIT.md. Test scores reproduced. All ten findings fixed or disclosed",
   "remaining": "The fixes were checked by tests, not by a second audit"
+ },
+ {
+  "id": "M10-2",
+  "workstream": "Independent auditor",
+  "task": "Audit of version 6",
+  "status": "COMPLETE",
+  "evidence": "docs/AUDIT_V6.md, scripts/audit_v6.py. Headline scores rebuilt and matched. No critical finding",
+  "remaining": "The builder made the fixes and tested them. The auditor did not look again"
  },
  {
   "id": "M11-1",

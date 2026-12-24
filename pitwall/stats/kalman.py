@@ -267,7 +267,7 @@ def study():
     sim, inside = compare(gt, sxy, st, sv, theta, gps_only, truth, at)
     r = track(gt, sxy, st, sv, theta, smooth=False)
     sim_white = dict(along=ljung_box(r["gps"][20:, 0])[1], across=ljung_box(r["gps"][20:, 1])[1], speed=ljung_box(r["speed"][20:])[1])
-    cars, held, series = [], [], None
+    cars, held = [], []
     for d in drivers:
         gt, xy, st, sp = streams(d)
         r = track(gt, xy, st, sp, theta)
@@ -280,9 +280,8 @@ def study():
         if d == tune:
             grid = np.arange(30, 125, .5)
             q = track(gt, xy, st, sp, theta, query=grid)
-            m, P = q["m"][q["at_query"]], q["P"][q["at_query"]]
+            m = q["m"][q["at_query"]]
             sg = savgol(st - theta[6], sp / theta[5], grid, derivative=1)
-            series = dict(driver=d, seconds=grid, x=m[:, 0], y=m[:, 3], speed_kmh=3.6 * np.hypot(m[:, 1], m[:, 4]), accel_g=along(m)[0] / G, accel_sd_g=np.sqrt((P[:, 2, 2] + P[:, 5, 5]) / 2) / G, savgol_accel_g=sg / G, lateral_g=along(m)[1] / G)
             gap = float(np.sqrt(np.mean((along(m)[0] - sg) ** 2)))
     white = np.array([c["white_p"] for c in cars])
     names = ("fused", "gps_only", "savgol", "linear")
@@ -294,4 +293,4 @@ def study():
                 synthetic=dict(label="SYNTHETIC track, known truth, real time stamps", errors=sim, position_95_coverage=inside, whiteness_p=sim_white),
                 cars=cars, white_share_at_5pct=dict(zip(("gps_along", "gps_across", "speed"), (white > .05).mean(0))), hidden_gps=held_table,
                 hidden_fused_minus_gps_only=dict(value=float(diff.mean()), low=float(np.percentile(boot, 2.5)), high=float(np.percentile(boot, 97.5)), unit="m, median per car"),
-                savgol_against_smoother_ms2=gap, series=series)
+                savgol_against_smoother_ms2=gap)

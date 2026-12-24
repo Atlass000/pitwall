@@ -21,6 +21,7 @@ if not exist "local\store\pitwall.duckdb" (
     echo To add it later, copy your "local" folder next to this file and run this again.
   )
 )
+if exist "local\store\pitwall.duckdb" ".venv\Scripts\python.exe" -m pitwall.publish --if-old || goto failed
 if not exist "local\store\history.duckdb" ".venv\Scripts\python.exe" -m pitwall.history --download || goto failed
 ".venv\Scripts\python.exe" -m pytest -q || goto failed
 echo.

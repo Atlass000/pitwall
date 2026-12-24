@@ -109,6 +109,8 @@ def frames(entries, laps, circuit, form, upto=None):
                 warnings.simplefilter("ignore")
                 ref = np.where(counts >= 3, np.nanmedian(window, axis=0), np.nan)
                 rel = window / ref - 1
+                # The one value read from the lap in progress: whether it began in the pit lane. A car has already left the
+                # pits by then, so it is known at the cut. No time from that lap is used.
                 pitted = out[:, lo:k + 1] | np.pad(out[:, lo + 1:k + 1], ((0, 0), (0, 1)))
                 green = np.where(pitted, np.nan, rel)
                 pace10 = np.nanmedian(green, axis=1)

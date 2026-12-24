@@ -58,9 +58,12 @@ def before_the_start():
         out += [f"| {m} | {x['nll']:.3f} | {x['top1']:.1%} | {x['podium']:.3f} | {ci(x['vs_baseline'])} | {ci(b['winner_vs_form'][m]['vs_baseline'])} |" for m, x in b["winner"].items()]
         out += ["", "| Retirement model | Log loss | AUC | vs field rate (95% CI) |", "|---|---|---|---|", *[f"| {m} | {x['nll']:.4f} | {x['auc']:.3f} | {ci(x['vs_baseline'])} |" for m, x in b["retirement"].items()]]
         out += ["", "| Title method | Brier | vs leader (95% CI) | vs points gap (95% CI) |", "|---|---|---|---|", *[f"| {m} | {x['brier']:.3f} | {ci(x['vs_baseline'])} | {ci(b['title_vs_gap'][m]['vs_baseline'])} |" for m, x in b["title_vs_leader"].items()], ""]
+    first = r["title_first_scored"]["test"]["title_vs_leader"]
+    out += ["**The title table was scored twice.** The first run counted the races left from the season as it was finally run, which looks ahead. The table above uses the calendar known at each date. No setting was refitted. "
+            "The second run is development work. First scores on 2014 to 2022: " + ", ".join(f"{m} {x['brier']:.4f}" for m, x in first.items()) + ". Now: " + ", ".join(f"{m} {x['brier']:.4f}" for m, x in r["test"]["title_vs_leader"].items()) + ".", ""]
     d = r["decision"]
     out += [f"**Decision.** Winner: {d['winner']}. Retirement: {d['retirement']}. Title: {d['title']}. {d['note']}", "",
-            "The comparison with grid + form was added after the test was scored. The run was repeated once to add it and to save the forecasts. All scores were identical.", "",
+            "The comparison with grid + form was added after the test was scored. The run was repeated once to add it and to save the forecasts. All scores were identical. The grid baseline is an easy one: 13 races won from sixth or lower supply most of the gain, so read the last column too.", "",
             "Limits: retirement forecasts beat the average rate by a small margin and separate cars poorly (AUC near 0.6). Title scores rest on nine test seasons. The points-gap rule gives close to 0% to rivals who can still win late in a season, so the app shows the simulation beside it.", ""]
     return out
 

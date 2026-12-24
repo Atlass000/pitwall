@@ -9,7 +9,7 @@ from functools import lru_cache
 import numpy as np
 import pandas as pd
 
-from .config import REPORTS
+from .config import REPORTS, InputError
 from .etl import load
 from .features import NOMINAL
 
@@ -99,7 +99,7 @@ def causal_fits(first, season, round_):
     """Fits of earlier races only, pooled toward earlier races only."""
     past = {k: v for k, v in first.items() if v and k[:2] < (season, round_)}
     if not past:
-        raise ValueError("No earlier race with tyre data, so there is nothing to base a strategy on.")
+        raise InputError("No earlier race with tyre data, so there is nothing to base a strategy on.")
     era = {k: v for k, v in past.items() if k[0] == season} or past
     return past, era, pool(era.values())
 
@@ -229,17 +229,17 @@ def candidates(start, total, used, stops_max=2):
 def advise(season, circuit, lap, tyre, age, pace, used=None, gaps_behind=(), round_=1, draws=1500, seed=5):
     """Rank strategies. Returns time relative to the best plan with Monte Carlo uncertainty."""
     if tyre not in DRY:
-        raise ValueError("Dry-weather model only. Wet tyres have too few comparable laps.")
+        raise InputError("Dry-weather model only. Wet tyres have too few comparable laps.")
     if not np.isfinite(pace):
-        raise ValueError("Too early: this car has no normal lap time yet.")
+        raise InputError("Too early: this car has no normal lap time yet.")
     total = NOMINAL[circuit]
     if not 0 <= lap < total:
-        raise ValueError(f"Lap must be between 0 and {total - 1}")
+        raise InputError(f"Lap must be between 0 and {total - 1}")
     p = parameters(season, circuit, round_)
     used = list(used or [tyre])
     plans = candidates(lap, total, used)
     if not plans:
-        raise ValueError("No plan fits: this car has used one dry compound and too few laps remain for a normal stop.")
+        raise InputError("No plan fits: this car has used one dry compound and too few laps remain for a normal stop.")
     unit = pace / 100
     point = np.array([plan_cost(q, lap, total, tyre, age, p["beta"]) * unit + len(q) * p["pit_loss"] for q in plans])
     keep, seen = [], {}

@@ -204,9 +204,20 @@ def strength_model(year):
     return Order(STATE, 2., 6).fit(history(sources()[0], year))
 
 
+# Races on the official calendar after each round, where it changed once a season had begun: {year: {from round: total}}.
+# Sources and dates are in docs/PROTOCOL_V6.md. Other seasons use the calendar as it was run.
+CALENDAR = {2020: {1: 8, 2: 10, 4: 13, 7: 17}, 2021: {1: 23, 12: 22}, 2023: {1: 23, 6: 22}, 2026: {1: 24, 2: 22, 11: 23}}
+
+
+def races_planned(year, after, run):
+    """How many races the season was expected to have, judged after a round."""
+    known = CALENDAR.get(year, {})
+    return next((known[r] for r in sorted(known, reverse=True) if r <= after), run)
+
+
 @lru_cache(maxsize=512)
 def standing_after(year, after):
-    """Points, places and recent form after a round, from results up to that round and the published calendar."""
+    """Points, places and recent form after a round, from results up to that round. The sprints left come from the calendar as it was run."""
     data, results, sprint, races, _ = sources()
     cal = races[races.year == year]
     ids = cal[cal["round"] <= after].id
@@ -248,7 +259,8 @@ def title(year, after, draws=2000, drift=.5, team_drift=.5, seed=3, out=(), mode
     level[:, [i for i, d in enumerate(drivers) if d in out]] = -1e6
     total = np.tile(np.array([points.get(d, 0.) for d in drivers]), (draws, 1))
     tie = np.tile(np.array([sum(places[j].get(d, 0) * 10. ** (-3 * j) for j in places) for d in drivers]), (draws, 1))
-    events = [(scale(year) * (2 if year == 2014 and r == last else 1), True) for r in left["round"]]
+    races = max(races_planned(year, after, last) - after, 0)
+    events = [(scale(year) * (2 if year == 2014 and i == races - 1 else 1), True) for i in range(races)]
     events += [(scale(year, True), False)] * int(left.sprint_race_date.notna().sum())
     for pts, main in events:
         key = np.where(rng.random((draws, k)) < (fail if main else fail / 3), -1e5, level) + rng.gumbel(size=(draws, k))
@@ -259,7 +271,7 @@ def title(year, after, draws=2000, drift=.5, team_drift=.5, seed=3, out=(), mode
                 tie += (rank == j - 1) * 10. ** (-3 * j)
     champion = (total + tie + rng.random(total.shape) * 1e-12).argmax(1)
     chance = np.bincount(champion, minlength=k) / draws
-    best = float(sum(p[0] for p, _ in events)) + (len(left) if 2019 <= year <= 2024 else 0)
+    best = float(sum(p[0] for p, _ in events)) + (races if 2019 <= year <= 2024 else 0)
     rows = [dict(driver=d, team=field.constructor_id.iloc[i], points=float(points.get(d, 0)), title=float(chance[i]), mean=float(total[:, i].mean()), low=float(np.percentile(total[:, i], 5)), high=float(np.percentile(total[:, i], 95)),
                  best=float(points.get(d, 0) + best), can_win=bool(points.get(d, 0) + best >= max(points.values()))) for i, d in enumerate(drivers)]
     rows += [dict(driver=d, team=None, points=float(points[d]), title=0., mean=float(points[d]), low=float(points[d]), high=float(points[d]), best=float(points[d]), can_win=False) for d in gone]
@@ -267,7 +279,7 @@ def title(year, after, draws=2000, drift=.5, team_drift=.5, seed=3, out=(), mode
     ct = np.stack([(total - now)[:, team_of == i].sum(1) + con.get(t, 0) for i, t in enumerate(teams)], 1)
     share = np.bincount((ct + rng.random(ct.shape) * 1e-6).argmax(1), minlength=len(teams)) / draws
     constructors = [dict(team=t, points=float(con.get(t, 0)), title=float(share[i]), mean=float(ct[:, i].mean()), low=float(np.percentile(ct[:, i], 5)), high=float(np.percentile(ct[:, i], 95))) for i, t in enumerate(teams)]
-    return dict(year=year, after=after, remaining=len(left), sprints_left=int(left.sprint_race_date.notna().sum()), max_points=best, kind="simulated", drivers=sorted(rows, key=lambda r: (-r["title"], -r["points"])), constructors=sorted(constructors, key=lambda r: (-r["title"], -r["points"])))
+    return dict(year=year, after=after, remaining=races, sprints_left=int(left.sprint_race_date.notna().sum()), max_points=best, kind="simulated", drivers=sorted(rows, key=lambda r: (-r["title"], -r["points"])), constructors=sorted(constructors, key=lambda r: (-r["title"], -r["points"])))
 
 
 def gap_probability(points, available, beta):

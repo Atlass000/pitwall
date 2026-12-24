@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from dataclasses import replace
 
+from ..config import InputError
 from . import energy, vehicle
 from . import track as _track
 
@@ -33,9 +34,9 @@ LIMITATIONS = [
 def _number(params, name, low, high):
     value = params[name]
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ValueError(f"{name} must be a finite number")
+        raise InputError(f"{name} must be a finite number")
     if not low <= value <= high:
-        raise ValueError(f"{name} must be between {low:g} and {high:g}")
+        raise InputError(f"{name} must be between {low:g} and {high:g}")
     return value
 
 
@@ -60,14 +61,14 @@ def lap(params: dict | None = None) -> dict:
     p = {k: v for k, v in p.items() if v is not None}
     unknown = set(p) - set(DEFAULTS) - set(BOUNDS)
     if unknown:
-        raise ValueError(f"unknown parameters: {sorted(map(str, unknown))}")
+        raise InputError(f"unknown parameters: {sorted(map(str, unknown))}")
     p = {**DEFAULTS, **p}
     p["era"] = str(p["era"])
     for name, allowed in CHOICES.items():
         if p[name] not in allowed:
-            raise ValueError(f"{name} must be one of {list(allowed)}")
+            raise InputError(f"{name} must be one of {list(allowed)}")
     if not isinstance(p["sensitivities"], bool):
-        raise ValueError("sensitivities must be true or false")
+        raise InputError("sensitivities must be true or false")
     points = int(_number(p, "points", 50, _track.MAX_POINTS))
     era = p["era"]
     car = vehicle.CAR_2026 if era == "2026" else vehicle.CAR_2025
@@ -82,6 +83,7 @@ def lap(params: dict | None = None) -> dict:
     ref = REFERENCES.get((line.name, era))
     used = {k: getattr(car, f) for k, f in _FIELD.items()}
     out = dict(
+        kind="simulated",
         inputs=dict(track=line.name, era=era, strategy=p["strategy"], session=p["session"], **used),
         lap_time_s=round(float(r["lap_time"]), 3),
         track_length_m=round(line.length, 1),

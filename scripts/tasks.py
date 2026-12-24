@@ -21,7 +21,7 @@ T = [  # id, workstream, task, status, evidence, what is left
  ("M5-7", "Strategy", "Next-lap pit model", "VALIDATED", "Beats the tyre-age table on 2024 folds, 2025 and 2026. reports/pit_model_v6.json", "2025 and 2026 were used seasons, so those are development scores"),
  ("M5-3", "Driver intelligence", "Pace, team-mate, consistency, rating", "TESTED", "Drivers page", "Wet-weather and overtaking measures not built"),
  ("M5-4", "Driver intelligence", "Driver fingerprint on real telemetry", "BLOCKED", "", "Archive holds five minutes of one race"),
- ("M5-5", "Championship", "Title simulation with backtest", "VALIDATED", "Beat the leader rule on 2014 to 2022, tied the points-gap rule. The simpler rule is the default", "The gap rule is overconfident near the end of a season"),
+ ("M5-5", "Championship", "Title simulation with backtest", "VALIDATED", "Beat the leader rule on 2014 to 2022, tied the points-gap rule. The simpler rule is the default", "Rescored after the audit with the calendar known at each date. The gap rule is overconfident near the end of a season"),
  ("M6-1", "Physics", "Point-mass lap simulation, tyre and bicycle models", "TESTED", "29 analytic tests", "Not validated: 5 to 6 s slower than real laps"),
  ("M6-2", "Hybrid energy", "2014 to 2025 and 2026 energy rules", "TESTED", "Energy balance closes. Limits sourced in docs/ENERGY_SYSTEMS.md", "Two regulation values unconfirmed. MATLAB not run"),
  ("M6-3", "CFD and CAD", "Solved wing-in-ground-effect study", "TESTED", "27 converged SU2 runs. Lift matches NASA. docs/CFD_GUIDE.md", "Drag 8 to 13% high. Values below 0.2 chords depend on the mesh. Two-dimensional only"),
@@ -32,6 +32,7 @@ T = [  # id, workstream, task, status, evidence, what is left
  ("M9-2", "Frontend", "3D wing and 3D circuits", "TESTED", "26 outlines within 0.5% of the official length. tests/test_circuit.py", "No 3D car. Start line confirmed at Melbourne only. Car positions are estimates"),
  ("M9-3", "AI race engineer", "Explain forecast changes from the model", "TESTED", "/explain endpoint", "No chat or language model"),
  ("M10-1", "Independent auditor", "Audit by a separate agent", "COMPLETE", "docs/AUDIT.md. Test scores reproduced. All ten findings fixed or disclosed", "The fixes were checked by tests, not by a second audit"),
+ ("M10-2", "Independent auditor", "Audit of version 6", "COMPLETE", "docs/AUDIT_V6.md, scripts/audit_v6.py. Headline scores rebuilt and matched. No critical finding", "The builder made the fixes and tested them. The auditor did not look again"),
  ("M11-1", "Release", "Documentation and release archive", "IMPLEMENTED", "README, docs/", "Windows scripts not run on Windows"),
 ]
 KEYS = ("id", "workstream", "task", "status", "evidence", "remaining")

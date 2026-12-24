@@ -53,6 +53,49 @@ def test_impossible_values_become_null():
 
 
 # ---- leakage
+def test_a_lap_in_progress_gives_only_its_pit_exit(toy):
+    """A lapped car is on the road at the cut. Its unfinished lap may tell that it began in the pits, and nothing else."""
+    laps = toy[1].copy()
+    slow = laps.driver_number == 12
+    laps.loc[slow, "lap_duration"] *= 1.04
+    laps.loc[slow, "date_start"] = laps[slow].date_start.min() + pd.to_timedelta(laps[slow].lap_duration.shift(fill_value=0).cumsum(), unit="s")
+    full = race(toy, laps)
+    k = 40
+    cut = laps.date_start.min() + pd.Timedelta(seconds=float(full["cut"][k]))
+    ends = laps.date_start + pd.to_timedelta(laps.lap_duration, unit="s")
+    assert (slow & (ends <= cut)).sum() < k + 1  # it really is behind
+    broken = laps.copy()
+    broken.loc[ends > cut, "lap_duration"] = 300.
+    broken.loc[laps.date_start > cut, "is_pit_out_lap"] = True
+    np.testing.assert_allclose(race(toy, broken)["X"][:k + 1], full["X"][:k + 1], atol=1e-4)
+
+
+def test_a_changed_model_file_is_refused(tmp_path, monkeypatch):
+    from pitwall import config
+    monkeypatch.setattr(config, "MODELS", tmp_path)
+    config.save_model("a.pkl", [1, 2])
+    config.save_model("b.pkl", "x")
+    assert config.load_model("a.pkl") == [1, 2] and config.load_model("b.pkl") == "x"
+    (tmp_path / "a.pkl").write_bytes(b"other")
+    with pytest.raises(RuntimeError, match="SHA256SUMS"):
+        config.load_model("a.pkl")
+
+
+def test_published_models_match_their_checksums():
+    import hashlib
+
+    from pitwall import config
+    sums = config._sums()
+    assert set(sums) == {f.name for f in MODELS.glob("*.pkl")}
+    assert all(hashlib.sha256((MODELS / n).read_bytes()).hexdigest() == h for n, h in sums.items())
+
+
+def test_no_telemetry_series_is_published():
+    """Converted provider telemetry stays private, see docs/DATA_LICENSES.md."""
+    from pitwall.config import REPORTS
+    assert "series" not in json.loads((REPORTS / "statistics.json").read_text())["telemetry"]
+
+
 def test_future_laps_cannot_change_a_snapshot(toy):
     """Corrupt everything that had not happened by each cut. Features must not move."""
     full = race(toy)
@@ -263,11 +306,9 @@ def test_host_and_file_access_are_restricted(client):
 
 @has_store
 def test_saved_model_reproduces_reported_score():
-    import pickle
-
-    from pitwall.config import REPORTS
+    from pitwall.config import REPORTS, load_model
     from pitwall.features import dataset
-    b = pickle.loads((MODELS / "race_frozen.pkl").read_bytes())
+    b = load_model("race_frozen.pkl")
     report = json.loads((REPORTS / "race_model.json").read_text())
     d = [r for r in dataset() if r["season"] == 2025]
     p = predict.apply_temperature([b["models"][b["chosen"]].predict(r) for r in d], d, b["temperature"][b["chosen"]])

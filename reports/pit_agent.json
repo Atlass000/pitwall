@@ -15,40 +15,43 @@
  "train_races": 32,
  "test_races": 14,
  "test_starts": 42,
+ "resampled": "races",
  "results": {
   "Habits of real teams": {
    "mean_place": 10.60375,
    "vs_fixed": {
-    "mean": 2.1550595238095234,
-    "low": 2.018563988095238,
-    "high": 2.2830952380952376,
+    "mean": 2.155059523809524,
+    "low": 2.0318437499999997,
+    "high": 2.270773809523809,
     "races_better": 0,
-    "races": 42
+    "races": 14
    },
    "vs_habits": {
     "mean": 0.0,
     "low": 0.0,
     "high": 0.0,
     "races_better": 0,
-    "races": 42
-   }
+    "races": 14
+   },
+   "starts_better": 0
   },
   "One stop at mid-race": {
    "mean_place": 8.441845238095237,
    "vs_fixed": {
-    "mean": -0.006845238095238002,
-    "low": -0.023988095238095128,
-    "high": 0.010416666666666763,
-    "races_better": 21,
-    "races": 42
+    "mean": -0.00684523809523796,
+    "low": -0.022500000000000093,
+    "high": 0.010357142857143209,
+    "races_better": 8,
+    "races": 14
    },
    "vs_habits": {
-    "mean": -2.1619047619047618,
-    "low": -2.2894702380952383,
-    "high": -2.024991071428571,
-    "races_better": 42,
-    "races": 42
-   }
+    "mean": -2.161904761904762,
+    "low": -2.269049107142858,
+    "high": -2.0474389880952386,
+    "races_better": 14,
+    "races": 14
+   },
+   "starts_better": 21
   },
   "Best fixed stop lap": {
    "mean_place": 8.448690476190476,
@@ -57,32 +60,34 @@
     "low": 0.0,
     "high": 0.0,
     "races_better": 0,
-    "races": 42
+    "races": 14
    },
    "vs_habits": {
-    "mean": -2.1550595238095234,
-    "low": -2.2830952380952376,
-    "high": -2.018563988095238,
-    "races_better": 42,
-    "races": 42
-   }
+    "mean": -2.155059523809524,
+    "low": -2.270773809523809,
+    "high": -2.0318437499999997,
+    "races_better": 14,
+    "races": 14
+   },
+   "starts_better": 0
   },
   "Agent": {
    "mean_place": 9.332738095238096,
    "vs_fixed": {
-    "mean": 0.8840476190476191,
-    "low": 0.7987485119047618,
-    "high": 0.9702395833333336,
+    "mean": 0.8840476190476197,
+    "low": 0.7999970238095242,
+    "high": 0.9728571428571425,
     "races_better": 0,
-    "races": 42
+    "races": 14
    },
    "vs_habits": {
-    "mean": -1.2710119047619046,
-    "low": -1.384474702380952,
-    "high": -1.1516026785714282,
-    "races_better": 42,
-    "races": 42
-   }
+    "mean": -1.2710119047619042,
+    "low": -1.3925654761904753,
+    "high": -1.1479151785714279,
+    "races_better": 14,
+    "races": 14
+   },
+   "starts_better": 0
   }
  }
 }

@@ -98,25 +98,25 @@ def drivers(q: str = Query("", max_length=40), limit: int = Query(20, ge=1, le=1
 
 
 @lru_cache(maxsize=128)
-def title_chances(year, after):
+def title_chances(year, after, out=()):
     names = store()[1]
-    sim = forecast.title(year, after, 3000, forecast.SETTINGS["drift"], forecast.SETTINGS["team_drift"])
+    sim = forecast.title(year, after, 3000, forecast.SETTINGS["drift"], forecast.SETTINGS["team_drift"], out=out)
     gap = forecast.gap_probability([d["points"] for d in sim["drivers"]], sim["max_points"], forecast.SETTINGS["beta"])
     if not sim["remaining"]:
         gap = np.array([d["title"] for d in sim["drivers"]])
-    table = [dict(driver=names.get(d["driver"], d["driver"]), team=names.get(d["team"], d["team"]), points=d["points"], chance=round(float(g), 4), simulated=round(d["title"], 4), low=d["low"], high=d["high"], can_win=d["can_win"])
+    table = [dict(id=d["driver"], driver=names.get(d["driver"], d["driver"]), team=names.get(d["team"], d["team"]), points=d["points"], chance=None if out else round(float(g), 4), simulated=round(d["title"], 4), low=d["low"], high=d["high"], can_win=d["can_win"])
              for d, g in zip(sim["drivers"], gap)]
-    return dict(year=year, after=after, remaining=sim["remaining"], max_points=sim["max_points"], drivers=sorted(table, key=lambda d: (-d["chance"], -d["points"])), constructors=[dict(c, team=names.get(c["team"], c["team"])) for c in sim["constructors"]],
-                kind=dict(chance="predicted", simulated="simulated", points="measured"), note=forecast.DECISION["note"])
+    return dict(year=year, after=after, remaining=sim["remaining"], max_points=sim["max_points"], drivers=sorted(table, key=lambda d: (-d["simulated" if out else "chance"], -d["points"])), constructors=[dict(c, team=names.get(c["team"], c["team"])) for c in sim["constructors"]],
+                kind=dict(chance="predicted", simulated="simulated", points="measured"), note="The points-gap rule cannot answer this question, so only the simulation is shown." if out else forecast.DECISION["note"])
 
 
 @router.get("/title/{year}/{after}")
-def title(year: Annotated[int, Path(ge=2004, le=2026)], after: Annotated[int, Path(ge=1, le=30)]):
+def title(year: Annotated[int, Path(ge=2004, le=2026)], after: Annotated[int, Path(ge=1, le=30)], out: str = Query("", pattern="^[a-z-]{0,60}$")):
     t, _ = store()
     last = int(t["races"][t["races"].year == year]["round"].max())
     if after > last:
         raise HTTPException(404, f"The season has {last} rounds")
-    return title_chances(year, after)
+    return title_chances(year, after, (out,) if out else ())
 
 
 @router.get("/forecast-report")

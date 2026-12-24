@@ -10,6 +10,8 @@ from dataclasses import dataclass, field, fields, replace
 
 import numpy as np
 
+from ..config import InputError
+
 G = 9.81
 V_MAX = 130.0  # numerical ceiling only, m/s
 
@@ -111,12 +113,12 @@ def bicycle(car: Car, speed: float, ay: float) -> dict:
         load = car.mass * G * lever / car.wheelbase + aero * down
         inner, outer = load / 2 - roll * transfer, load / 2 + roll * transfer
         if inner < 0:
-            raise ValueError(f"{name} inside wheel lifts at ay={ay:.2f} m/s2")
+            raise InputError(f"{name} inside wheel lifts at ay={ay:.2f} m/s2")
         need = car.mass * abs(ay) * lever / car.wheelbase
         fy = lambda al: sum(float(pacejka_fy(al, w, float(friction(car, w)))) for w in (inner, outer))
         peak = math.radians(8.5)
         if need > fy(peak):
-            raise ValueError(f"{name} axle cannot supply ay={ay:.2f} m/s2 at {speed:.1f} m/s")
+            raise InputError(f"{name} axle cannot supply ay={ay:.2f} m/s2 at {speed:.1f} m/s")
         axles[name] = dict(load_n=load, inner_n=inner, outer_n=outer, fy_n=need, fy_max_n=fy(peak),
                            slip_rad=brentq(lambda al: fy(al) - need, 0, peak) if need else 0.0)
     slip = axles["front"]["slip_rad"] - axles["rear"]["slip_rad"]

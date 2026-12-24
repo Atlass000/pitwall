@@ -43,11 +43,11 @@ The wear rate is 0.054% of lap time per lap, measured on 2023 and 2024 only. The
 
 Fitted Q iteration. The agent plays races from lap 3, sometimes tries stops at random, and learns the expected finishing place of stopping and of staying out. It sees laps left, tyre age, stops made, caution state, position and the gaps ahead and behind. It then plays the better choice and learns again, three times over.
 
-Average finishing place on 42 starts from races it never trained on, all with the same luck:
+Average finishing place on 42 starts from 14 races of 2024 that the agent never trained on, all with the same luck. Intervals resample races. Those circuits did appear in its training races, and the simulator itself was fitted on all races of 2023 and 2024. So this tests the agent inside the simulator, not the simulator:
 
 | Strategy | Average finish | Against the best fixed stop |
 |---|---|---|
-| Habits of real teams | 10.60 | +2.16 (+2.02 to +2.28) |
+| Habits of real teams | 10.60 | +2.16 (+2.03 to +2.27) |
 | One stop at mid-race | 8.44 | -0.01 (-0.02 to +0.01) |
 | Best fixed stop lap | 8.45 |  |
 | Agent | 9.33 | +0.88 (+0.80 to +0.97) |

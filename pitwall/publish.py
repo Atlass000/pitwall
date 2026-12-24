@@ -1,11 +1,11 @@
 """Write out-of-sample race forecasts for the API. 2023 gets none: it only ever served as training data."""
 import json
-import pickle
+import sys
 
 import numpy as np
 import pandas as pd
 
-from .config import MODELS, REPORTS, STORE
+from .config import FORECASTS, REPORTS, STORE, forecasts_current, load_model
 from .features import dataset
 from .pits import PitModel, PitTable, pit_scores, study_v6
 from .pits import study as pit_study
@@ -30,7 +30,7 @@ def rows(d, p, T, b, base_T, stop, source):
 
 def main():
     data = dataset()
-    bundle = pickle.loads((MODELS / "race_frozen.pkl").read_bytes())
+    bundle = load_model("race_frozen.pkl")
     name, T = bundle["chosen"], bundle["temperature"]
     dev = [d for d in data if d["season"] <= 2024]
     out, seen = [], {m: [] for m in FACTORY}
@@ -57,6 +57,7 @@ def main():
     frame = pd.concat(out, ignore_index=True)
     (STORE / "published").mkdir(parents=True, exist_ok=True)
     frame.to_parquet(STORE / "published" / "forecasts.parquet", compression="zstd", index=False)
+    (STORE / "published" / "version.txt").write_text(FORECASTS)
     print(len(frame), "forecast rows")
     print(json.dumps(report, indent=1))
     pit_study(data, pit, bundle["models"]["GRU"])
@@ -64,4 +65,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--if-old" in sys.argv and forecasts_current():
+        print("The published forecasts are up to date")
+    else:
+        main()
