@@ -31,7 +31,7 @@ DB = STORE / "pitwall.duckdb"
 TABLES = ("laps", "results", "stints", "pit", "weather", "race_control", "position", "intervals", "car_data", "location", "races", "drivers", "standings", "neutral")
 
 
-NO_TIMING = "This page needs the race timing data, which is not included because of its licence. History, forecasts before the start, the wing study, statistics and research work without it. See README.md."
+NO_TIMING = "This page needs the race timing data, which is not included because of its licence. History, forecasts before the start, circuit outlines, the wing study, statistics and research work without it. See README.md."
 
 
 def query(sql, *args):

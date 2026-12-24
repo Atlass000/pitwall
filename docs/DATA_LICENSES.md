@@ -11,6 +11,7 @@ What this means for the project:
 - `local/` is excluded from Git. Do not publish raw or converted provider data until OpenF1 confirms that its licence covers the timing data.
 - Credit every source wherever charts or numbers are shown, and keep the project non-commercial.
 - `reports/prerace_v6.parquet` and `reports/forecast_v6.json` come from F1DB only and may be shared with credit.
+- `pitwall/engineering/tracks/albert_park.json` is an averaged line computed from OpenF1 positions. Treat it as non-commercial, with credit to OpenF1.
 - Other trained weights and reports derive from OpenF1 and Jolpica data. Treat them as non-commercial too.
 - F1, Formula 1 and team names belong to their owners. No logos, broadcast footage or team artwork are used.
 - The Archivo typeface is under the SIL Open Font License.
