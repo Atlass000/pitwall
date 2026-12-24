@@ -2,8 +2,10 @@
 
 Reads only the hash-addressed cache written by collect.py / pitwall.collector. Every file is
 re-hashed before use. Run: python -m pitwall.etl
+
+Live gaps, car telemetry and positions are written one session at a time (telemetry/partition.py), because a season of them does not fit
+in memory. Sessions that are not Grands Prix go to tables of their own, `other_laps` and so on, so that no race study picks them up.
 """
-import hashlib
 import json
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -12,48 +14,24 @@ from urllib.parse import parse_qs, urlsplit
 import duckdb
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from .config import RAW, STORE
+from .telemetry import coverage as measured
+from .telemetry import partition
+from .telemetry import raw as archive
+from .telemetry.partition import HIGH
+from .telemetry.schema import KEYS, LIMITS, arrow, clean  # noqa: F401 - the rules are used through this module too
 
 OPEN_TABLES = ("drivers", "laps", "stints", "pit", "weather", "race_control", "position",
                "intervals", "car_data", "location")
-KEYS = {
-    "drivers": ["session_key", "driver_number"],
-    "laps": ["session_key", "driver_number", "lap_number"],
-    "stints": ["session_key", "driver_number", "stint_number"],
-    "pit": ["session_key", "driver_number", "date"],
-    "weather": ["session_key", "date"],
-    "race_control": ["session_key", "date", "message"],
-    "position": ["session_key", "driver_number", "date"],
-    "intervals": ["session_key", "driver_number", "date"],
-    "car_data": ["session_key", "driver_number", "date"],
-    "location": ["session_key", "driver_number", "date"],
-}
-# Physically plausible limits. Values outside are counted and nulled, never invented.
-LIMITS = {
-    "laps": {"lap_duration": (50, 4000), "st_speed": (30, 390), "i1_speed": (30, 390), "i2_speed": (30, 390)},
-    "pit": {"lane_duration": (8, 4000), "stop_duration": (1.0, 4000)},
-    "weather": {"air_temperature": (-5, 55), "track_temperature": (-5, 75), "humidity": (0, 100)},
-    "car_data": {"speed": (0, 390), "rpm": (0, 16000), "throttle": (0, 100), "brake": (0, 100), "n_gear": (0, 8)},
-}
 
 
 def read_cache(raw=RAW):
     """Yield (source, endpoint path, query, record, parsed json). Raises on a corrupt file."""
-    for source in ("open", "jol"):
-        folder = raw / source
-        if not folder.exists():
-            continue
-        for item in sorted(folder.iterdir()):
-            latest = item / "latest.json"
-            if not latest.exists():
-                continue
-            record = json.loads(latest.read_text())
-            body = (item / (record["sha256"] + ".json")).read_bytes()
-            if hashlib.sha256(body).hexdigest() != record["sha256"]:
-                raise ValueError(f"Hash mismatch for {record['url']}")
-            url = urlsplit(record["url"])
-            yield source, url.path, parse_qs(url.query), record, json.loads(body)
+    for item in archive.items(raw):
+        yield item.source, item.path, parse_qs(urlsplit(item.record["url"]).query), item.record, json.loads(item.body())
 
 
 def seconds(text):
@@ -63,22 +41,6 @@ def seconds(text):
     for part in str(text).split(":"):
         total = total * 60 + float(part)
     return total
-
-
-def clean(name, frame, issues):
-    before = len(frame)
-    frame = frame.drop_duplicates(KEYS[name], keep="last")
-    if before != len(frame):
-        issues.append(dict(table=name, check="duplicate key", rows=before - len(frame), action="kept last"))
-    for column, (low, high) in LIMITS.get(name, {}).items():
-        if column not in frame:
-            continue
-        values = pd.to_numeric(frame[column], errors="coerce")
-        wrong = values.notna() & ~values.between(low, high)
-        if wrong.any():
-            issues.append(dict(table=name, check=f"{column} outside [{low}, {high}]", rows=int(wrong.sum()), action="set to null"))
-        frame[column] = values.mask(wrong)
-    return frame
 
 
 def classification(pages):
@@ -198,14 +160,18 @@ def neutral_windows(race_control):
 def build(raw=RAW, store=STORE):
     tables = store / "tables"
     tables.mkdir(parents=True, exist_ok=True)
-    parts, jol, sessions, manifest, issues = defaultdict(list), defaultdict(list), [], [], []
-    for source, path, query, record, data in read_cache(raw):
-        name = path.rstrip("/").split("/")[-1]
-        count = len(data) if source == "open" else int(data["MRData"]["total"])
-        manifest.append(dict(source=source, endpoint=name, url=record["url"], sha256=record["sha256"],
-                             bytes=record["bytes"], retrieved_utc=record["retrieved_utc"], records=count))
+    parts, high, jol, sessions, manifest, issues = defaultdict(list), defaultdict(list), defaultdict(list), [], [], []
+    for item in archive.items(raw):
+        name, source, record = item.endpoint, item.source, item.record
+        row = dict(source=source, endpoint=name, url=record["url"], sha256=record["sha256"], bytes=record["bytes"], retrieved_utc=record["retrieved_utc"])
+        manifest.append(row)
+        if source == "open" and name in HIGH and item.session:
+            high[name, item.session].append((item, row))  # opened later, one session at a time
+            continue
+        data = json.loads(item.body())
+        row["records"] = len(data) if source == "open" else int(data["MRData"]["total"])
         if source == "jol":
-            jol[path].append((int(query.get("offset", ["0"])[0]), data["MRData"]))
+            jol[item.path].append((int(item.query.get("offset", "0")), data["MRData"]))
         elif name == "sessions":
             sessions.extend(data)
         elif name in OPEN_TABLES and data:
@@ -218,7 +184,7 @@ def build(raw=RAW, store=STORE):
     results = classification(pages)
     for path, items in jol.items():
         if path.endswith("/results/"):
-            total = int(items[0][1]["total"])
+            total = max(int(m["total"]) for _, m in items)  # the pages of a running season were asked for at different times
             season = int(path.split("/")[-3])
             got = int((results.season == season).sum())
             if got != total:
@@ -241,6 +207,7 @@ def build(raw=RAW, store=STORE):
     calendar["session_key"] = pd.array(keys, dtype="Int64")
     out["races"] = calendar
     out["sessions"] = session
+    grands_prix = set(calendar.session_key.dropna().astype(int))
 
     for name, frames in parts.items():
         frame = pd.concat(frames, ignore_index=True)
@@ -250,14 +217,15 @@ def build(raw=RAW, store=STORE):
         if name == "laps":
             for column in [c for c in frame if c.startswith("segments_")]:
                 frame[column] = frame[column].map(lambda v: json.dumps(v) if isinstance(v, list) else None)
-        if name == "intervals":  # "+1 LAP" strings are kept as laps down, seconds as numbers
-            for column in ("gap_to_leader", "interval"):
-                text = frame[column].astype("string")
-                frame[column + "_laps"] = pd.to_numeric(text.str.extract(r"\+(\d+) LAP")[0], errors="coerce")
-                frame[column] = pd.to_numeric(frame[column], errors="coerce")
+        race = frame.session_key.isin(grands_prix)
+        if not race.all():
+            out["other_" + name] = clean(name, frame[~race].copy(), [])
+            frame = frame[race]
         out[name] = clean(name, frame.copy(), issues)
-    if "race_control" in out:
-        out["neutral"] = neutral_windows(out["race_control"])
+    for name in OPEN_TABLES:
+        if name not in out and name not in HIGH:  # nothing archived yet: an empty table, so that every query still has an answer
+            out[name] = arrow(name).empty_table().to_pandas()
+    out["neutral"] = neutral_windows(out["race_control"])
 
     out["laps"] = patch_laps(out["laps"], jol, results, calendar, out["pit"], issues)
 
@@ -277,34 +245,106 @@ def build(raw=RAW, store=STORE):
 
     for name, frame in out.items():
         temp = tables / (name + ".tmp")
-        frame.to_parquet(temp, compression="zstd", index=False)
-        temp.replace(tables / (name + ".parquet"))
+        if len(frame):
+            frame.to_parquet(temp, compression="zstd", index=False)
+        else:  # without rows pandas cannot know the types
+            pq.write_table(arrow(name).empty_table() if name in KEYS else pa.Table.from_pandas(frame, preserve_index=False), temp)
+        archive.swap(temp, tables / (name + ".parquet"))
+    refused = archive.failures(raw)
+    if refused:  # what was asked for in vain, with the reason
+        pd.DataFrame([dict(url=u, **f) for u, f in refused.items()]).to_parquet(tables / "failures.parquet", index=False)
+    for file in [*tables.glob("other_*.parquet"), *tables.glob("failures.parquet")]:
+        if file.stem not in out and not (refused and file.stem == "failures"):
+            file.unlink()
+    counts = {k: len(v) for k, v in out.items()}
+    stored = high_rate(high, tables, issues)
+    lap_coverage(stored, pd.concat([out["laps"], out["other_laps"]]) if "other_laps" in out else out["laps"], store)
+    for name in HIGH:
+        counts[name] = sum(f["rows"] for (n, _), f in stored.items() if n == name)
     pd.DataFrame(manifest).to_parquet(tables / "manifest.parquet", index=False)
-
-    db = store / "pitwall.duckdb"
-    db.unlink(missing_ok=True)
-    with duckdb.connect(str(db)) as con:
-        for file in sorted(tables.glob("*.parquet")):
-            con.execute(f'CREATE TABLE "{file.stem}" AS SELECT * FROM read_parquet(?)', [str(file)])
+    database(store)
+    foreign = sorted({urlsplit(m["url"]).hostname for m in manifest} - archive.HOSTS)
+    if foreign:
+        (store / "SYNTHETIC.txt").write_text(f"Some answers came from {', '.join(foreign)} and not from a provider. Not Formula 1 data.\n")
+    else:
+        (store / "SYNTHETIC.txt").unlink(missing_ok=True)
     report = dict(built_utc=datetime.now(timezone.utc).isoformat(), cached_responses=len(manifest),
-                  hash_failures=0, rows={k: len(v) for k, v in sorted(out.items())}, issues=issues,
-                  coverage=coverage(out))
+                  hash_failures=0, rows=dict(sorted(counts.items())), issues=issues,
+                  coverage=coverage(out, {k: f["rows"] for k, f in stored.items()}), sessions_reused=sum(bool(f.get("reused")) for f in stored.values()))
     (store / "quality.json").write_text(json.dumps(report, indent=2, default=str))
     return report
 
 
-def coverage(out):
+def high_rate(high, tables, issues):
+    """One Parquet file per session for the large endpoints. Returns what each file says about itself."""
+    stored = {}
+    for (name, session), pairs in sorted(high.items()):
+        facts = stored[name, session] = partition.write(name, session, [i for i, _ in pairs], tables)
+        for item, row in pairs:
+            row["records"] = facts["records"][item.folder.name]
+    for name in HIGH:
+        (tables / (name + ".parquet")).unlink(missing_ok=True)  # version 6 kept one file for all sessions
+        for file in (tables / name).glob("*.parquet"):
+            if (name, int(file.stem)) not in stored:
+                file.unlink()
+    issues += partition.join([i for f in stored.values() for i in f["issues"]])
+    return stored
+
+
+def lap_coverage(stored, laps, store):
+    """How much of every lap was sampled, for the sessions that have telemetry. Worked out again only when the samples or the laps changed."""
+    folder = store / "tables"
+    sessions = sorted({session for name, session in stored if name in measured.FEEDS})
+    for session in sessions:
+        mine = laps[laps.session_key == session][["session_key", "driver_number", "lap_number", "date_start", "lap_duration"]]
+        made_from = partition.fingerprint(mine, *(stored.get((name, session), {}).get("made_from") for name in measured.FEEDS))
+        files = [folder / name / f"{session}.parquet" for name in ("telemetry_laps", "telemetry_cars")]
+        if len(mine) and any(partition.about(f).get("made_from") != made_from for f in files):
+            for file, frame in zip(files, measured.measure(session, mine, *(load(name, store, session) for name in measured.FEEDS))):
+                partition.keep(file, frame, made_from)
+    for name in ("telemetry_laps", "telemetry_cars"):
+        for file in (folder / name).glob("*.parquet"):
+            if int(file.stem) not in sessions:
+                file.unlink()
+
+
+def database(store):
+    """All tables in one DuckDB file. It is made beside the old one and swapped in, so that a failure leaves the old one working."""
+    tables, new = store / "tables", store / "pitwall.duckdb.new"
+    new.unlink(missing_ok=True)
+    with duckdb.connect(str(new)) as con:
+        con.execute("SET memory_limit = '1GB'")  # DuckDB streams from Parquet and would otherwise take most of the memory it finds
+        for file in sorted(tables.glob("*.parquet")):
+            con.execute(f'CREATE TABLE "{file.stem}" AS SELECT * FROM read_parquet(?)', [str(file)])
+        for name in (*HIGH, "telemetry_laps", "telemetry_cars"):
+            files = [str(f) for f in sorted((tables / name).glob("*.parquet"))]
+            if files:
+                con.execute(f'CREATE TABLE "{name}" AS SELECT * FROM read_parquet(?)', [files])
+            elif name in HIGH:
+                con.register("nothing", arrow(name).empty_table())
+                con.execute(f'CREATE TABLE "{name}" AS SELECT * FROM nothing')
+                con.unregister("nothing")
+    archive.swap(new, store / "pitwall.duckdb")
+
+
+def coverage(out, high):
+    """Whether a race has any rows at all. How complete they are is told by telemetry/coverage.py."""
     rows = []
     for r in out["races"].itertuples():
         row = dict(season=int(r.season), round=int(r.round), race=r.race)
         for name in OPEN_TABLES:
-            row[name] = bool(name in out and (out[name].session_key == r.session_key).any())
+            row[name] = bool(high.get((name, r.session_key)) if name in HIGH else (out[name].session_key == r.session_key).any())
         rows.append(row)
     return rows
 
 
-def load(name, store=STORE):
-    return pd.read_parquet(store / "tables" / (name + ".parquet"))
+def load(name, store=STORE, session=None):
+    """One table. Live gaps, car telemetry and positions can be large: name a `session` to read only that one."""
+    file, only = store / "tables" / (name + ".parquet"), None if session is None else [("session_key", "==", session)]
+    if file.exists() or name not in HIGH:
+        return pd.read_parquet(file, filters=only)
+    files = sorted((store / "tables" / name).glob("*.parquet" if session is None else f"{session}.parquet"))
+    return pd.concat([pd.read_parquet(f) for f in files], ignore_index=True) if files else arrow(name).empty_table().to_pandas()
 
 
 if __name__ == "__main__":
