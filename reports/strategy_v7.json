@@ -2355,5 +2355,58 @@
    "races": 6,
    "dry_to_wet": 48
   }
+ },
+ "optimiser": {
+  "kind": "simulated",
+  "races": 33,
+  "situations": 297,
+  "draws": 400,
+  "extra_seconds_against_dp_reacting": {
+   "dp_fixed_plan": {
+    "mean": 0.2050063081033925,
+    "low": 0.1496277054435929,
+    "high": 0.2668673739510648,
+    "races_better": 0,
+    "races": 33
+   },
+   "v6_search": {
+    "mean": 0.2285551886074896,
+    "low": 0.16974177678644747,
+    "high": 0.2919792559407633,
+    "races_better": 0,
+    "races": 33
+   },
+   "monte_carlo": {
+    "mean": 0.3111435243617111,
+    "low": 0.24159261852245342,
+    "high": 0.3857221134792372,
+    "races_better": 0,
+    "races": 33
+   },
+   "half_distance": {
+    "mean": 2.92544930668641,
+    "low": 2.3650890196461956,
+    "high": 3.5235606067232697,
+    "races_better": 0,
+    "races": 33
+   },
+   "usual_life": {
+    "mean": 5.318350087238473,
+    "low": 4.060115450382388,
+    "high": 6.636538731508517,
+    "races_better": 0,
+    "races": 33
+   }
+  },
+  "without_cautions": {
+   "v6_search_behind_exact_s": 0.00016367648845816318,
+   "largest_s": 0.04861191707192347,
+   "search_equals_exact": 0.9966329966329966,
+   "lowest_s": -4.263256414560601e-14
+  }
+ },
+ "save": {
+  "races": 46,
+  "pairs": 1182
  }
 }

@@ -250,3 +250,90 @@ def no_window(lap, total, plans, costs, tyre, age):
     if gain >= 0:
         return None
     return f"New tyres would win back less time over the last {left} laps than the stop costs. The best stop still loses {-gain:.1f} s."
+
+
+def expected(plan, lap, total, costs, tyre, age, slow=False):
+    """Expected cost of a fixed plan, by hand and not through the recursion."""
+    p, stops, offset, wear, i, cost = slow_chance(lap, total, costs, slow), dict(plan), costs.offset(), costs.wear(), DRY.index(tyre), 0.
+    for k in range(lap + 1, total + 1):
+        q = p[k - lap - 1]
+        cost += (1 - q) * (offset[i] + wear[i] * age)
+        age += 1
+        if k in stops:
+            cost += (1 - q) * costs.stop + q * costs.stop_slow
+            i, age = DRY.index(stops[k]), 0
+    return cost
+
+
+def window(plan, lap, total, costs, rules, tyre, age, used, sets, slow):
+    """Seconds lost by moving the first stop to any other legal lap, the rest of the plan unchanged."""
+    if not plan:
+        return []
+    base, c, rest = expected(plan, lap, total, costs, tyre, age, slow), plan[0][1], plan[1:]
+    out = []
+    for k in range(lap + 1, rest[0][0] if rest else total):
+        q = [(k, c), *rest]
+        if legal(q, lap, total, rules, tyre, age, used, sets):
+            out.append(dict(lap=k, loss_s=round(expected(q, lap, total, costs, tyre, age, slow) - base, 2)))
+    return out
+
+
+def on_caution(act, lap, total, tyre, age, used, sets, rules):
+    """Laps on which a caution should bring the car in, if it is still on its present set then: [(first, last, compound), ...]."""
+    i, m, s, out = DRY.index(tyre), bits(used), min(sets, rules.sets) - 1, []
+    for k in range(lap + 1, total):
+        c = int(act[k][1, i, age + k - lap - 1, m, s])
+        if c < 0:
+            continue
+        if out and out[-1][1] == k - 1 and out[-1][2] == DRY[c]:
+            out[-1][1] = k
+        else:
+            out.append([k, k, DRY[c]])
+    return out
+
+
+def advise(lap, total, costs, rules, tyre, age, used, sets=1, slow=False, spread=None, draws=600, seed=5):
+    """Everything the page needs about one decision. Costs are seconds until the flag. `spread` holds standard errors of beta.
+
+    A plan is fixed now. The next step comes from the driver who may still react to a caution, so it can say 'wait' where the best fixed plan stops at once."""
+    left = total - lap
+    if left < 1:
+        raise ValueError(f"no racing lap left: lap {lap} of {total}")
+    plans = fixed(lap, total, costs, rules, tyre, age, used, sets, slow)
+    out = dict(kind="simulated", laps_to_go=left, no_window=no_window(lap, total, plans, costs, tyre, age), step=None, plans=[], window=[], if_caution=[])
+    if not plans:
+        out["impossible"] = "No plan can meet the tyre rules any more."
+        if left > 1:
+            return out
+        plans = {0: (expected([], lap, total, costs, tyre, age, slow), [])}
+    ranked = sorted(plans.values(), key=lambda v: v[0])
+    rng = np.random.default_rng(seed)
+    beta = np.array(costs.beta) + rng.normal(size=(draws, 6)) * (np.zeros(6) if spread is None else spread)
+    noise = np.column_stack([beta[:, 1], np.zeros(draws), beta[:, 2]]) * costs.lap / 100, np.maximum(beta[:, 3:], 0) * costs.lap / 100
+    races = luck(lap, total, costs, draws, rng, slow)
+    times = np.stack([play(p, races, lap, total, costs, tyre, age, noise=noise)[0] for _, p in ranked], 1)
+    first = (times == times.min(1, keepdims=True)) / (times == times.min(1, keepdims=True)).sum(1, keepdims=True)
+    for j, (cost, plan) in enumerate(ranked):
+        d = times[:, j] - times[:, 0]
+        out["plans"].append(dict(stops=[dict(lap=int(k), compound=c) for k, c in plan], delta_s=round(cost - ranked[0][0], 2), low_s=round(float(np.percentile(d, 10)), 2), high_s=round(float(np.percentile(d, 90)), 2), quickest_share=round(float(first[:, j].mean()), 3)))
+    step = choices(lap, total, costs, rules, tyre, age, used, sets, slow)
+    if step and "impossible" not in out:
+        best = min(DRY, key=step.get)
+        if step[best] < step["stay"]:
+            out["step"] = dict(stop=True, compound=best, better_by_s=round(min(step["stay"] - step[best], NEVER), 2), forced=step["stay"] >= NEVER / 2)
+        else:
+            out["step"] = dict(stop=False, compound=None, better_by_s=round(min(step[best] - step["stay"], NEVER), 2), forced=step[best] >= NEVER / 2)
+        out["window"] = window(ranked[0][1], lap, total, costs, rules, tyre, age, used, sets, slow)
+        _, act = solve(lap, total, costs, rules, age)
+        out["if_caution"] = [dict(first=a, last=b, compound=c) for a, b, c in on_caution(act, lap, total, tyre, age, used, sets, rules)]
+    return out
+
+
+def free_change(lap, total, costs, rules, tyre, age, used, sets=1):
+    """A red flag lets every car change tyres without losing time. Best set to restart on, against keeping the present one."""
+    keep = fixed(lap, total, costs, rules, tyre, age, used, sets)
+    best = lambda plans: min((v[0] for v in plans.values()), default=NEVER)
+    fresh = {c: best(fixed(lap, total, costs, rules, c, 0, [*used, c], sets + 1)) for c in DRY}
+    c = min(fresh, key=fresh.get)
+    gain = best(keep) - fresh[c]
+    return dict(compound=c if gain > 0 else None, gain_s=None if best(keep) >= NEVER else round(gain, 2))

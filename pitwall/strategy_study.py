@@ -556,7 +556,19 @@ def advice():
     return dict(out, places=places(tried[chosen][1], dataset()))
 
 
-PARTS = dict(forecast=forecast, compound=compound, life=life, pairs=pairs, rules=rules, optimiser=optimiser, advice=advice)
+def save():
+    """Fit what the app needs on 2023 and 2024 and store it in models/."""
+    from .config import save_model
+    from .strategy import lap_table
+    data, laps = [d for d in dataset() if d["season"] <= 2024], dict(tuple(load("laps").groupby("session_key")))
+    chosen = json.loads(FILE.read_text())
+    save_model("stop_horizon.pkl", horizon.CANDIDATES[chosen["forecast"]["chosen"]]().fit(data, [horizon.answers(d, laps[d["session_key"]]) for d in data]))
+    p, _, _ = undercut.tables(lap_table(), load("results"))
+    save_model("first_stop.pkl", undercut.GAINS[chosen["pairs"]["gain"]["chosen"]]().fit(p[p.season <= 2024]))
+    return dict(races=len(data), pairs=int((p.season <= 2024).sum()))
+
+
+PARTS = dict(forecast=forecast, compound=compound, life=life, pairs=pairs, rules=rules, optimiser=optimiser, advice=advice, save=save)
 
 
 def main(names):
