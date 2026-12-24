@@ -62,8 +62,9 @@ function TrackMap({ d, at }: { d: Tel; at: number | null }) {
 }
 
 type Title = { after: number; remaining: number; max_points: number; note: string; drivers: { id: string; driver: string; team: string; points: number; chance: number | null; simulated: number; low: number; high: number; can_win: boolean }[]; constructors: { team: string; points: number; title: number; low: number; high: number }[] }
-export function ChampionshipView() {
-  const [season, setSeason] = useState(2026), [after, setAfter] = useState(12), [out, setOut] = useState('')
+/** `start` is the race the reader comes from, if there is one. */
+export function ChampionshipView({ start }: { start?: { season: number; after: number } }) {
+  const [season, setSeason] = useState(start?.season ?? 2026), [after, setAfter] = useState(start?.after ?? 12), [out, setOut] = useState('')
   const last: number = season === 2023 ? 22 : season === 2026 ? 23 : 24
   const { data, last: old, error } = useApi<Title>(`/history/title/${season}/${after}?out=${out}`)
   const d = data ?? old

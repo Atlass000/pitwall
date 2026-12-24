@@ -2,13 +2,14 @@
 
 python tests/browser_check.py [output folder]
 """
+import os
 import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-URL = "http://127.0.0.1:8765/"
-VIEWS = ["race", "circuit", "strategy", "simulator", "championship", "history", "drivers", "tyres", "telemetry", "engineering", "wing", "models", "forecasts", "statistics", "research", "data"]
+URL = os.getenv("PITWALL_URL", "http://127.0.0.1:8765/")
+VIEWS = ["race", "charts", "multi", "circuit", "strategy", "simulator", "championship", "history", "drivers", "tyres", "telemetry", "engineering", "wing", "models", "forecasts", "statistics", "research", "data"]
 
 
 def main(out=None):

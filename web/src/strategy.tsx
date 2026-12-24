@@ -1,32 +1,49 @@
 import { useState } from 'react'
-import { COLOURS, Lines, Legend, Panel, Pick, State, Tyre, pct, signed, useApi, venue, type Series } from './ui'
+import { Clock, RacePicker, useRace } from './clock'
+import { running, type RaceData, type RaceItem } from './data'
 import { lapRange, within } from './laps'
-import { Clock, RacePicker, type RaceData, type RaceItem, type Sel } from './race'
+import type { Sel } from './player'
+import { clock, useClock } from './store'
+import { COLOURS, Lines, Legend, Panel, Pick, State, Tyre, pct, signed, useApi, venue, type Series } from './ui'
 
 type Stop = { lap: number; compound: string }
 type Advice = { plans: { stops: Stop[]; delta_s: number; low_s: number; high_s: number; best_share: number }[]; window: { lap: number; loss_s: number }[]; tyre: string; tyre_age: number; pit_loss_s: number; pit_loss_caution_s: number; cars_passed_if_stop_now: number; wear_source: string; wear: Record<string, { per_lap_s: number }>; caution_per_lap: number; assumptions: string[]; laps_to_go: number; actual?: Stop[] }
 const describe = (s: Stop[]) => (s.length ? s.map((x) => `lap ${x.lap}, ${x.compound.toLowerCase()}`).join('; then ') : 'No more stops')
 
-export function StrategyView({ races, sel, pick }: { races: RaceItem[]; sel: Sel; pick: (p: Partial<Sel>) => void }) {
-  const race = useApi<RaceData>(`/races/${sel.season}/${sel.round}`)
-  const [shown, show] = useState(''), here = `${sel.season}/${sel.round}/${sel.lap}/${sel.code}`, reveal = shown === here
-  const d = race.data, ok = !!d?.stints.length
-  const range: [number, number] = d ? lapRange(d.timeline, 'forecast') : [1, 1], lap = within(sel.lap, range)
-  const live = d ? d.codes.filter((_, j) => d.alive[lap - 1][j]).sort((a, b) => d.order[lap - 1][d.codes.indexOf(a)] - d.order[lap - 1][d.codes.indexOf(b)]) : []
-  const code = live.includes(sel.code) ? sel.code : live[0]
-  const { data: a, error } = useApi<Advice>(d && ok ? `/strategy?season=${sel.season}&rd=${sel.round}&lap=${lap}&code=${code}${reveal ? '&reveal=true' : ''}` : null)
-  const best = a?.plans[0], span = a ? Math.max(...a.plans.map((p) => p.high_s), 1) : 1, low = a ? Math.min(0, ...a.plans.map((p) => p.low_s)) : 0
-  const place = (v: number) => `${(100 * (v - low)) / (span - low)}%`
+/** The advice for one car from one lap. It is worked out only while the replay rests: the server simulates every plan again for each lap. */
+export function useAdvice(d: RaceData | undefined, sel: Sel, reveal = false) {
+  const { playing } = useClock(), range: [number, number] = d ? lapRange(d.timeline, 'forecast') : [1, 1], lap = within(sel.lap, range), ok = !!d?.stints.length
+  const live = d ? running(d, lap).filter((i) => d.alive[lap - 1][i]).map((i) => d.codes[i]) : [], code = live.includes(sel.code) ? sel.code : live[0]
+  return { range, lap, ok, live, code, playing, ...useApi<Advice>(d && ok && code && !playing ? `/strategy?season=${sel.season}&rd=${sel.round}&lap=${lap}&code=${code}${reveal ? '&reveal=true' : ''}` : null, undefined, { wait: 200, slot: 'strategy' }) }
+}
+const NOTHING = <p>Tyre compounds have not been downloaded for this race. COLLECT.cmd fetches the missing 2023 and 2024 records.</p>
+const PAUSED = <p className="note">The replay is running. Pause it to simulate the plans from this lap.</p>
+
+const Plans = ({ a, code }: { a: Advice; code: string }) => {
+  const span = Math.max(...a.plans.map((p) => p.high_s), 1), low = Math.min(0, ...a.plans.map((p) => p.low_s)), place = (v: number) => `${(100 * (v - low)) / (span - low)}%`
+  return <><div className="facts"><div><b><Tyre c={a.tyre} /> {a.tyre_age} laps</b><span>current tyre</span></div><div><b>{a.pit_loss_s.toFixed(1)} s</b><span>cost of a stop here</span></div><div><b>{a.pit_loss_caution_s.toFixed(1)} s</b><span>typical cost under caution</span></div><div><b>{a.cars_passed_if_stop_now}</b><span>places lost by stopping now</span></div></div>
+    <div className="scroll"><table aria-label={`Plans for ${code}`}><thead><tr><th>Plan</th><th className="l" style={{ width: '38%' }}>Extra race time, 80% range</th><th>Average</th><th>Fastest in</th></tr></thead><tbody>
+      {a.plans.map((p, k) => <tr key={k}><td>{describe(p.stops)}</td><td><div style={{ position: 'relative', height: 14, minWidth: 130 }}><i style={{ position: 'absolute', left: place(0), top: 0, bottom: 0, width: 1, background: 'var(--soft)' }} />{k > 0 && <i style={{ position: 'absolute', left: place(p.low_s), width: `calc(${place(p.high_s)} - ${place(p.low_s)})`, top: 6, height: 2, background: 'var(--simulated)' }} />}<i style={{ position: 'absolute', left: `calc(${place(p.delta_s)} - 5px)`, top: 2, width: 10, height: 10, borderRadius: 5, background: 'var(--simulated)' }} /></div></td><td>{k ? signed(p.delta_s, 1) + ' s' : 'reference'}</td><td>{pct(p.best_share)} of runs</td></tr>)}</tbody></table></div>
+    {a.laps_to_go === 1 && <p>One lap is left. There is no useful stop any more.</p>}</>
+}
+const best = (a: Advice, code: string) => (a.plans[0].stops.length ? `Best simulated plan for ${code}: ${describe(a.plans[0].stops)}` : `Best simulated plan for ${code}: stay out to the finish`)
+/** The panel for the side by side page. */
+export function Advised({ d, sel }: { d: RaceData; sel: Sel }) {
+  const { ok, playing, data: a, code, error, again } = useAdvice(d, sel)
+  return !ok ? NOTHING : playing ? PAUSED : !a?.plans[0] ? <State error={error} what="Simulating strategies" again={again} /> : <><h3>{best(a, code)}</h3><Plans a={a} code={code} /></>
+}
+
+export function StrategyView({ races }: { races: RaceItem[] }) {
+  const { sel } = useClock(), { d, r, error: failed, again: reload } = useRace(sel)
+  const [shown, show] = useState(''), here = `${sel.season}/${sel.round}/${sel.lap}/${sel.code}`
+  const { range, ok, live, code, playing, data: a, error, again } = useAdvice(d, sel, shown === here)
   return <>
-    <div className="bar"><RacePicker races={races} sel={sel} pick={pick} />{d && <Pick label="Driver" value={code} options={live.map((c) => [c, c])} onChange={(v) => pick({ code: v })} />}</div>
-    {!d ? <State error={race.error} what="Loading the race" /> : <>
-      <section className="panel"><Clock d={d} lap={lap} range={range} pick={pick} /></section>
-      {!ok ? <Panel title="No tyre data for this race"><p>Tyre compounds have not been downloaded for this race. COLLECT.cmd fetches the missing 2023 and 2024 records.</p></Panel> : !a || !best ? <State error={error} what="Simulating strategies" /> : <>
-        <Panel title={best.stops.length ? `Best simulated plan for ${code}: ${describe(best.stops)}` : `Best simulated plan for ${code}: stay out to the finish`} kind={a.actual ? ['simulated', 'measured'] : 'simulated'} note={`Tyre wear source: ${a.wear_source.replace(/^[a-z_]+(?= \d)/, venue)}. It uses only races held before this one.`}>
-          <div className="facts"><div><b><Tyre c={a.tyre} /> {a.tyre_age} laps</b><span>current tyre</span></div><div><b>{a.pit_loss_s.toFixed(1)} s</b><span>cost of a stop here</span></div><div><b>{a.pit_loss_caution_s.toFixed(1)} s</b><span>typical cost under caution</span></div><div><b>{a.cars_passed_if_stop_now}</b><span>places lost by stopping now</span></div></div>
-          <div className="scroll"><table><thead><tr><th>Plan</th><th className="l" style={{ width: '38%' }}>Extra race time, 80% range</th><th>Average</th><th>Fastest in</th></tr></thead><tbody>
-            {a.plans.map((p, k) => <tr key={k}><td>{describe(p.stops)}</td><td><div style={{ position: 'relative', height: 14, minWidth: 130 }}><i style={{ position: 'absolute', left: place(0), top: 0, bottom: 0, width: 1, background: 'var(--soft)' }} />{k > 0 && <i style={{ position: 'absolute', left: place(p.low_s), width: `calc(${place(p.high_s)} - ${place(p.low_s)})`, top: 6, height: 2, background: 'var(--simulated)' }} />}<i style={{ position: 'absolute', left: `calc(${place(p.delta_s)} - 5px)`, top: 2, width: 10, height: 10, borderRadius: 5, background: 'var(--simulated)' }} /></div></td><td>{k ? signed(p.delta_s, 1) + ' s' : 'reference'}</td><td>{pct(p.best_share)} of runs</td></tr>)}</tbody></table></div>
-          {a.laps_to_go === 1 && <p>One lap is left. There is no useful stop any more.</p>}
+    <div className="bar"><RacePicker races={races} sel={sel} />{d && <Pick label="Driver" value={code} options={live.map((c) => [c, c])} onChange={(v) => clock.pick({ code: v })} />}</div>
+    {!d ? <State error={failed} what="Loading the race" again={reload} /> : <>
+      <Clock key={`${sel.season}/${sel.round}`} d={d} r={r} range={range} car={d.codes.indexOf(code)} />
+      {!ok ? <Panel title="No tyre data for this race">{NOTHING}</Panel> : playing ? <Panel title="Plans" kind="simulated">{PAUSED}</Panel> : !a?.plans[0] ? <State error={error} what="Simulating strategies" again={again} /> : <>
+        <Panel title={best(a, code)} kind={a.actual ? ['simulated', 'measured'] : 'simulated'} note={`Tyre wear source: ${a.wear_source.replace(/^[a-z_]+(?= \d)/, venue)}. It uses only races held before this one.`}>
+          <Plans a={a} code={code} />
           {a.actual ? <p>Measured: {code} then did this: {a.actual.length ? describe(a.actual) : 'no further tyre change'}.</p> : <div><button onClick={() => show(here)}>Show what {code} did next</button></div>}
         </Panel>
         <div className="cols">

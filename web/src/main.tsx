@@ -1,50 +1,56 @@
 import '@fontsource-variable/archivo/wdth.css'
 import './style.css'
-import { StrictMode, useCallback, useEffect, useState } from 'react'
+import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { useApi, State } from './ui'
-import { RaceView, type RaceItem, type Sel } from './race'
-import { StrategyView, TyresView } from './strategy'
-import { DriversView, TelemetryView, ChampionshipView } from './drivers'
-import { HistoryView, ForecastsView } from './history'
-import { SimulatorView } from './sim'
+import { ChartsView } from './charts'
 import { CircuitView } from './circuit'
+import { ChampionshipView, DriversView, TelemetryView } from './drivers'
+import { ForecastsView, HistoryView } from './history'
+import { DataView, EngineeringView, ModelsView } from './lab'
+import { MultiView } from './multi'
+import { GONE } from './net'
+import { RaceView, type RaceItem } from './race'
+import { ResearchView, StatisticsView } from './science'
+import { SimulatorView } from './sim'
+import { address, clock, net, useConnection } from './store'
+import { StrategyView, TyresView } from './strategy'
+import { State, useApi } from './ui'
 import { WingView } from './wing'
-import { StatisticsView, ResearchView } from './science'
-import { EngineeringView, ModelsView, DataView } from './lab'
 
-const VIEWS = { race: 'Race replay', circuit: 'Circuit in 3D', strategy: 'Strategy', simulator: 'What if', championship: 'Championship', history: 'History since 1950', drivers: 'Drivers and teams', tyres: 'Tyres and pit stops', telemetry: 'Telemetry', engineering: 'Lap simulation', wing: 'Wing and airflow', models: 'Live win forecast', forecasts: 'Before the start', statistics: 'Statistics', research: 'Research', data: 'Data' } as const
-const AREAS: [string, View[]][] = [['Race', ['race', 'circuit', 'strategy', 'simulator']], ['Season', ['championship', 'history']], ['Drivers and tyres', ['drivers', 'tyres', 'telemetry']], ['Engineering', ['engineering', 'wing']], ['Evidence', ['models', 'forecasts', 'statistics', 'research', 'data']]]
+const VIEWS = { race: 'Race replay', charts: 'Charts by lap', multi: 'Multiview', circuit: 'Circuit in 3D', strategy: 'Strategy', simulator: 'What if', championship: 'Championship', history: 'History since 1950', drivers: 'Drivers and teams', tyres: 'Tyres and pit stops', telemetry: 'Telemetry', engineering: 'Lap simulation', wing: 'Wing and airflow', models: 'Live win forecast', forecasts: 'Before the start', statistics: 'Statistics', research: 'Research', data: 'Data' } as const
+const AREAS: [string, View[]][] = [['Race', ['race', 'charts', 'multi', 'circuit', 'strategy', 'simulator']], ['Season', ['championship', 'history']], ['Drivers and tyres', ['drivers', 'tyres', 'telemetry']], ['Engineering', ['engineering', 'wing']], ['Evidence', ['models', 'forecasts', 'statistics', 'research', 'data']]]
 type View = keyof typeof VIEWS
-const read = (): { view: View; sel: Sel } => {
-  const [v, s, r, l, c] = location.hash.slice(1).split('/')
-  return { view: v in VIEWS ? (v as View) : 'race', sel: { season: +s || 2026, round: +r || 7, lap: l && Number.isInteger(+l) && +l >= 0 ? +l : 20, code: c || '' } }
-}
-
+const known = (page: string): View => (page in VIEWS ? (page as View) : 'race')
 const bare = !location.hash
 
+// The address follows the page and the clock. While the replay runs it is written once a second, because browsers refuse more.
+let page = known(address().page), wrote = 0
+const link = () => { const { season, round, lap, code } = clock.get().sel; return `#${page}/${season}/${round}/${lap}/${code}` }
+const note = () => { if (clock.get().playing && performance.now() - wrote < 1000) return; wrote = performance.now(); if (location.hash !== link()) history.replaceState(null, '', link()) }
+clock.watch(note)
+
 function App() {
-  const [{ view, sel }, set] = useState(read)
-  const races = useApi<RaceItem[]>('/races')
+  const [view, show] = useState(page), races = useApi<RaceItem[]>('/races'), up = useConnection(), [season, setSeason] = useState<{ season: number; after: number }>()
+  const open = (v: View, push = true) => { page = v; if (!AREAS[0][1].includes(v)) clock.pause(); if (push) { history.pushState(null, '', link()); scrollTo(0, 0) } else note(); show(v) }
   useEffect(() => {
-    const f = () => set(read())
-    addEventListener('hashchange', f)
-    return () => removeEventListener('hashchange', f)
+    note()
+    const f = () => { const a = address(); clock.pick(a.sel); open(known(a.page), false) } // the reader went back, or changed the address
+    addEventListener('popstate', f)
+    return () => removeEventListener('popstate', f)
   }, [])
   // A copy without the private timing data opens on a page that works.
-  useEffect(() => { if (bare && races.error?.includes('licence')) set((o) => ({ ...o, view: 'history' })) }, [races.error])
-  useEffect(() => { history.replaceState(null, '', `#${view}/${sel.season}/${sel.round}/${sel.lap}/${sel.code}`); document.title = `${VIEWS[view]} | Pitwall` }, [view, sel])
-  const go = (v: View) => set((o) => ({ ...o, view: v }))
-  const pick = useCallback((p: Partial<Sel>) => set((o) => ({ ...o, sel: { ...o.sel, ...p } })), [])
-  const area = AREAS.find(([, views]) => views.includes(view))![1]
+  useEffect(() => { if (bare && races.error?.includes('licence')) open('history', false) }, [races.error])
+  useEffect(() => { document.title = `${VIEWS[view]} | Pitwall` }, [view])
+  const area = AREAS.find(([, views]) => views.includes(view))![1], list = races.data, standings = (after: number) => { setSeason({ season: clock.get().sel.season, after }); open('championship') }
   return <>
     <header className="top"><h1 className="brand">Pitwall</h1>
-      <nav aria-label="Areas">{AREAS.map(([name, views]) => <button key={name} aria-current={views.includes(view) ? 'true' : undefined} onClick={() => !views.includes(view) && go(views[0])}>{name}</button>)}</nav></header>
-    {area.length > 1 && <nav className="sub" aria-label="Pages in this area">{area.map((v) => <button key={v} aria-current={v === view ? 'page' : undefined} onClick={() => go(v)}>{VIEWS[v]}</button>)}</nav>}
+      <nav aria-label="Areas">{AREAS.map(([name, views]) => <button key={name} aria-current={views.includes(view) ? 'true' : undefined} onClick={() => !views.includes(view) && open(views[0])}>{name}</button>)}</nav></header>
+    {area.length > 1 && <nav className="sub" aria-label="Pages in this area">{area.map((v) => <button key={v} aria-current={v === view ? 'page' : undefined} onClick={() => { if (v === 'championship') setSeason(undefined); if (v !== view) open(v) }}>{VIEWS[v]}</button>)}</nav>}
+    <div role="status">{!up && <div className="offline"><b>No connection.</b> {GONE} What you see was loaded before. <button onClick={net.try}>Try now</button></div>}</div>
     <main>
-      {(view === 'race' || view === 'strategy' || view === 'simulator') && (races.data ? view === 'race' ? <RaceView races={races.data} sel={sel} pick={pick} toStrategy={() => go('strategy')} /> : view === 'strategy' ? <StrategyView races={races.data} sel={sel} pick={pick} /> : <SimulatorView races={races.data} sel={sel} pick={pick} /> : <State error={races.error} what="Loading the race list" />)}
-      {view === 'circuit' && (races.data || races.error ? <CircuitView races={races.data} error={races.error} sel={sel} pick={pick} /> : <State what="Loading the race list" />)}
-      {view === 'tyres' && <TyresView />}{view === 'drivers' && <DriversView />}{view === 'telemetry' && <TelemetryView />}{view === 'championship' && <ChampionshipView />}
+      {AREAS[0][1].includes(view) && view !== 'circuit' && (list ? view === 'race' ? <RaceView races={list} toStrategy={() => open('strategy')} toStandings={standings} /> : view === 'charts' ? <ChartsView races={list} /> : view === 'multi' ? <MultiView races={list} /> : view === 'strategy' ? <StrategyView races={list} /> : <SimulatorView races={list} /> : <State error={races.error} what="Loading the race list" again={races.again} />)}
+      {view === 'circuit' && (list || races.error ? <CircuitView races={list} error={races.error} /> : <State what="Loading the race list" />)}
+      {view === 'tyres' && <TyresView />}{view === 'drivers' && <DriversView />}{view === 'telemetry' && <TelemetryView />}{view === 'championship' && <ChampionshipView key={`${season?.season}/${season?.after}`} start={season} />}
       {view === 'history' && <HistoryView />}{view === 'forecasts' && <ForecastsView />}{view === 'statistics' && <StatisticsView />}{view === 'research' && <ResearchView />}
       {view === 'wing' && <WingView />}{view === 'engineering' && <EngineeringView />}{view === 'models' && <ModelsView />}{view === 'data' && <DataView />}
     </main>
