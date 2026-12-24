@@ -250,6 +250,11 @@ def tyres():
     return dict(curves=strategy.curves(), pit_loss=records(table.rename(columns={"size": "stops"})), report=json.loads((REPORTS / "strategy_model.json").read_text()))
 
 
+@api.get("/tyres/age")
+def tyre_age():
+    return json.loads((REPORTS / "tyre_model_v6.json").read_text())
+
+
 @api.get("/drivers")
 def drivers():
     return dict(drivers=records(pd.DataFrame(season_mod.driver_table())), constructors=season_mod.constructor_table(), note="Pace is % off the field median on clean green laps. Lower is faster. The rating separates driver from car using team changes and has wide uncertainty.")

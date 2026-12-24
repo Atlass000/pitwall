@@ -44,7 +44,7 @@ class Parameters:
 
 
 def fit(races, wear=.05, pit_loss=None):
-    """`wear` and `pit_loss` = (by circuit, overall, under caution) come from strategy.py, fitted on earlier seasons."""
+    """`wear` comes from tyres.py and `pit_loss` = (by circuit, overall, under caution) from strategy.py, both fitted on earlier seasons."""
     from sklearn.linear_model import LogisticRegression, Ridge
     x, y, w, noise, px, py, twice = [], [], [], [], [], [], []
     onset = laps = neutral = gone = car_laps = 0

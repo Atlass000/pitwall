@@ -35,7 +35,9 @@ Win chances from real mid-race states, log loss, lower is better. The baseline u
 
 **It neither beats nor loses to the baseline measurably.** It is fit for comparing strategies, not for replacing the neural network as the forecast. All three rows are development scores: 2024 shaped the design, and version 5 had already used 2025 and 2026.
 
-The wear rate comes from 2025 and 2026, because no tyre data exists for earlier seasons. The 2024 row therefore contains a little information from later races.
+The wear rate is 0.054% of lap time per lap, measured on 2023 and 2024 only. The 2024 row uses 2023 alone. An earlier version borrowed the rate from 2025 and 2026.
+
+**Tried and dropped:** the measured wear curve from [TYRES.md](TYRES.md), which levels off with age. Only about 60% of that effect shows in race pace, because cars in traffic cannot use fresh tyres fully. Even after scaling for that, it scored worse than the straight line: 0.999, 0.911 and 0.993 against 0.957, 0.873 and 0.950.
 
 ## The pit agent
 

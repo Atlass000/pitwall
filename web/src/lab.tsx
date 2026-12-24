@@ -32,7 +32,7 @@ export function ModelsView() {
       <Panel title="What did not work" note="These stay visible because a failed test is a result too."><div className="scroll"><table><thead><tr><th>Tested on unseen races</th><th>Model</th><th>Simple rule</th></tr></thead><tbody>
         {['2025', '2026'].map((y) => <tr key={y}><td>Pit next lap {y}, error of the network against a tyre-age table</td><td>{data.pit_model[y].gru_logloss.toFixed(4)}</td><td><b>{data.pit_model[y].table_logloss.toFixed(4)}</b></td></tr>)}
         {['2025', '2026'].map((y) => <tr key={'p' + y}><td>Winner before the race {y}, grid and form against grid only</td><td>{data.season_model.prerace[y]['Grid + form'].nll.toFixed(2)}</td><td><b>{data.season_model.prerace[y]['Grid only'].nll.toFixed(2)}</b></td></tr>)}
-        <tr><td>Pace change over five laps in 2026, wear model against no change</td><td>{data.strategy_model.wear.pooled_2025.toFixed(3)}%</td><td><b>{data.strategy_model.wear.no_change.toFixed(3)}%</b></td></tr>
+        <tr><td>Pace change over five laps in 2026, version 5 wear model against no change</td><td>{data.strategy_model.wear.pooled_2025.toFixed(3)}%</td><td><b>{data.strategy_model.wear.no_change.toFixed(3)}%</b></td></tr>
         {Object.entries(data.season_model.championship).map(([y, c]) => <tr key={'c' + y}><td>Champion {y} after each round, simulation against current leader</td><td>{c.brier < c.points_leader_brier ? <b>{c.brier.toFixed(2)}</b> : c.brier.toFixed(2)}</td><td>{c.brier < c.points_leader_brier ? c.points_leader_brier.toFixed(2) : <b>{c.points_leader_brier.toFixed(2)}</b>}</td></tr>)}</tbody></table></div></Panel></div></>
 }
 

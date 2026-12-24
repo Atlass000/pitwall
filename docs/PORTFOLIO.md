@@ -22,12 +22,12 @@ Every number here is in a report in this repository. Keep the limits next to the
 
 ## Good answers to hard interview questions
 
-**What failed?** The title simulation only tied a one-line rule, so the rule is the default. The reinforcement learning agent lost to a fixed mid-race stop. The tyre-wear model did not predict short-term pace. All three are in the reports.
+**What failed?** The title simulation only tied a one-line rule, so the rule is the default. The reinforcement learning agent lost to a fixed mid-race stop. A measured tyre curve fitted the data well but improved neither the strategy planner nor the simulator. All three are in the reports.
 
 **How do you know there is no leakage?** Tests scramble every later lap or race and require identical inputs before the cut. Another test reverses a race's own result and checks that its features stay the same.
 
 **Why trust 2014 to 2022 but not 2025 and 2026?** The plan and settings were committed before the first was scored. The other two seasons had already been used, so later comparisons on them are labelled development.
 
-**What would you do next?** Collect tyre data for 2023 and 2024, model wear that accelerates with age, then retrain the agent.
+**What would you do next?** Collect tyre compounds for 2023 and 2024, and let rivals in the simulator react to a stop.
 
 **How was it built?** With AI coding assistants. Say so, and be ready to explain the method, the tests and the results yourself.

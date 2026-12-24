@@ -70,6 +70,8 @@ Estimates of race-level wear move towards the average when a race has little dat
 
 Wear differs by race and is worth modelling. **The mixed model is not measurably better than separate fits**: −0.002 (−0.007 to +0.001). Residuals of neighbouring laps correlate at about 0.5, so the model's own intervals are too narrow.
 
+[TYRES.md](TYRES.md) removes the fuel trend in a better way and finds that wear levels off with age.
+
 ## 5. How much is decided on the grid?
 
 Spearman's rank correlation between grid and finish, for classified cars, was 0.69 in 1980 to 1988 and 0.74 to 0.77 in every era since 1989.

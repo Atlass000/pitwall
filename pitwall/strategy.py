@@ -206,8 +206,7 @@ def plan_cost(plan, start, total, tyre, age, beta, wet=False):
     for lap in range(start + 1, total + 1):
         i = DRY.index(tyre)
         offset = (beta[1], 0., beta[2])[i]
-        # Beyond 30 laps the linear fit has little support, so extra wear is added as a cautious assumption.
-        cost += offset + beta[3 + i] * age + .004 * max(0, age - 30) ** 1.5
+        cost += offset + beta[3 + i] * age
         age += 1
         if lap in stops:
             tyre, age = stops[lap], 0
@@ -293,7 +292,7 @@ def advise(season, circuit, lap, tyre, age, pace, used=None, gaps_behind=(), rou
                 wear={c: dict(per_lap_s=float(p["beta"][3 + i] * unit), offset_s=float((p["beta"][1], 0, p["beta"][2])[i] * unit)) for i, c in enumerate(DRY)},
                 caution_per_lap=rate, kind="simulated", assumptions=[
                     "Compares one car's total time. Traffic, overtaking difficulty and rival reactions are not simulated.",
-                    "Wear beyond 30 laps gets an assumed extra penalty because few stints reach it.",
+                    "Wear is a straight line in tyre age. Measured wear levels off after about 25 laps, so the cost of very long stints is probably overstated.",
                     "Safety car rates come from earlier races, steadied by an assumed rate of 1 per 100 laps.",
                     "Special tyre rules for single events, such as Monaco in 2025, are not applied.",
                     "SOFT, MEDIUM and HARD are weekend labels. The underlying C1 to C5 compound is not in the data."])
