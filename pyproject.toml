@@ -1,6 +1,6 @@
 [project]
 name = "pitwall"
-version = "5.0.0"
+version = "6.0.0"
 description = "Independent race analysis on archived timing data"
 requires-python = ">=3.12"
 readme = "README.md"

@@ -235,8 +235,8 @@
   "id": "M11-1",
   "workstream": "Release",
   "task": "Documentation and release archive",
-  "status": "IMPLEMENTED",
-  "evidence": "README, docs/",
+  "status": "TESTED",
+  "evidence": "scripts/make_release.py. The archive was unpacked, installed and tested in an empty folder",
   "remaining": "Windows scripts not run on Windows"
  }
 ]

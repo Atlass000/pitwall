@@ -1,7 +1,7 @@
 {
   "name": "pitwall-web",
   "private": true,
-  "version": "5.0.0",
+  "version": "6.0.0",
   "type": "module",
   "scripts": { "dev": "vite", "build": "tsc --noEmit && vite build", "check": "tsc --noEmit" },
   "dependencies": { "@fontsource-variable/archivo": "^5.2.8", "react": "^19.0.0", "react-dom": "^19.0.0" },
