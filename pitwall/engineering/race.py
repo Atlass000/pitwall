@@ -144,10 +144,16 @@ class _Limits:
         self.side, self.brake, self.drive, self.back = (e[x].tolist() for x in ("lateral", "brake", "drive", "brake_rear"))
 
 
+def _bends(line) -> list:
+    """Curvature in the middle of each step."""
+    k = np.abs(line.kappa)
+    return ((k + np.roll(k, -1)) / 2).tolist()
+
+
 def _brake_speeds(line, car, body, lim):
     """Walk backwards from the slowest corner with full combined braking."""
     n, gain, m = len(line.s), 2 * line.ds, lim.mass
-    kap, cap = np.abs(line.kappa).tolist(), lim.corner.tolist()
+    kap, cap = _bends(line), lim.corner.tolist()
     first = int(np.argmin(lim.corner))
     air, roll = 0.5 * car.rho * (car.cd_a + car.crr * car.cl_a) / m, car.crr * G
     out, v = [0.0] * n, cap[first]
@@ -155,17 +161,19 @@ def _brake_speeds(line, car, body, lim):
     for j in range(1, n):
         i = (first - j) % n
         u0 = u = v * v
-        for _ in range(3):
+        slow = last = 0.0
+        for _ in range(5):
             w = math.sqrt(u)
             q = w / DV
             c = min(int(q), len(lim.side) - 2)
             q -= c
             side = u * kap[i] / (lim.side[c] + q * (lim.side[c + 1] - lim.side[c]))
             room = math.sqrt(1 - side * side) if side < 1 else 0.0
-            slow = room * (lim.brake[c] + q * (lim.brake[c + 1] - lim.brake[c])) + air * u + roll
+            last, slow = slow, room * (lim.brake[c] + q * (lim.brake[c + 1] - lim.brake[c])) + air * u + roll
             slow += u * kap[i] * body.slip_angle * min(side, 1.0)
             u = u0 + 0.5 * gain * slow                    # limits at mid-step
-        v = min(math.sqrt(u0 + gain * slow), cap[i])
+        # Close to full cornering the iteration can swing between two answers. The slower one never asks too much.
+        v = min(math.sqrt(u0 + gain * min(slow, last)), cap[i])
         out[i] = v
     return out
 
@@ -179,7 +187,7 @@ def march(line, car, body, lim, laps, fuel_kg, stops=(), plan=None, start="grid"
     start: 'grid' (from rest) or 'rolling' (at the braking-speed limit of the line, for tests).
     """
     n, ds = len(line.s), line.ds
-    kap = np.abs(line.kappa).tolist()
+    kap = _bends(line)
     zones = [False] * n if zones is None else list(zones)
     eta, p_ice, h_dt = car.driveline, car.ice_kw * 1e3, math.exp
     share_f, wide = (car.wheelbase - car.a) / car.wheelbase, body.tyre_rear
@@ -211,7 +219,7 @@ def march(line, car, body, lim, laps, fuel_kg, stops=(), plan=None, start="grid"
         ke0, fuel0, soc0 = 0.5 * mass * v * v, fuel, soc
         hot = [tf, tr, bf, br, cell] * 2                  # highest, then lowest
         low_soc = high_soc = soc
-        top, grip_over, power_over, side_g, brake_use = 0.0, 0.0, 0.0, 0.0, 0.0
+        top, grip_use, power_over, side_g, brake_use = 0.0, 0.0, 0.0, 0.0, 0.0
         trace = []
         for i in range(n):
             if i == turn:
@@ -219,28 +227,21 @@ def march(line, car, body, lim, laps, fuel_kg, stops=(), plan=None, start="grid"
                 now, target, g = refresh()
                 mass = now.mass
                 kinetic_fuel += 0.5 * (old - mass) * v * v  # burned fuel takes its kinetic energy along
-            u0 = v * v
-            q = v / DV
-            c = int(q)
-            q -= c
-            side = u0 * kap[i]
-            use_y = side / (now.side[c] + q * (now.side[c + 1] - now.side[c]))
-            if use_y > 1:
-                grip_over = max(grip_over, use_y - 1)
-                use_y = 1.0
-            side_g = max(side_g, side)
-            room = math.sqrt(1 - use_y * use_y)
-            most = mass * room * (now.drive[c] + q * (now.drive[c + 1] - now.drive[c]))
-            wing = zones[i]
+            u0, bend, wing = v * v, kap[i], zones[i]
             cd = 0.5 * car.rho * car.cd_a * (body.straight_cd if wing else 1.0)
             cl = 0.5 * car.rho * car.cl_a * (body.straight_cl if wing else 1.0)
-            vm, slip, push = max(v, 1.0), 0.0, 0.0
+            vm, slip = max(v, 1.0), 0.0
             electric = lap > 1 or v > 50 / 3.6 or start != "grid"   # 2026 rule C5.2.12, used for both cars
-            full = mass * (now.drive[c] + q * (now.drive[c + 1] - now.drive[c]))
-            for _ in range(4):
+            for _ in range(4):                            # limits and forces at the middle of the step
                 um = vm * vm
-                extra = ers.offer(i, vm) if electric else 0.0
-                f = (p_ice + extra) * eta / (vm * (1 + slip))
+                q = vm / DV
+                c = int(q)
+                q -= c
+                side = um * bend
+                use_y = side / (now.side[c] + q * (now.side[c + 1] - now.side[c]))
+                full = mass * (now.drive[c] + q * (now.drive[c + 1] - now.drive[c]))
+                most = full * math.sqrt(1 - use_y * use_y) if use_y < 1 else 0.0
+                f = (p_ice + (ers.offer(i, vm) if electric else 0.0)) * eta / (vm * (1 + slip))
                 push = f if f < most else most
                 use_x = push / full
                 use = math.sqrt(use_x * use_x + use_y * use_y)
@@ -254,11 +255,32 @@ def march(line, car, body, lim, laps, fuel_kg, stops=(), plan=None, start="grid"
             goal = target[(i + 1) % n]
             if v1 > goal:
                 v1, by_power = goal, False
+                if wing:                                  # the wings close when the driver lifts or brakes
+                    cd, cl = 0.5 * car.rho * car.cd_a, 0.5 * car.rho * car.cl_a
                 vm = 0.5 * (v + v1)
             um = vm * vm
+            q = vm / DV
+            c = int(q)
+            q -= c
+            side = um * bend
+            use_y = side / (now.side[c] + q * (now.side[c + 1] - now.side[c]))
+            grip_use = max(grip_use, use_y)
+            side_g = max(side_g, side)
+            use_y = min(use_y, 1.0)
             dt = ds / vm
-            need = 0.5 * mass * (v1 * v1 - u0) / ds + cd * um + car.crr * (mass * G + cl * um) + mass * side * skew
             pull = mass * side * skew
+            base = 0.5 * mass * (v1 * v1 - u0) / ds + cd * um + car.crr * (mass * G + cl * um)
+            need = base + pull
+            if need < 0:
+                hold = mass * (now.brake[c] + q * (now.brake[c + 1] - now.brake[c]))
+                for _ in range(3):                        # braking adds slip, and slip adds cornering drag
+                    use_x = -need / hold
+                    use = math.sqrt(use_x * use_x + use_y * use_y)
+                    scale = math.tan(math.asin(min(use, 1.0)) / c_slip) / tan_c / use
+                    if base + mass * side * body.slip_angle * scale * use_y >= 0:
+                        break
+                    pull = mass * side * body.slip_angle * scale * use_y
+                    need = base + pull
             front_j = share_f * pull * ds                 # friction work of each axle
             rear_j = (1 - share_f) * pull * ds
             e["drag"] += cd * um * ds
@@ -272,8 +294,10 @@ def march(line, car, body, lim, laps, fuel_kg, stops=(), plan=None, start="grid"
                 wheel = need * vm * (1 + slip)
                 crank = wheel / eta
                 if by_power or crank > p_ice:
-                    ice_w, k_w, spare = p_ice, crank - p_ice, 0.0
-                    power_over = max(power_over, crank - p_ice - max(ers.offer(i, vm), 0.0))
+                    asked = ers.offer(i, vm) if electric else 0.0
+                    power_over = max(power_over, crank - p_ice - asked)
+                    # The last bit of the speed iteration must not count as charging.
+                    ice_w, k_w, spare = (crank, 0.0, 0.0) if crank < p_ice and asked >= 0 else (p_ice, crank - p_ice, 0.0)
                 else:
                     ice_w, k_w, spare = crank, 0.0, p_ice - crank
                 ers.settle(i, dt, vm, 0.0, spare, k_w, by_power)
@@ -289,11 +313,8 @@ def march(line, car, body, lim, laps, fuel_kg, stops=(), plan=None, start="grid"
                 disc_f = disc_r = 0.0
             else:
                 brake = -need
-                q = vm / DV
-                c = int(q)
-                q -= c
                 back = now.back[c] + q * (now.back[c + 1] - now.back[c])
-                use_x = brake / (mass * (now.brake[c] + q * (now.brake[c + 1] - now.brake[c])))
+                use_x = brake / hold
                 use = math.sqrt(use_x * use_x + use_y * use_y)
                 brake_use = max(brake_use, use)
                 slip = body.slip_ratio * use_x * (math.tan(math.asin(min(use, 1.0)) / c_slip) / tan_c / use if use > 0 else 0.0)
@@ -372,7 +393,7 @@ def march(line, car, body, lim, laps, fuel_kg, stops=(), plan=None, start="grid"
             sliding_mj=sliding / 1e6, soc_end_mj=soc / 1e6, soc_min_mj=low_soc / 1e6, soc_max_mj=high_soc / 1e6,
             battery_loss_mj=refuse / 1e6, **{f"{k}_{w}_c": hot[j + 5 * (w == 'min')] for j, k in enumerate(
                 ("tyre_front", "tyre_rear", "disc_front", "disc_rear", "battery")) for w in ("max", "min")},
-            residual_j=supplied - spent, store_residual_j=moved - (soc - soc0), grip_over=grip_over, brake_use=brake_use, power_over_w=power_over))
+            residual_j=supplied - spent, store_residual_j=moved - (soc - soc0), grip_use=grip_use, brake_use=brake_use, power_over_w=power_over))
         if trace:
             traces[lap] = np.array(trace)
         # Dearer energy when the store is low, cheaper when it is full. Bounded, or a long full store would wind it up.
@@ -414,3 +435,49 @@ def run(circuit="monaco", era="2026", laps=None, stops=(), fuel_kg=None, n=POINT
         fuel_kg = need
     out = go(laps, fuel_kg, stops=stops, trace_laps={min(2, laps), laps} if trace else ())
     return dict(out, line=line, car=car, body=body, lim=lim, fuel_start_kg=fuel_kg, planned=laps, stops=stops, zones=zones, circuit=circuit, era=era)
+
+
+# --------------------------------------------------------------------------- answers
+
+COLUMNS = ("time_s", "fuel_kg", "fuel_used_kg", "mass_kg", "engine_mj", "deployed_mj", "recharge_mj", "mguk_brake_mj",
+           "friction_brake_mj", "soc_min_mj", "soc_end_mj", "soc_max_mj", "tyre_front_max_c", "tyre_rear_max_c",
+           "disc_front_max_c", "disc_rear_max_c", "battery_max_c", "grip_front", "grip_rear", "top_kmh")
+
+
+def checks(r) -> dict:
+    """Conservation and limit checks of one run. `ok` needs all of them."""
+    rows, lim = r["laps"], r["lim"]
+    if not rows:
+        return dict(ok=False)
+    hot = {k: [round(min(x[k + "_min_c"] for x in rows), 1), round(max(x[k + "_max_c"] for x in rows), 1)]
+           for k in ("tyre_front", "tyre_rear", "disc_front", "disc_rear", "battery")}
+    out = dict(
+        lap_residual_j=max(abs(x["residual_j"]) for x in rows), race_residual_j=abs(sum(x["residual_j"] for x in rows)),
+        store_residual_j=max(abs(x["store_residual_j"]) for x in rows),
+        soc_mj=[min(x["soc_min_mj"] for x in rows), max(x["soc_max_mj"] for x in rows)], soc_limit_mj=[0.0, lim.swing_j / 1e6],
+        recharge_mj=max(x["recharge_mj"] for x in rows), recharge_limit_mj=lim.recharge_j / 1e6,
+        power_over_w=max(x["power_over_w"] for x in rows), grip_use=max(x["grip_use"] for x in rows), brake_use=max(x["brake_use"] for x in rows), temperatures_c=hot)
+    out["ok"] = bool(
+        out["lap_residual_j"] < 1 and out["store_residual_j"] < 1 and out["soc_mj"][0] > -1e-3 and out["soc_mj"][1] < lim.swing_j / 1e6 + 1e-3
+        and out["recharge_mj"] < out["recharge_limit_mj"] + 1e-3 and out["grip_use"] < 1.03 and out["brake_use"] < 1.03
+        and out["power_over_w"] < 3e3
+        and all(r["body"].air - 1 <= a and b < 1500 for a, b in hot.values()))
+    return out
+
+
+def report(r) -> dict:
+    """JSON answer for the page: one column per quantity, one entry per lap."""
+    rows, line = r["laps"], r["line"]
+    digits = lambda k: 1 if k.endswith(("_c", "_kmh")) else 3
+    pick = range(0, len(line.s), 3)
+    return dict(
+        kind="simulated", circuit=r["circuit"], era=r["era"], planned=r["planned"], finished=r["finished"], why=r["why"], stops=list(r["stops"]),
+        fuel_start_kg=round(r["fuel_start_kg"], 2), total_s=round(sum(x["time_s"] for x in rows), 2),
+        fastest_s=round(min((x["time_s"] for x in rows), default=0), 3), lap=[x["lap"] for x in rows],
+        columns={k: [round(float(x[k]), digits(k)) for x in rows] for k in COLUMNS},
+        shares_mj={k: round(sum(x[k + "_mj"] for x in rows), 2) for k in LOSSES if k != "mguk_wheel"} | {"mguk_wheel": round(sum(x["mguk_brake_mj"] for x in rows), 2)},
+        speed={str(k): [round(float(t[i, 0]) * 3.6, 1) for i in pick if i < len(t)] for k, t in r["traces"].items()},
+        distance=[round(float(line.s[i])) for i in pick], checks=checks(r),
+        limits=dict(soc_mj=r["lim"].swing_j / 1e6, recharge_mj=r["lim"].recharge_j / 1e6, mguk_kw=350 if r["era"] == "2026" else 120,
+                    curve=r["lim"].mode, active_aero=bool(r["zones"] is not None and np.any(r["zones"]))),
+        line=dict(line.provenance, length_m=round(line.length, 1)), car=r["car"].table(), car_note=CAR_NOTE, body=r["body"].table(), limitations=LIMITATIONS)

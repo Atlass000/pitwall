@@ -130,7 +130,7 @@ def envelope(car: Car, v, front=1.0, rear=1.0) -> dict:
         # m ay share = axle_grip(load, roll m ay h / track): a quadratic in ay
         qa = 2 * c.mu * car.mu_load * (roll * m * car.h / car.track_width) ** 2
         qb, qc = m * share, axle_grip(c, load)
-        ay.append((-qb + np.sqrt(qb * qb + 4 * qa * qc)) / (2 * qa) if qa > 0 else qc / qb)
+        ay.append(2 * qc / (qb + np.sqrt(qb * qb + 4 * qa * qc)))   # this form also holds without transfer
     drag = 0.5 * car.rho * car.cd_a * v * v + car.crr * (m * G + down)
     brake, drive = np.zeros_like(v), np.zeros_like(v)
     for _ in range(30):                                   # load transfer depends on the force it allows

@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, research, routes_cfd, routes_circuit, routes_data, routes_history, routes_sim, strategy
+from . import __version__, research, routes_cfd, routes_circuit, routes_data, routes_history, routes_physics, routes_sim, strategy
 from . import season as season_mod
 from . import state as race_state
 from .config import MODELS, REPORTS, ROOT, STORE, InputError, forecasts_current, load_model
@@ -393,6 +393,7 @@ app.include_router(routes_cfd.router)
 app.include_router(routes_circuit.router)
 app.include_router(routes_data.router)
 app.include_router(routes_history.router)
+app.include_router(routes_physics.router)
 app.include_router(routes_sim.router)
 # Requests pick an entry here. They never form a path.
 DEMO = {name: ROOT / name for name in ("Dashboard.html", *re.findall(r'<script src="([^"]+)"', (ROOT / "Dashboard.html").read_text(encoding="utf8")))}
