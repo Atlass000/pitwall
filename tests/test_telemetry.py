@@ -17,8 +17,8 @@ from fastapi.testclient import TestClient
 
 from pitwall import api, collector, etl, routes_data
 from pitwall.config import STORE
+from pitwall.telemetry import checks, coverage, partition, plan, schema
 from pitwall.telemetry import client as net
-from pitwall.telemetry import coverage, partition, plan, schema
 from pitwall.telemetry import raw as archive
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -630,6 +630,106 @@ def test_the_matrix_names_every_session_once(farm):
     assert total["sessions"] == 3 and total["endpoints"]["laps"] == dict(partial=1, complete=1, cancelled=1)
 
 
+# ---------------------------------------------------------------- deep checks of a race
+def judged(farm, change=None, number=2):
+    """The findings about synthetic race 2, after `change` has spoiled its tables."""
+    t = checks.tables(coverage.reader(farm[2] / "pitwall.duckdb"))
+    calendar = t["races"].dropna(subset=["session_key"]).astype({"session_key": "int64"})
+    t["circuit_keys"] = calendar.merge(t["sessions"][["session_key", "circuit_key"]], on="session_key")
+    if change:
+        change(t)
+    row = next(r for r in calendar.itertuples() if r.round == number)
+    r = checks.race(row, t, plan.spans(t["laps"], t["results"], calendar)[2025, number])
+    return {f["check"]: f for f in r.found if f["level"] != "note"}, {f["check"]: f for f in r.found if f["level"] == "note"}, r
+
+
+def at(t, car, lap=None, key=9002):
+    m = t["laps"]
+    return m.index[(m.session_key == key) & (m.driver_number == car) & (True if lap is None else m.lap_number == lap)]
+
+
+def spoil(name):
+    def change(t):
+        m = t["laps"]
+        if name == "laps complete":
+            t["laps"] = m.drop(at(t, 1, 4))
+        elif name == "no lap twice":
+            t["laps"] = pd.concat([m, m.loc[at(t, 1, 4)]], ignore_index=True)
+        elif name == "no lap after the flag":
+            m.loc[at(t, 3, 6), "lap_number"] = 9
+        elif name == "start times in order":
+            m.loc[at(t, 2, 3), "date_start"] += pd.Timedelta(minutes=9)
+        elif name == "lap 1 starts at lights out":
+            m.loc[at(t, 1, 1).union(at(t, 2, 1)).union(at(t, 3, 1)).union(at(t, 4, 1)), "date_start"] += pd.Timedelta(seconds=20)
+        elif name == "sectors add up":
+            m.loc[at(t, 2, 2), "duration_sector_2"] += .5
+        elif name == "winning time":
+            m.loc[at(t, 1, 2), "lap_duration"] += 3
+        elif name == "order at the flag":
+            e = t["results"]
+            e.loc[(e["round"] == 2) & (e.position <= 2), "position"] = [2, 1]
+        elif name == "retirements":
+            e = t["results"]
+            e.loc[(e["round"] == 2) & (e.position == 3), "laps"] = 3
+        elif name == "tyres cover the race":
+            n = t["stints"]
+            t["stints"] = n.drop(n.index[(n.session_key == 9002) & (n.driver_number == 1) & (n.stint_number == 1)])
+        elif name == "right race":
+            t["sessions"].loc[t["sessions"].session_key == 9002, "date_start"] += pd.Timedelta(days=4)
+    return change
+
+
+def test_a_clean_race_has_no_findings(farm):
+    wrong, notes, r = judged(farm)
+    assert not wrong and not notes and r.compared["steps"] == 18 and r.compared["sector sums"] == 21 and r.compared["gaps at the flag"] == 3 and r.compared["stops"] == 4 and r.compared["retired"] == {"SAD": 3}
+
+
+@pytest.mark.parametrize("name", ["laps complete", "no lap twice", "no lap after the flag", "start times in order", "lap 1 starts at lights out", "sectors add up", "winning time", "order at the flag", "retirements", "tyres cover the race", "right race"])
+def test_every_check_finds_what_it_is_for(farm, name):
+    wrong, _, _ = judged(farm, spoil(name))
+    assert name in wrong and wrong[name]["level"] == "problem", wrong
+
+
+def test_penalties_explain_a_changed_order_but_other_gaps_do_not(farm):
+    def penalty(seconds):
+        def change(t):
+            e = t["results"]
+            first, second = (e.index[(e["round"] == 2) & (e.position == p)][0] for p in (1, 2))
+            e.loc[second, "race_time_ms"] += 1000 * seconds
+            third = e.index[(e["round"] == 2) & (e.position == 3)][0]
+            if e.race_time_ms[second] > e.race_time_ms[third]:
+                e.loc[[second, third], "position"] = [3, 2]
+        return change
+    wrong, _, r = judged(farm, penalty(10))
+    assert not wrong and list(r.compared["penalties"].values()) == [10]
+    wrong, _, _ = judged(farm, penalty(7.4))
+    assert "order at the flag" in wrong
+
+
+def test_peculiarities_of_the_feeds_are_notes(farm):
+    def early(t):
+        n = t["stints"]
+        mine = n.session_key == 9002
+        n.loc[mine & (n.stint_number == 2), "lap_start"] -= 1
+        n.loc[mine & (n.stint_number == 1), "lap_end"] -= 1
+    _, notes, _ = judged(farm, early)
+    assert "one lap early" in notes["tyre changes at the stop"]["detail"]
+
+    def numbers(t):
+        p = t["pit"]
+        p.loc[p.session_key == 9002, "lap_number"] += 3
+    _, notes, _ = judged(farm, numbers)
+    assert "4 have a record with a wrong lap number, 0 have none" in notes["stops have a record"]["detail"]
+
+
+def test_telemetry_must_add_up_to_the_circuit(farm):
+    query = coverage.reader(farm[2] / "pitwall.duckdb")
+    lines = dict(monaco=dict(official_m=[[2023, 3337]]))
+    d = checks.telemetry_length(query, lines)
+    assert len(d) >= 12 and d.error.abs().max() < .005 and not ((d.driver_number == 1) & (d.lap == 3)).any(), "the lap with a hole is left out"
+    assert (checks.telemetry_length(query, dict(monaco=dict(official_m=[[2023, 3600]]))).error < -.05).all()
+
+
 # ---------------------------------------------------------------- what the pages get
 @pytest.fixture
 def web(farm, monkeypatch):
@@ -716,6 +816,23 @@ def test_the_five_minutes_of_melbourne_are_called_five_minutes():
     if (m.car_data_hole == 0).sum() == len(m):
         pytest.skip("the whole race has been downloaded")
     assert len(m) == 921 and (m.car_data_hole == 0).sum() == 40 and (m.seconds * m.car_data_share).sum() / m.seconds.sum() == pytest.approx(.0514, abs=1e-3)
+
+
+@real
+def test_every_oddity_of_the_archive_is_explained():
+    """A new problem in any race fails here and in scripts/verify_data.py, until somebody has looked at it."""
+    out = checks.every_race(coverage.reader(STORE / "pitwall.duckdb"))
+    found = [f for r in out.values() for f in r.found]
+    assert not [f for f in found if f["level"] == "problem"]
+    assert {(f["check"], f["season"], f["round"]) for f in found if f["level"] == "known"} <= set(checks.KNOWN)
+    for key, cars in (((2023, 6), 19), ((2024, 8), 16), ((2025, 8), 18), ((2026, 6), 16)):
+        assert out[key].compared["gaps at the flag"] == cars and out[key].compared["steps"] > 1200, key
+
+
+@real
+def test_monaco_2024_is_restarted_with_known_times():
+    r = checks.restart_2024(coverage.reader(STORE / "pitwall.duckdb"))
+    assert r["lights_out"].startswith("2024-05-26 13:03:11") and r["lap_1_of_the_leader_s"] == 2456.33 and r["restarted"] == 16 and r["out_on_lap_1"] == ["HUL", "MAG", "OCO", "PER"] and r["false_lap_1_s"] == [7.6, 77.5]
 
 
 @real
