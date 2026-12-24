@@ -1,4 +1,4 @@
-"""Quasi-steady-state point-mass lap simulation, tyre force and bicycle-model helpers. SI units.
+"""Quasi-steady-state point-mass lap simulation, tyre force, four-wheel limits and bicycle helpers. SI units.
 
 Every parameter carries `kind`: 'regulation', 'published' or 'assumed', plus its source.
 Nothing here was tuned to match a measured lap time.
@@ -96,6 +96,50 @@ def pacejka_fy(alpha, fz, mu, c=1.9, alpha_peak=math.radians(8.5), e=0.0):
     b = math.tan(math.pi / (2 * c)) / alpha_peak
     x = b * np.asarray(alpha, float)
     return mu * np.asarray(fz) * np.sin(c * np.arctan(x - e * (x - np.arctan(x))))
+
+
+def slip_norm(use, c=1.9):
+    """Slip as a share of the slip at peak force, for a share `use` of the peak force: the magic formula inverted (E = 0)."""
+    return math.tan(math.asin(min(use, 1.0)) / c) / math.tan(math.pi / (2 * c))
+
+
+def axle_grip(car: Car, load, transfer=0.0):
+    """Peak lateral force of one axle, N. `transfer` moves from the inner to the outer wheel.
+
+    Both wheels follow friction(). Adding mu(Fz) Fz over load/2 -+ transfer gives this closed form, so
+    any transfer costs grip as soon as friction falls with load.
+    """
+    return car.mu * ((1 + 4000 * car.mu_load) * load - car.mu_load * (load ** 2 / 2 + 2 * transfer ** 2))
+
+
+def envelope(car: Car, v, front=1.0, rear=1.0) -> dict:
+    """Limits of the four-wheel car at speeds v, m/s2, with grip factors for each axle (wear, temperature).
+
+    lateral: both axles in balance, with lateral load transfer; the weaker axle decides. brake: all four
+    wheels at their limit with load moving forward. drive: rear axle with load moving back. brake_rear is
+    the rear share of that ideal braking force.
+    """
+    v = np.asarray(v, float)
+    down, m, wb = 0.5 * car.rho * car.cl_a * v * v, car.mass, car.wheelbase
+    share_f = (wb - car.a) / wb
+    nf = m * G * share_f + (1 - car.aero_rear) * down
+    nr = m * G * (1 - share_f) + car.aero_rear * down
+    grip = [replace(car, mu=car.mu * g) for g in (front, rear)]
+    ay = []
+    for c, load, share, roll in ((grip[0], nf, share_f, car.roll_front), (grip[1], nr, 1 - share_f, 1 - car.roll_front)):
+        # m ay share = axle_grip(load, roll m ay h / track): a quadratic in ay
+        qa = 2 * c.mu * car.mu_load * (roll * m * car.h / car.track_width) ** 2
+        qb, qc = m * share, axle_grip(c, load)
+        ay.append((-qb + np.sqrt(qb * qb + 4 * qa * qc)) / (2 * qa) if qa > 0 else qc / qb)
+    drag = 0.5 * car.rho * car.cd_a * v * v + car.crr * (m * G + down)
+    brake, drive = np.zeros_like(v), np.zeros_like(v)
+    for _ in range(30):                                   # load transfer depends on the force it allows
+        t = (brake + drag) * car.h / wb
+        parts = car.mu_long * axle_grip(grip[0], nf + t), car.mu_long * axle_grip(grip[1], np.maximum(nr - t, 0))
+        brake = parts[0] + parts[1]
+        drive = car.mu_long * axle_grip(grip[1], nr + np.maximum(drive - drag, 0) * car.h / wb)
+    return dict(lateral=np.minimum(*ay), front_limited=ay[0] < ay[1], brake=brake / m, brake_rear=parts[1] / brake,
+                drive=drive / m, front_n=nf, rear_n=nr)
 
 
 def bicycle(car: Car, speed: float, ay: float) -> dict:
