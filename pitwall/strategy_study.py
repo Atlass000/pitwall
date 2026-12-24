@@ -6,8 +6,9 @@ import json
 import sys
 
 import numpy as np
+import pandas as pd
 
-from . import horizon, tyres
+from . import horizon, tyres, undercut
 from .config import REPORTS
 from .etl import load
 from .features import dataset
@@ -190,7 +191,103 @@ def pooled(pairs):
     return {str(q): float(1 - step(k, q)) for q in (.1, .5, .9)}
 
 
-PARTS = dict(forecast=forecast, compound=compound, life=life)
+# ---------------------------------------------------------------- 4. stopping first, double stacks, coming out of the pits
+def split(d, keys):
+    """(training rows, test rows) of the folds of 2023 and 2024, then of 2025 and 2026."""
+    folds = [(d[order(d) < keys[a]], d[order(d).isin(keys[a:b])]) for a, b in FOLDS]
+    return folds, {str(y): (d[d.season <= 2024], d[d.season == y]) for y in (2025, 2026)}
+
+
+def compare(d, keys, makers, target, need=20):
+    """Absolute error per race for every candidate, on the folds and on the two used seasons."""
+    folds, later = split(d, keys)
+    miss = lambda m, t: (t[target] - m.predict(t)).abs().groupby(t.race).mean().tolist()
+    e = {n: sum((miss(make().fit(a), b) for a, b in folds if len(a) >= need and len(b)), []) for n, make in makers.items()}
+    chosen, best = choose(e)
+    first = next(iter(makers))
+    out = dict(chosen=chosen, best_mean=best, folds=dict(races=len(e[first]), error_s={n: float(np.mean(v)) for n, v in e.items()}, chosen_vs_nothing=paired(e[chosen], e[first])))
+    for y, (a, b) in later.items():
+        e = {n: miss(make().fit(a), b) for n, make in makers.items()}
+        out[y] = dict(note="used season, development score", cases=len(b), races=len(e[first]), error_s={n: float(np.mean(v)) for n, v in e.items()}, chosen_vs_nothing=paired(e[chosen], e[first]))
+    return out
+
+
+def chance_score(races, y, p, rate):
+    """Brier score per race of a chance against a constant rate from the training races."""
+    d = pd.DataFrame(dict(race=races, a=(y - p) ** 2, b=(y - rate) ** 2)).groupby("race").mean()
+    return dict(chance=float(d.a.mean()), base_rate_only=float(d.b.mean()), rate=float(np.mean(y)), difference=paired(d.a, d.b), calibration=calibration(np.asarray(y, float), np.asarray(p, float), 5))
+
+
+def spread(g):
+    from .stats.data import race_bootstrap
+    low, high = race_bootstrap(g, "race", lambda x: x.gain.median(), 1000)
+    return dict(pairs=len(g), races=int(g.race.nunique()), median_s=float(g.gain.median()), low_s=float(low), high_s=float(high), share_gaining=float((g.gain > 0).mean()))
+
+
+def stops_table(d, before):
+    """Pit loss per circuit from races before the given one."""
+    from .strategy import pit_table
+    past = d[order(d) < before]
+    table, overall, _ = pit_table(past.assign(caution=False))
+    return table, overall, past.loss.to_numpy() - past.circuit.map(table).fillna(overall).to_numpy()
+
+
+def coming_out(x, keys):
+    names = ("keeps_its_place", "one_loss", "loss_per_circuit")
+
+    def run(d):
+        rows = []
+        for r in sorted(order(d).unique()):
+            table, overall, error = stops_table(x, r)
+            for s in d[order(d) == r].itertuples():
+                loss = table.get(s.circuit, overall)
+                places = (s.now, undercut.rejoin(s.times, s.own, overall, s.lap_time)[0], undercut.rejoin(s.times, s.own, loss, s.lap_time)[0])
+                # Traffic: the stop may be slower or quicker than planned, so ask for a sample of earlier misses.
+                near = np.mean([undercut.rejoin(s.times, s.own, loss + e, s.lap_time)[1] < undercut.TRAFFIC for e in np.quantile(error, np.linspace(.025, .975, 20))])
+                rows.append((s.race, *(abs(s.place - p) for p in places), s.ahead < undercut.TRAFFIC, near, s.place - places[2]))
+        return pd.DataFrame(rows, columns=["race", *names, "traffic", "chance", "off"])
+    test = run(x[order(x).isin(keys[FOLDS[0][0]:FOLDS[-1][1]])])
+    e = {n: test.groupby("race")[n].mean().tolist() for n in names}
+    chosen, best = choose(e)
+    rate = float(test.traffic.mean())
+    out = dict(chosen=chosen, best_mean=best, traffic_means=f"less than {undercut.TRAFFIC:.0f} s behind another car at the end of the out-lap, lapped cars included")
+    for label, t in (("folds", test), ("2025", run(x[x.season == 2025])), ("2026", run(x[x.season == 2026]))):
+        e = {n: t.groupby("race")[n].mean().tolist() for n in names}
+        out[label] = dict(stops=len(t), races=len(e[chosen]), error_places={n: float(np.mean(v)) for n, v in e.items()}, chosen_vs_keeps=paired(e[chosen], e["keeps_its_place"]), exact=float((t[chosen] == 0).mean()), within_two=float((t[chosen] <= 2).mean()),
+                          traffic=chance_score(t.race, t.traffic.astype(float), t.chance, rate))
+    return out
+
+
+def pairs():
+    from .strategy import lap_table
+    p, s, x = undercut.tables(lap_table(), load("results"))
+    races = load("races").dropna(subset=["session_key"])
+    keys = sorted(order(races[races.season <= 2024]))
+    out = dict(kind="estimated", rule=f"Two cars within {undercut.NEAR:.0f} s, the second stop within {undercut.REPLY} laps of the first, no slow lap of the field in between, dry races as far as known.")
+    out["measured"] = {"all": spread(p), "from behind": spread(p[p.from_behind]), "from ahead": spread(p[~p.from_behind]), **{f"answer after {k} laps" if k > 1 else "answer on the next lap": spread(p[p.wait == k]) for k in (1, 2, 3)},
+                       "answer after 4 laps or more": spread(p[p.wait >= 4]), **{str(y): spread(p[p.season == y]) for y in (2023, 2024, 2025, 2026)}}
+    out["measured"]["passed_from_behind"] = float((p[p.from_behind].before + p[p.from_behind].gain > 0).mean())
+    out["gain"] = compare(p, keys, undercut.GAINS, "gain")
+    make = undercut.GAINS[out["gain"]["chosen"]]
+    folds, later = split(p, keys)
+    out["ahead_after_both_stopped"] = {}
+    for label, part in (("folds", folds), *((y, [v]) for y, v in later.items())):
+        rows = []
+        for a, b in part:
+            a_b, b_b, m = a[a.from_behind], b[b.from_behind], make().fit(a)
+            low, high = np.percentile(m.error, [10, 90])
+            miss = b_b.gain - m.predict(b_b)
+            rows.append(pd.DataFrame(dict(race=b_b.race, y=(b_b.before + b_b.gain > 0).astype(float), p=undercut.ahead_chance(m, b_b), rate=(a_b.before + a_b.gain > 0).mean(), inside=(miss >= low) & (miss <= high))))
+        r = pd.concat(rows)
+        out["ahead_after_both_stopped"][label] = dict(chance_score(r.race, r.y, r.p, r.rate), inside_80=float(r.inside.mean()), pairs=len(r))
+    out["double_stack"] = dict(compare(s, keys, undercut.STACKS, "extra"), measured=dict(cases=len(s), under_caution=int(s.caution.sum()), median_extra_s=float(s.extra.median()), close_median_s=float(s[s.gap < 3].extra.median()), close=int((s.gap < 3).sum()), apart_median_s=float(s[s.gap >= 6].extra.median()), apart=int((s.gap >= 6).sum())))
+    q = undercut.Queue().fit(s[s.season <= 2024])
+    out["double_stack"]["queue"] = dict(service_s=float(q.service), base_s=float(q.base))
+    out["coming_out"] = coming_out(x, keys)
+    return out
+
+
+PARTS = dict(forecast=forecast, compound=compound, life=life, pairs=pairs)
 
 
 def main(names):
