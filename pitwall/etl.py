@@ -185,8 +185,10 @@ def neutral_windows(race_control):
                 elif ("ENDING" in text or "IN THIS LAP" in text) and kind in active:
                     rows.append(dict(session_key=key, kind=kind, start=active.pop(kind), end=m.date))
             elif m.flag == "RED" or text.startswith("RED FLAG"):  # most red flags arrive as category "Other"
+                for kind in [k for k in active if k != "RED"]:  # the cars park, so an open caution ends here
+                    rows.append(dict(session_key=key, kind=kind, start=active.pop(kind), end=m.date))
                 active.setdefault("RED", m.date)
-            elif "RED" in active and m.flag == "GREEN":
+            elif "RED" in active and (m.flag == "GREEN" or text == "SESSION STARTED"):
                 rows.append(dict(session_key=key, kind="RED", start=active.pop("RED"), end=m.date))
         for kind, start in active.items():
             rows.append(dict(session_key=key, kind=kind, start=start, end=pd.NaT))

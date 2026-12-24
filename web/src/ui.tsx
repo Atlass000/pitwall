@@ -34,7 +34,7 @@ export function Panel({ title, kind, note, children }: { title: string; kind?: K
 }
 
 export function Pick({ label, value, options, onChange }: { label: string; value: string | number; options: [string | number, string][]; onChange: (v: string) => void }) {
-  return <label className="field">{label}<select style={{ color: 'var(--ink)' }} value={value} onChange={(e) => onChange(e.target.value)}>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+  return <label className="field">{label}<select aria-label={label} style={{ color: 'var(--ink)' }} value={value} onChange={(e) => onChange(e.target.value)}>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
 }
 
 export type Series = { name: string; color: string; points: [number, number | null][]; dash?: boolean }

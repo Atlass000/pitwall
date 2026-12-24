@@ -1,30 +1,33 @@
 import { useState } from 'react'
 import { COLOURS, Lines, Legend, Panel, Pick, State, Tyre, pct, signed, useApi, venue, type Series } from './ui'
+import { lapRange, within } from './laps'
 import { Clock, RacePicker, type RaceData, type RaceItem, type Sel } from './race'
 
 type Stop = { lap: number; compound: string }
-type Advice = { plans: { stops: Stop[]; delta_s: number; low_s: number; high_s: number; best_share: number }[]; window: { lap: number; loss_s: number }[]; tyre: string; tyre_age: number; pit_loss_s: number; pit_loss_caution_s: number; cars_passed_if_stop_now: number; wear_source: string; wear: Record<string, { per_lap_s: number }>; caution_per_lap: number; assumptions: string[]; actual: Stop[] }
+type Advice = { plans: { stops: Stop[]; delta_s: number; low_s: number; high_s: number; best_share: number }[]; window: { lap: number; loss_s: number }[]; tyre: string; tyre_age: number; pit_loss_s: number; pit_loss_caution_s: number; cars_passed_if_stop_now: number; wear_source: string; wear: Record<string, { per_lap_s: number }>; caution_per_lap: number; assumptions: string[]; laps_to_go: number; actual?: Stop[] }
 const describe = (s: Stop[]) => (s.length ? s.map((x) => `lap ${x.lap}, ${x.compound.toLowerCase()}`).join('; then ') : 'No more stops')
 
 export function StrategyView({ races, sel, pick }: { races: RaceItem[]; sel: Sel; pick: (p: Partial<Sel>) => void }) {
   const race = useApi<RaceData>(`/races/${sel.season}/${sel.round}`)
+  const [shown, show] = useState(''), here = `${sel.season}/${sel.round}/${sel.lap}/${sel.code}`, reveal = shown === here
   const d = race.data, ok = !!d?.stints.length
-  const lap = d ? Math.min(Math.max(1, sel.lap), d.cuts.length) : 1
+  const range: [number, number] = d ? lapRange(d.timeline, 'forecast') : [1, 1], lap = within(sel.lap, range)
   const live = d ? d.codes.filter((_, j) => d.alive[lap - 1][j]).sort((a, b) => d.order[lap - 1][d.codes.indexOf(a)] - d.order[lap - 1][d.codes.indexOf(b)]) : []
   const code = live.includes(sel.code) ? sel.code : live[0]
-  const { data: a, error } = useApi<Advice>(d && ok ? `/strategy?season=${sel.season}&rd=${sel.round}&lap=${lap}&code=${code}` : null)
+  const { data: a, error } = useApi<Advice>(d && ok ? `/strategy?season=${sel.season}&rd=${sel.round}&lap=${lap}&code=${code}${reveal ? '&reveal=true' : ''}` : null)
   const best = a?.plans[0], span = a ? Math.max(...a.plans.map((p) => p.high_s), 1) : 1, low = a ? Math.min(0, ...a.plans.map((p) => p.low_s)) : 0
   const place = (v: number) => `${(100 * (v - low)) / (span - low)}%`
   return <>
     <div className="bar"><RacePicker races={races} sel={sel} pick={pick} />{d && <Pick label="Driver" value={code} options={live.map((c) => [c, c])} onChange={(v) => pick({ code: v })} />}</div>
     {!d ? <State error={race.error} what="Loading the race" /> : <>
-      <section className="panel"><Clock d={d} lap={lap} pick={pick} /></section>
+      <section className="panel"><Clock d={d} lap={lap} range={range} pick={pick} /></section>
       {!ok ? <Panel title="No tyre data for this race"><p>Tyre compounds have not been downloaded for this race. COLLECT.cmd fetches the missing 2023 and 2024 records.</p></Panel> : !a || !best ? <State error={error} what="Simulating strategies" /> : <>
-        <Panel title={best.stops.length ? `Best simulated plan for ${code}: ${describe(best.stops)}` : `Best simulated plan for ${code}: stay out to the finish`} kind={['simulated', 'measured']} note={`Tyre wear source: ${a.wear_source.replace(/^[a-z_]+(?= \d)/, venue)}. It uses only races held before this one. What the car did next is measured, the rest is simulated.`}>
+        <Panel title={best.stops.length ? `Best simulated plan for ${code}: ${describe(best.stops)}` : `Best simulated plan for ${code}: stay out to the finish`} kind={a.actual ? ['simulated', 'measured'] : 'simulated'} note={`Tyre wear source: ${a.wear_source.replace(/^[a-z_]+(?= \d)/, venue)}. It uses only races held before this one.`}>
           <div className="facts"><div><b><Tyre c={a.tyre} /> {a.tyre_age} laps</b><span>current tyre</span></div><div><b>{a.pit_loss_s.toFixed(1)} s</b><span>cost of a stop here</span></div><div><b>{a.pit_loss_caution_s.toFixed(1)} s</b><span>typical cost under caution</span></div><div><b>{a.cars_passed_if_stop_now}</b><span>places lost by stopping now</span></div></div>
           <div className="scroll"><table><thead><tr><th>Plan</th><th className="l" style={{ width: '38%' }}>Extra race time, 80% range</th><th>Average</th><th>Fastest in</th></tr></thead><tbody>
             {a.plans.map((p, k) => <tr key={k}><td>{describe(p.stops)}</td><td><div style={{ position: 'relative', height: 14, minWidth: 130 }}><i style={{ position: 'absolute', left: place(0), top: 0, bottom: 0, width: 1, background: 'var(--soft)' }} />{k > 0 && <i style={{ position: 'absolute', left: place(p.low_s), width: `calc(${place(p.high_s)} - ${place(p.low_s)})`, top: 6, height: 2, background: 'var(--simulated)' }} />}<i style={{ position: 'absolute', left: `calc(${place(p.delta_s)} - 5px)`, top: 2, width: 10, height: 10, borderRadius: 5, background: 'var(--simulated)' }} /></div></td><td>{k ? signed(p.delta_s, 1) + ' s' : 'reference'}</td><td>{pct(p.best_share)} of runs</td></tr>)}</tbody></table></div>
-          <p>What {code} actually did next: {a.actual.length ? describe(a.actual) : 'no further tyre change'}.</p>
+          {a.laps_to_go === 1 && <p>One lap is left. There is no useful stop any more.</p>}
+          {a.actual ? <p>Measured: {code} then did this: {a.actual.length ? describe(a.actual) : 'no further tyre change'}.</p> : <div><button onClick={() => show(here)}>Show what {code} did next</button></div>}
         </Panel>
         <div className="cols">
           {a.window.length > 1 && <Panel title="Cost of moving the first stop" kind="simulated"><Lines series={[{ name: 'Time lost', color: 'var(--simulated)', points: a.window.map((w) => [w.lap, w.loss_s]) }]} x={[a.window[0].lap, a.window.at(-1)!.lap]} height={220} xLabel="First stop on lap" format={(v) => v.toFixed(1) + ' s'} label="Time lost by moving the first stop" zero /></Panel>}

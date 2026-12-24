@@ -21,6 +21,11 @@ FEATURES = ["pos", "gap", "gap_ahead", "gap_behind", "grid", "progress", "laps_l
 FORM_RACES = 6
 
 
+def scheduled(circuit, planned=None):
+    """The published distance. A race may carry its own in `planned`, otherwise the circuit's is used."""
+    return int(planned) if planned is not None and np.isfinite(planned) else NOMINAL[circuit]
+
+
 def form_table(results):
     """Point-in-time form: mean of the previous FORM_RACES starts, before each event."""
     r = results.sort_values(["season", "round"]).copy()
@@ -69,15 +74,15 @@ def race_arrays(laps, cars):
     return end, dur, out
 
 
-def frames(entries, laps, circuit, form, upto=None):
-    """Return X [cut, car, feature], order [cut, car], alive mask and metadata for one race."""
+def frames(entries, laps, circuit, form, upto=None, total=None):
+    """`total` is the scheduled distance, by default the circuit's. Return X [cut, car, feature], order [cut, car], alive mask and metadata for one race."""
     entries = entries.sort_values("driver_number", ignore_index=True)
     cars = entries.driver_number.tolist()
     m = len(cars)
     grid = entries.grid.where(entries.grid > 0, m).to_numpy(float)
     f = entries[["driver_id"]].merge(form, on="driver_id", how="left")
     end, dur, out = race_arrays(laps, cars)
-    total = NOMINAL[circuit]
+    total = total or NOMINAL[circuit]
     last = end.shape[1] - 1
     X, orders, alive, cuts = [], [], [], []
     for k in range(1, last + 1):
@@ -147,7 +152,7 @@ def frames(entries, laps, circuit, form, upto=None):
             if h and h + 2 <= last and np.isfinite(end[i, h + 1]):
                 pit_next[t, i] = float(out[i, h + 2])
     return dict(X=np.asarray(X, np.float32), order=np.asarray(orders), alive=np.asarray(alive), cut=np.asarray(cuts),
-                pit_next=pit_next, codes=entries.code.tolist(), numbers=cars, teams=entries.constructor.tolist(),
+                pit_next=pit_next, total=total, codes=entries.code.tolist(), numbers=cars, teams=entries.constructor.tolist(),
                 names=entries.driver.tolist())
 
 
@@ -159,7 +164,7 @@ def dataset(store=STORE):
     for r in races.dropna(subset=["session_key"]).sort_values(["season", "round"]).itertuples():
         entries = results[(results.season == r.season) & (results["round"] == r.round)]
         entries = entries[~entries.status.isin(["Did not start", "Withdrew"])]
-        race = frames(entries, by_key[r.session_key], r.circuit, form[form.order == r.season * 100 + r.round])
+        race = frames(entries, by_key[r.session_key], r.circuit, form[form.order == r.season * 100 + r.round], total=scheduled(r.circuit, getattr(r, "planned", None)))
         final = entries.sort_values("driver_number")
         race.update(season=int(r.season), round=int(r.round), race=r.race, circuit=r.circuit, session_key=int(r.session_key),
                     date=r.date, final=final.position.to_numpy(), classified=final.classified.to_numpy(),

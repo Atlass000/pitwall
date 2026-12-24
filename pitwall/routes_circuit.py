@@ -71,7 +71,7 @@ def shape(name: Name):
 
 @lru_cache(maxsize=64)
 def placed(season, rd):
-    from .api import event, query, records
+    from .api import event, query, race_frames, records
     e = event(season, rd)
     key = int(e.session_key)
     laps = query("SELECT * FROM laps WHERE session_key = ?", key)
@@ -88,7 +88,7 @@ def placed(season, rd):
         for i, lap in enumerate(now):
             parked[k, i] |= np.isfinite(behind[k, i]) and (out[i, lap] or out[i, lap + 1])
     r = recorded()
-    return dict(season=season, round=rd, race=e.race, circuit=e.circuit, distance=int(e.distance), kind="estimated", gap_kind="measured", method=SPEEDS, cars=records(cars),
+    return dict(season=season, round=rd, race=e.race, circuit=e.circuit, timeline=race_frames(season, rd)["timeline"], laps=int(e.distance), kind="estimated", gap_kind="measured", method=SPEEDS, cars=records(cars),
                 cuts=(first + 30).round(1).tolist(), neutral=records(neutral), behind=values(behind, 4), gap=values(gap, 1), pit=parked.tolist(),
                 check=r and {k: r[k] for k in ("race", "minutes", "half_m", "most_m")})
 

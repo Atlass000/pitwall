@@ -11,7 +11,7 @@ import pandas as pd
 
 from .config import REPORTS, InputError
 from .etl import load
-from .features import NOMINAL
+from .features import NOMINAL, scheduled
 
 DRY = ("SOFT", "MEDIUM", "HARD")
 MAX_AGE = 45
@@ -167,7 +167,7 @@ def caution_rate(before=(9999, 0)):
     races = load("races")
     races = races[(races.season >= 2025) & (races.season * 100 + races["round"] < before[0] * 100 + before[1])]
     counts = load("neutral").merge(races[["session_key"]], on="session_key").groupby("kind").size()
-    distance = sum(NOMINAL[c] for c in races.circuit)
+    distance = sum(scheduled(c, p) for c, p in zip(races.circuit, races.get("planned", [None] * len(races))))
     return {k: float((counts.get(k, 0) + 300 * a) / (distance + 300)) for k, a in (("SC", .01), ("VSC", .01), ("RED", .001))}
 
 
@@ -226,13 +226,13 @@ def candidates(start, total, used, stops_max=2):
     return out
 
 
-def advise(season, circuit, lap, tyre, age, pace, used=None, gaps_behind=(), round_=1, draws=1500, seed=5):
+def advise(season, circuit, lap, tyre, age, pace, used=None, gaps_behind=(), round_=1, draws=1500, seed=5, total=None):
     """Rank strategies. Returns time relative to the best plan with Monte Carlo uncertainty."""
     if tyre not in DRY:
         raise InputError("Dry-weather model only. Wet tyres have too few comparable laps.")
     if not np.isfinite(pace):
         raise InputError("Too early: this car has no normal lap time yet.")
-    total = NOMINAL[circuit]
+    total = total or NOMINAL[circuit]
     if not 0 <= lap < total:
         raise InputError(f"Lap must be between 0 and {total - 1}")
     p = parameters(season, circuit, round_)

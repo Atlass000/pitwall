@@ -19,9 +19,10 @@ from pydantic import BaseModel, Field
 
 from . import __version__, research, routes_cfd, routes_circuit, routes_history, routes_sim, strategy
 from . import season as season_mod
+from . import state as race_state
 from .config import MODELS, REPORTS, ROOT, STORE, InputError, forecasts_current, load_model
 from .engineering import BOUNDS
-from .features import FEATURES, NOMINAL, form_table, frames
+from .features import FEATURES, form_table, frames, race_arrays, scheduled
 from .predict import temper
 
 log = logging.getLogger("pitwall")
@@ -32,6 +33,15 @@ TABLES = ("laps", "results", "stints", "pit", "weather", "race_control", "positi
 
 
 NO_TIMING = "This page needs the race timing data, which is not included because of its licence. History, forecasts before the start, circuit outlines, the wing study, statistics and research work without it. See README.md."
+
+
+def lap_state(d, lap):
+    """The timeline row of a lap that still has racing ahead of it."""
+    row = next((r for r in d["timeline"]["rows"] if r["lap"] == lap), None)
+    if row is None or not row["forecast"]:
+        first, last = race_state.snapshot_limits(d["timeline"]["rows"])
+        raise HTTPException(422, f"Choose a lap from {first} to {last}. After that the race is over.")
+    return row
 
 
 def query(sql, *args):
@@ -75,13 +85,28 @@ def race_frames(season, rd):
     laps = query("SELECT * FROM laps WHERE session_key = ?", int(e.session_key))
     entries = results[(results.season == season) & (results["round"] == rd) & ~results.status.isin(["Did not start", "Withdrew"])]
     form = form_table(results)
-    d = frames(entries, laps, e.circuit, form[form.order == season * 100 + rd])
-    for name in ("X", "order", "alive", "cut", "pit_next"):
-        d[name] = d[name][:int(e.distance) - 1]
+    total = scheduled(e.circuit, e.get("planned"))
+    d = frames(entries, laps, e.circuit, form[form.order == season * 100 + rd], total=total)
     d["start"] = laps.date_start.min()
+    d["timeline"] = race_timeline(int(e.session_key), laps, d, int(e.distance), total)
+    for name in ("X", "order", "alive", "cut", "pit_next"):  # the snapshot at the flag is a result, not a forecast
+        d[name] = d[name][:int(e.distance) - 1]
     d["circuit"], d["pace"] = e.circuit, float(laps.lap_duration.median())
     d["finish"] = {str(c): int(v) for c, v in zip(entries.code, entries.position)}
     return d
+
+
+def race_timeline(key, laps, d, completed, total):
+    """States and distances of one archived race, in seconds from lights out."""
+    end, _, _ = race_arrays(laps, d["numbers"])
+    first = np.nanmin(np.where(np.isfinite(end), end, np.inf), 0)[1:completed + 1]
+    first = first[np.isfinite(first)]
+    since = lambda s: (pd.to_datetime(s, utc=True) - d["start"]).dt.total_seconds()
+    m = query("SELECT date, category, message FROM race_control WHERE session_key = ? ORDER BY date", key)
+    m = m[since(m.date) > -4 * 3600]  # one session also carries messages of the day before
+    n = query('SELECT kind, "start", "end" FROM neutral WHERE session_key = ? ORDER BY "start"', key)
+    return race_state.timeline(first, list(zip(since(m.date), m.category, m.message)), total, finished=len(first) == completed,
+                               neutral=[(k, a, None if b != b else b) for k, a, b in zip(n.kind, since(n.start), since(n.end))])
 
 
 @asynccontextmanager
@@ -139,12 +164,56 @@ def data_status():
 
 
 @api.get("/races")
-def races(season: int | None = Query(None, ge=2023, le=2026)):
+def races(season: int | None = Query(None, ge=2023, le=2026), winners: bool = False):
+    """The archive. Winners are left out unless asked for, so that a replay does not know its end."""
     r = query("""SELECT r.season, r."round", r.race, r.date, r.circuit, w.code winner, w.constructor team, w.laps FROM races r
                  JOIN results w ON w.season = r.season AND w."round" = r."round" AND w.position = 1 ORDER BY 1, 2""")
     f = forecasts()
     r["forecast"] = [(a, b) in f for a, b in zip(r.season, r["round"])]
+    if not winners:
+        r = r.drop(columns=["winner", "team", "laps"])
     return records(r if season is None else r[r.season == season])
+
+
+@api.get("/races/{season}/{rd}/before")
+def before_the_race(season: Season, rd: Round):
+    """The grid and the forecast made on it. Nothing here depends on the race."""
+    event(season, rd)
+    grid = query('SELECT code, driver, constructor, driver_id, grid FROM results WHERE season = ? AND "round" = ?', season, rd)
+    grid["grid"] = grid.grid.where(grid.grid > 0)
+    grid = grid.sort_values(["grid", "code"], na_position="last", ignore_index=True)
+    forecast = None
+    try:
+        rows = {r["driver"]: r for r in routes_history.race(season, rd)["results"]}
+        chance = [rows.get(n, {}) for n in grid.driver]
+        if any(c.get("win") is not None for c in chance):
+            forecast = dict(kind="predicted", known="on the grid, before the start", win=[c.get("win") for c in chance], podium=[c.get("podium") for c in chance])
+    except (HTTPException, FileNotFoundError):
+        pass  # the history archive is optional
+    return dict(season=season, round=rd, kind="measured", grid=records(grid.drop(columns="driver_id")), forecast=forecast)
+
+
+@api.get("/races/{season}/{rd}/result")
+def race_result(season: Season, rd: Round):
+    """The official classification, next to the order in which the cars crossed the line. Pages ask for it only at the flag."""
+    e = event(season, rd)
+    d = race_frames(season, rd)
+    r = query('SELECT position, classified, code, driver, constructor, driver_number, grid, laps, status, points FROM results WHERE season = ? AND "round" = ? ORDER BY position', season, rd)
+    laps = query("SELECT * FROM laps WHERE session_key = ?", int(e.session_key))
+    end, _, _ = race_arrays(laps, d["numbers"])
+    done = np.where(np.isfinite(end).any(1), end.shape[1] - 1 - np.argmax(np.isfinite(end)[:, ::-1], 1), 0)
+    last = np.where(done > 0, end[np.arange(len(done)), done], np.inf)
+    road = {d["numbers"][i]: (k, int(done[i]), round(float(last[i]), 1) if np.isfinite(last[i]) else None) for k, i in enumerate(np.lexsort((last, -done)), 1)}
+    r["road"], r["timed_laps"], r["seconds"] = zip(*(road.get(n, (None, 0, None)) for n in r.driver_number))
+    moved = r.classified & r.road.notna() & (r.position != r.road)
+    return dict(season=season, round=rd, race=e.race, kind="measured", state=race_state.State.CLASSIFIED, classified_at=None, distance=int(e.distance), scheduled=d["timeline"]["scheduled"], results=records(r.drop(columns="driver_number")),
+                changed=r.code[moved].tolist(), note="Penalties and later rulings can change the order after the flag. The archive does not say when the classification was published.")
+
+
+def untimed(d):
+    """[lap, code] pairs of cars without a finished lap so far. In the first two laps such a car is late, for example after a stop on lap 1, and may still be racing."""
+    waiting = d["X"][:2, :, FEATURES.index("stale")] == 9
+    return [[int(k) + 1, d["codes"][i]] for k, i in zip(*np.nonzero(waiting & ~d["alive"][:2]))]
 
 
 @api.get("/races/{season}/{rd}")
@@ -152,10 +221,10 @@ def race(season: Season, rd: Round):
     e = event(season, rd)
     key = int(e.session_key)
     d = race_frames(season, rd)
-    results = query('SELECT position, classified, code, driver, constructor, grid, laps, status, points, driver_number FROM results WHERE season = ? AND "round" = ? ORDER BY position', season, rd)
+    entrants = query('SELECT code, driver, constructor, driver_number, grid FROM results WHERE season = ? AND "round" = ? ORDER BY driver_number', season, rd)
     f = forecasts().get((season, rd))
     colours = query("SELECT driver_number, team_colour FROM drivers WHERE session_key = ?", key)
-    results = results.merge(colours, on="driver_number", how="left")
+    entrants = entrants.merge(colours, on="driver_number", how="left")
     stints = query("SELECT s.driver_number, s.stint_number, s.lap_start, s.lap_end, s.compound, s.tyre_age_at_start FROM stints s WHERE session_key = ? ORDER BY 1, 2", key)
     messages = query("SELECT date, lap_number, category, flag, message FROM race_control WHERE session_key = ? ORDER BY date", key)
     weather = query("SELECT date, air_temperature, track_temperature, humidity, rainfall, wind_speed FROM weather WHERE session_key = ? ORDER BY date", key)
@@ -171,9 +240,9 @@ def race(season: Season, rd: Round):
             for s in stints[stints.driver_number == number].dropna(subset=["lap_start"]).itertuples():
                 on = done[:, 0] >= s.lap_start
                 ages[on, i] = done[on, 0] - int(s.lap_start) + 1 + int(s.tyre_age_at_start or 0)
-    body = dict(season=season, round=rd, race=e.race, circuit=e.circuit, date=e.date, distance=int(e.distance), planned=NOMINAL[e.circuit], results=records(results),
+    body = dict(season=season, round=rd, race=e.race, circuit=e.circuit, date=e.date, timeline=d["timeline"], laps=int(e.distance), entrants=records(entrants),
                 stints=records(stints), messages=records(messages), weather=records(weather), neutral=records(neutral), cuts=[round(float(c), 1) for c in d["cut"]],
-                codes=d["codes"], order=d["order"].tolist(), gap=np.round(d["X"][..., 1], 2).tolist(), alive=d["alive"].tolist(),
+                codes=d["codes"], order=d["order"].tolist(), gap=np.round(d["X"][..., 1], 2).tolist(), alive=d["alive"].tolist(), untimed=untimed(d),
                 stops=d["X"][..., FEATURES.index("stops")].astype(int).tolist(), tyre_age=ages.tolist(),
                 kind="reconstructed from archived lap times", forecast=None)
     if f is not None:
@@ -224,10 +293,12 @@ def race_laps(season: Season, rd: Round, codes: str = Query(pattern="^[A-Z]{3}(,
 
 
 @api.get("/strategy")
-def strategy_advice(season: Season, rd: Round, lap: int = Query(ge=1), code: str = Query(pattern="^[A-Z]{3}$")):
+def strategy_advice(season: Season, rd: Round, lap: int = Query(ge=1), code: str = Query(pattern="^[A-Z]{3}$"), reveal: bool = False):
+    """`reveal` adds what the team did later. It is off by default because it lies in the future of the chosen lap."""
     e = event(season, rd)
     d = race_frames(season, rd)
-    if code not in d["codes"] or lap > len(d["X"]) or not d["alive"][lap - 1, d["codes"].index(code)]:
+    row = lap_state(d, lap)
+    if code not in d["codes"] or not d["alive"][lap - 1, d["codes"].index(code)]:
         raise HTTPException(404, "That car was not running on that lap")
     i = d["codes"].index(code)
     s = query("SELECT * FROM stints WHERE session_key = ? AND driver_number = ? AND lap_start <= ? ORDER BY stint_number", int(e.session_key), d["numbers"][i], lap)
@@ -237,9 +308,12 @@ def strategy_advice(season: Season, rd: Round, lap: int = Query(ge=1), code: str
     gaps = d["X"][lap - 1, :, 1]
     behind = gaps[(gaps > gaps[i]) & d["alive"][lap - 1]] - gaps[i]
     pace = query("SELECT median(lap_duration) p FROM laps WHERE session_key = ? AND driver_number = ? AND lap_number BETWEEN 2 AND ? AND NOT coalesce(is_pit_out_lap, false)", int(e.session_key), d["numbers"][i], lap).p[0]
-    out = strategy.advise(season, e.circuit, lap, now.compound, int(now.tyre_age_at_start + lap - now.lap_start), float(pace), used=s.compound.tolist(), gaps_behind=behind, round_=rd)
+    out = strategy.advise(season, e.circuit, lap, now.compound, int(now.tyre_age_at_start + lap - now.lap_start), float(pace), used=s.compound.tolist(), gaps_behind=behind, round_=rd, total=row["distance"])
+    out |= dict(code=code, tyre=now.compound, tyre_age=int(now.tyre_age_at_start + lap - now.lap_start), laps_to_go=row["laps_to_go"])
+    if not reveal:
+        return out
     later = query("SELECT lap_start, compound FROM stints WHERE session_key = ? AND driver_number = ? AND lap_start > ? ORDER BY 1", int(e.session_key), d["numbers"][i], lap)
-    return dict(out, code=code, tyre=now.compound, tyre_age=int(now.tyre_age_at_start + lap - now.lap_start), actual=[dict(lap=int(r.lap_start) - 1, compound=r.compound) for r in later.itertuples()])
+    return dict(out, actual=[dict(lap=int(r.lap_start) - 1, compound=r.compound) for r in later.itertuples()])
 
 
 @api.get("/tyres")

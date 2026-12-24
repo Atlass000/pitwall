@@ -14,7 +14,7 @@ REPORTS = Path(os.getenv("PITWALL_REPORTS", ROOT / "reports"))
 THREADS = int(os.getenv("PITWALL_THREADS", str(min(8, os.cpu_count() or 1))))
 
 
-FORECASTS = "6"  # raise it when the published lap-by-lap forecasts change, so that SETUP.cmd rebuilds an older copy
+FORECASTS = "7"  # raise it when the published lap-by-lap forecasts change, so that SETUP.cmd rebuilds an older copy
 
 
 def forecasts_current():

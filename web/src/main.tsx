@@ -18,7 +18,7 @@ const AREAS: [string, View[]][] = [['Race', ['race', 'circuit', 'strategy', 'sim
 type View = keyof typeof VIEWS
 const read = (): { view: View; sel: Sel } => {
   const [v, s, r, l, c] = location.hash.slice(1).split('/')
-  return { view: v in VIEWS ? (v as View) : 'race', sel: { season: +s || 2026, round: +r || 7, lap: +l || 20, code: c || '' } }
+  return { view: v in VIEWS ? (v as View) : 'race', sel: { season: +s || 2026, round: +r || 7, lap: l && Number.isInteger(+l) && +l >= 0 ? +l : 20, code: c || '' } }
 }
 
 const bare = !location.hash

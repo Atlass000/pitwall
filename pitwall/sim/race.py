@@ -89,15 +89,17 @@ def fit(races, wear=.05, pit_loss=None):
                       pit_loss=table, pit_loss_mean=overall, pit_loss_caution=caution, pits=PitTable().fit(races), source=f"{len(races)} races", counts=dict(passes=int(np.sum(py)), chances=len(py), cautions=onset, laps=laps))
 
 
-def simulate(p, X, alive, circuit, lap_time=90., draws=1000, seed=0, policy=None, trace=False):
-    """Run the rest of the race from one snapshot.
+def simulate(p, X, alive, circuit, lap_time=90., draws=1000, seed=0, policy=None, trace=False, total=None, lap=None):
+    """Run the rest of the race from one snapshot, taken after `lap` of `total` laps. Both default to the circuit's distance and the snapshot.
 
     X [car, feature] and alive [car] are the state at a cut. `policy` maps a car index to the laps on which it must stop, or to a
     function of its own state (see `view`). That car then ignores the fitted stopping habits. Returns finishing positions [draw, car], and the gap traces when asked.
     """
     rng = np.random.default_rng(seed)
-    m, total = len(X), NOMINAL[circuit]
-    lap = total - int(X[0, I["laps_left"]])
+    m, total = len(X), total or NOMINAL[circuit]
+    lap = total - int(X[0, I["laps_left"]]) if lap is None else lap
+    if not 0 <= lap < total:
+        raise ValueError(f"no racing lap left: lap {lap} of {total}")
     z = np.column_stack([np.ones(m), (pace_inputs(X) - p.centre) / p.scale])
     unit = lap_time / 100
     base = z @ p.pace + rng.normal(0, p.pace_sd, (draws, m))
@@ -132,6 +134,7 @@ def simulate(p, X, alive, circuit, lap_time=90., draws=1000, seed=0, policy=None
         box = running & (rng.random((draws, m)) < chance)
         for car, when in fixed.items():
             box[:, car] = running[:, car] & ((k in when) if not callable(when) else when(view(k, total, car, time, running, age, stops, slow)))
+        box &= k < total  # the last lap ends at the flag, so nobody can stop at the end of it
         before, after = np.take_along_axis(time, order, 1), np.take_along_axis(fresh, order, 1)
         pace = np.take_along_axis(base + p.wear * (age - age0), order, 1)
         u = rng.random((draws, m))

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Panel, Pick, State, useApi, venue, type Kind } from './ui'
+import { lapRange, within, type Timeline } from './laps'
 import { Clock, RacePicker, type RaceData, type RaceItem, type Sel } from './race'
 
 type Height = { z: number[]; range_m: number; fit_m: number; line_m: number; crossings: number; race: string; minutes: number }
 type Shape = { id: string; name: string; direction: string; length_m: number; official_m: [number, number][]; x: number[]; y: number[]; source: { repository: string }; line: { moved_m: number; off_m: number | null; f1db_m: number | null }; height: Height | null }
 type Cars = {
-  race: string; circuit: string; distance: number; cuts: number[]; neutral: RaceData['neutral']; method: string; behind: (number | null)[][]; gap: (number | null)[][]; pit: boolean[][]
+  race: string; circuit: string; timeline: Timeline; cuts: number[]; neutral: RaceData['neutral']; method: string; behind: (number | null)[][]; gap: (number | null)[][]; pit: boolean[][]
   cars: { code: string; driver: string; constructor: string; team_colour: string | null }[]; check: { race: string; minutes: number; half_m: number; most_m: number } | null
 }
 type Look = { turn: number; tilt: number; zoom: number; follow: boolean; lift: number }
@@ -20,17 +21,17 @@ export function CircuitView({ races, error, sel, pick }: { races?: RaceItem[]; e
   const id = race?.circuit ?? (error ? own : null)
   const shape = useApi<Shape>(id ? `/circuit/shape/${id}` : null), cars = useApi<Cars>(race ? `/circuit/cars/${sel.season}/${sel.round}` : null)
   const s = shape.data, d = cars.data?.circuit === id ? cars.data : undefined
-  const lap = d ? Math.min(Math.max(1, sel.lap), d.cuts.length) : 1, t = lap - 1
+  const range: [number, number] = d ? lapRange(d.timeline, 'track') : [1, 1], lap = within(sel.lap, range), t = lap - 1
   const rows = d ? d.cars.map((c, i) => ({ ...c, i, b: d.behind[t][i], gap: d.gap[t][i], pit: d.pit[t][i] })).sort((a, b) => (a.b ?? 99) - (b.b ?? 99)) : []
   const code = rows.some((r) => r.code === sel.code) ? sel.code : rows[0]?.code ?? ''
   return <>
     <div className="bar">{races ? <RacePicker races={races} sel={sel} pick={pick} /> : list.data && <Pick label="Circuit" value={own} options={list.data.circuits.map((c) => [c.id, venue(c.id)] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]))} onChange={setOwn} />}</div>
     {error && <State error={`The cars are not shown. ${error}`} />}
     {races && !race && <State error="There is no such race in the archive." />}
-    {d && <section className="panel"><Clock d={d} lap={lap} pick={pick} /></section>}
+    {d && <section className="panel"><Clock d={d} lap={lap} range={range} pick={pick} /></section>}
     <div className={d ? 'circuit' : 'stack'}>
       {s ? <Panel title={race ? `${s.name}, ${race.race} ${sel.season}` : s.name} kind="estimated" note={d ? 'Markers stand on the track and are far bigger than the cars. A hollow marker is a car in or near the pits, or parked, so its place is less certain.' : undefined}><Track key={s.id} s={s} d={d} lap={lap} code={code} pick={pick} /></Panel> : id && <State error={shape.error} what="Loading the circuit" />}
-      {d ? <Panel title={`As the first car ends lap ${lap}`} kind={['measured', 'estimated']} note="The gap in seconds is measured at the line. The distance is estimated from it. The race page shows only what was known 30 seconds later, so cars far back can be one lap older there.">
+      {d ? <Panel title={lap === range[1] ? `As the winner takes the flag after lap ${lap}` : `As the first car ends lap ${lap}`} kind={['measured', 'estimated']} note="The gap in seconds is measured at the line. The distance is estimated from it. The race page shows only what was known 30 seconds later, so cars far back can be one lap older there.">
         <div className="scroll"><table><thead><tr><th>Driver</th><th>Gap, measured</th><th>Behind, estimated</th></tr></thead><tbody>{rows.map((r, k) => <tr key={r.code} className={'pick' + (r.code === code ? ' on' : '') + (r.b == null ? ' out' : '')} onClick={() => pick({ code: r.code })}>
           <td><span className="soft" style={{ display: 'inline-block', width: '2.2ch' }}>{r.b == null ? '' : k + 1}</span> <span className="chip" style={{ background: r.team_colour ? '#' + r.team_colour : 'var(--line)' }} /><button className="code" aria-pressed={r.code === code} title={r.driver}>{r.code}</button></td>
           <td>{r.b == null ? 'out' : r.b === 0 ? 'first' : r.gap != null ? `+${r.gap.toFixed(1)} s` : 'lapped'}</td><td>{r.b ? behind(r.b, s?.length_m) : ''}{r.pit ? ', pits' : ''}</td></tr>)}</tbody></table></div></Panel> : race && <State error={cars.error} what="Placing the cars" />}

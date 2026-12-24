@@ -58,7 +58,7 @@ def situation(d):
     share = recent.sum(1, keepdims=True) / np.maximum(d["alive"].sum(1, keepdims=True), 1)
     neutral = f["neutral"]
     onset = np.vstack([neutral[:1], np.maximum(neutral[1:] - neutral[:-1], 0)])
-    part = dict(age=f["since_stop"], left=f["laps_left"], age_share=f["since_stop"] / NOMINAL[d["circuit"]], field=np.broadcast_to(share, (T, m)), onset=onset, ahead=ahead, behind=behind, mate=mate, unstopped=(f["stops"] == 0) * 1.)
+    part = dict(age=f["since_stop"], left=f["laps_left"], age_share=f["since_stop"] / (d.get("total") or NOMINAL[d["circuit"]]), field=np.broadcast_to(share, (T, m)), onset=onset, ahead=ahead, behind=behind, mate=mate, unstopped=(f["stops"] == 0) * 1.)
     return np.stack([part.get(n, f.get(n)) for n in SITUATION], -1)
 
 
