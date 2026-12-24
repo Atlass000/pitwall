@@ -9,7 +9,6 @@ Scoring, bootstrap, baselines and pressure integration are written here again an
 Feature building, saved models and the simulator come from the project, because they are what is being tested.
 """
 import json
-import pickle
 import sys
 import warnings
 import zipfile
@@ -23,7 +22,7 @@ from scipy.stats import spearmanr
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.dont_write_bytecode = True
-from pitwall.config import MODELS, REPORTS, STORE  # noqa: E402
+from pitwall.config import REPORTS, STORE, load_model  # noqa: E402
 from pitwall.history import ZIP  # noqa: E402
 
 BLOCKS = {"development 2004-2013": (2004, 2013), "test 2014-2022": (2014, 2022), "seen 2023-2026": (2023, 2026)}
@@ -212,7 +211,7 @@ def snapshots():
 def race_model():
     title("Race model: saved models, own scoring, winner read from the classification")
     from pitwall.etl import load
-    box = pickle.loads((MODELS / "race_frozen.pkl").read_bytes())
+    box = load_model("race_frozen.pkl")
     results = load("results")
     for season in (2025, 2026):
         loss = {m: [] for m in ("GRU", "RankGap", "CLogit", "GBM")}
@@ -296,7 +295,7 @@ def simulator():
             a.append(np.mean(one))
             b.append(-np.log(np.maximum(base.predict(dict(d, X=d["X"][rows], alive=d["alive"][rows]))["win"][:, w], 1e-4)).mean())
         print(f"{y}, every eighth lap: simulator {np.mean(a):.3f}, baseline {np.mean(b):.3f}, {interval(np.array(a) - b)}")
-    p, trained = (pickle.loads((MODELS / f"{n}.pkl").read_bytes()) for n in ("simulator", "pit_agent"))
+    p, trained = (load_model(f"{n}.pkl") for n in ("simulator", "pit_agent"))
     print("circuits of the 14 test races that were also in the agent's training races:", len({d["circuit"] for d in dev[32:]} & {d["circuit"] for d in dev[:32]}))
     place = []
     for n, s in enumerate(agent.starts(dev[32:], 42, 2)):
