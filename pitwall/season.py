@@ -80,6 +80,8 @@ def prerace_study():
 def season_model(before=2025):
     e = entries()
     dev = [d for k, d in e.groupby("order") if 202306 <= k < before * 100]
+    if not dev:
+        raise InputError("Title chances are learned from the seasons 2023 and 2024, which are not in this archive.")
     order = fit_order(dev, False)
     dnf = np.mean([d.status.isin(["Retired", "Accident", "Undertray"]).mean() for d in dev])
     return order, float(dnf)

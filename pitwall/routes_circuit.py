@@ -1,12 +1,13 @@
 """Circuit outlines and estimated car positions. The outlines need no timing data."""
-from functools import lru_cache
 from typing import Annotated
 
 import numpy as np
 from fastapi import APIRouter, HTTPException, Path
 
 from . import circuit as c
+from .checks import Round, Season
 from .features import race_arrays
+from .limits import shared
 
 router = APIRouter(prefix="/api/v1/circuit", tags=["circuit"])
 Name = Annotated[str, Path(pattern="^[a-z_]{3,20}$")]
@@ -17,7 +18,7 @@ def values(a, digits):
     return [[None if v != v else round(float(v), digits) for v in row] for row in a]
 
 
-@lru_cache(maxsize=1)
+@shared(1)
 def recorded():
     """The five minutes of recorded positions: track height, and how far off the estimate was. None without the private store."""
     from .api import DB, query
@@ -69,7 +70,7 @@ def shape(name: Name):
     return dict(s, id=name, kind="estimated", source=c.outlines()["source"], height=r and {k: r[k] for k in ("z", "range_m", "fit_m", "line_m", "crossings", "race", "minutes")} | dict(kind="measured"))
 
 
-@lru_cache(maxsize=64)
+@shared(128)  # about 0.2 MB a race
 def placed(season, rd):
     from .api import event, query, race_frames, records
     e = event(season, rd)
@@ -94,5 +95,5 @@ def placed(season, rd):
 
 
 @router.get("/cars/{season}/{rd}")
-def cars(season: Annotated[int, Path(ge=2023, le=2026)], rd: Annotated[int, Path(ge=1, le=40)]):
+def cars(season: Season, rd: Round):
     return placed(season, rd)
