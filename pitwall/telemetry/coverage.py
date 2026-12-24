@@ -41,21 +41,20 @@ def lost(gaps, start, end):
     return cut.sum(1), cut.max(1, initial=0.)
 
 
-def measure(session, laps, car, place):
-    """One row per car and lap of a session: how much of the lap was sampled, for both feeds and every channel. And one row per car and feed."""
-    frames = dict(car_data=car, location=place)
-    streams = {}
-    for feed, frame in frames.items():
-        frame = frame.assign(t=epoch(frame.date)).sort_values(["driver_number", "t"])
-        streams[feed] = {int(d): g for d, g in frame.groupby("driver_number")}
+def measure(session, laps, samples):
+    """One row per car and lap of a session: how much of the lap was sampled, for both feeds and every channel. And one row per car and feed.
+
+    `samples(feed, car)` hands over the samples of one car, so that a session never has to fit in memory.
+    """
     rows, cars = [], []
     for driver, m in laps.sort_values("lap_number").groupby("driver_number"):
+        streams = {feed: g.assign(t=epoch(g.date)).sort_values("t") for feed in FEEDS if len(g := samples(feed, int(driver)))}
         start = epoch(m.date_start)
         end = start + m.lap_duration.to_numpy(float)
         after = np.r_[start[1:], np.nan]
         finished = np.isfinite(end) | np.isfinite(after)
         end = np.where(np.isfinite(end), end, after)
-        mine = streams["car_data"].get(int(driver))
+        mine = streams.get("car_data")
         for k in np.nonzero(~finished & np.isfinite(start))[0]:  # the lap a car never finished ends where it last moved
             seen = mine.t[(mine.speed > MOVING) & mine.t.between(start[k], start[k] + STUCK)] if mine is not None else []
             end[k] = seen.max() if len(seen) else start[k]
@@ -63,7 +62,7 @@ def measure(session, laps, car, place):
         exact = np.where(m.lap_duration.notna(), m.lap_duration, np.round(length, 3))  # the time stamps are too large for exact decimals
         row = dict(session_key=session, driver_number=int(driver), lap_number=m.lap_number.to_numpy(int), seconds=np.where(length > 0, exact, np.nan), finished=finished)
         for feed, channels in FEEDS.items():
-            g = streams[feed].get(int(driver))
+            g = streams.get(feed)
             t = np.array([]) if g is None else g.t.to_numpy()
             with np.errstate(invalid="ignore", divide="ignore"):
                 gone, longest = lost(holes(t), start, end)
@@ -102,7 +101,7 @@ def telemetry(q):
     if has(q, "telemetry_laps"):
         return q("SELECT * FROM telemetry_laps"), q("SELECT * FROM telemetry_cars")
     keys = q("SELECT DISTINCT session_key FROM car_data UNION SELECT DISTINCT session_key FROM location").session_key
-    out = [measure(int(k), *(q(f'SELECT * FROM "{t}" WHERE session_key = ?', int(k)) for t in ("laps", "car_data", "location"))) for k in keys]
+    out = [measure(int(k), q("SELECT * FROM laps WHERE session_key = ?", int(k)), lambda feed, car, k=k: q(f'SELECT * FROM "{feed}" WHERE session_key = ? AND driver_number = ?', int(k), car)) for k in keys]
     return tuple(pd.concat([o[i] for o in out], ignore_index=True) if out else pd.DataFrame() for i in (0, 1))
 
 

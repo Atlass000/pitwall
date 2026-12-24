@@ -21,8 +21,9 @@ SETTLED = 6 * 3600       # a session is asked for only this long after its end, 
 LATE = 14 * 86400        # an empty answer given this soon after a session is asked for again
 BEFORE, AFTER = 300, 120  # seconds around a car's race: the formation lap, and the way back to the pits
 STUCK = 600              # how long a car is followed after it began the lap it never finished
-# Bytes per driver and minute, measured on 17 drivers for 5 minutes in Melbourne 2025: as sent, as kept (gzip), as a table (Parquet) and in the database.
-PER_MINUTE = dict(car_data=(37784, 2730, 1168, 1900), location=(29603, 2858, 1676, 2100))
+# Bytes per driver and minute, measured on 17 drivers for 5 minutes in Melbourne 2025: as sent, as kept (gzip), as a table (Parquet) and in the
+# database. The last two were measured with the same samples repeated to two hours, because a small file is mostly overhead.
+PER_MINUTE = dict(car_data=(37784, 2730, 2013, 2442), location=(29603, 2858, 2217, 2313))
 SECONDS = (.3, .45)      # an answer took about 0.3 s plus 0.45 s per megabyte on the owner's computer, from the time stamps in the archive
 
 

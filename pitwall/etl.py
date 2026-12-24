@@ -192,7 +192,8 @@ def build(raw=RAW, store=STORE):
     out["results"] = results
     out["standings"] = pd.DataFrame(
         [row for path, items in jol.items() for kind in ("driver", "constructor")
-         if path.endswith(f"/{kind}standings/") for row in standings(kind, [m for _, m in items])])
+         if path.endswith(f"/{kind}standings/") for row in standings(kind, [m for _, m in items])],
+        columns=["kind", "season", "through_round", "entrant", "position", "points", "wins"])
 
     # OpenF1 race session <-> official round, joined on UTC date with one day of tolerance.
     calendar = results.drop_duplicates(["season", "round"])[["season", "round", "race", "date", "circuit"]].copy()
@@ -300,7 +301,7 @@ def lap_coverage(stored, laps, store):
         made_from = partition.fingerprint(mine, *(stored.get((name, session), {}).get("made_from") for name in measured.FEEDS))
         files = [folder / name / f"{session}.parquet" for name in ("telemetry_laps", "telemetry_cars")]
         if len(mine) and any(partition.about(f).get("made_from") != made_from for f in files):
-            for file, frame in zip(files, measured.measure(session, mine, *(load(name, store, session) for name in measured.FEEDS))):
+            for file, frame in zip(files, measured.measure(session, mine, lambda feed, car, session=session: load(feed, store, session, car))):
                 partition.keep(file, frame, made_from)
     for name in ("telemetry_laps", "telemetry_cars"):
         for file in (folder / name).glob("*.parquet"):
@@ -338,13 +339,14 @@ def coverage(out, high):
     return rows
 
 
-def load(name, store=STORE, session=None):
-    """One table. Live gaps, car telemetry and positions can be large: name a `session` to read only that one."""
-    file, only = store / "tables" / (name + ".parquet"), None if session is None else [("session_key", "==", session)]
+def load(name, store=STORE, session=None, car=None):
+    """One table. Live gaps, car telemetry and positions can be large: name a `session` and a `car` to read only that part."""
+    file = store / "tables" / (name + ".parquet")
+    only = [(c, "==", v) for c, v in (("session_key", session), ("driver_number", car)) if v is not None] or None
     if file.exists() or name not in HIGH:
         return pd.read_parquet(file, filters=only)
     files = sorted((store / "tables" / name).glob("*.parquet" if session is None else f"{session}.parquet"))
-    return pd.concat([pd.read_parquet(f) for f in files], ignore_index=True) if files else arrow(name).empty_table().to_pandas()
+    return pd.concat([pd.read_parquet(f, filters=only) for f in files], ignore_index=True) if files else arrow(name).empty_table().to_pandas()
 
 
 if __name__ == "__main__":

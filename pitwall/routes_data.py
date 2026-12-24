@@ -69,6 +69,11 @@ def coverage():
 @router.get("/coverage/{season}/{rd}")
 def weekend(season: Season, rd: Round):
     """One race weekend: the state of every session, and what is there for every car of the race."""
+    return one_weekend(season, rd) | dict(exceptions=[x for x in exceptions() if (x["season"], x["round"]) == (season, rd)])
+
+
+@fresh
+def one_weekend(season, rd):
     from .api import event, query
     e = event(season, rd)
     key = int(e.session_key)
@@ -78,13 +83,13 @@ def weekend(season: Season, rd: Round):
     cars = cars.merge(counts, on="driver_number", how="left").fillna(dict(timed=0, filled=0, stops=0))
     for name, table in (("stints", "stints"), ("pit_records", "pit"), ("live_gaps", "intervals")):
         cars = cars.merge(query(f'SELECT driver_number, count(*) {name} FROM "{table}" WHERE session_key = ? GROUP BY 1', key), on="driver_number", how="left")
-    t = telemetry_race(season, rd)
+    t = one_race(season, rd)
     seen = {d["driver_number"]: d for d in t["drivers"]}
     body = json.loads(cars.fillna(dict(stints=0, pit_records=0, live_gaps=0)).to_json(orient="records"))
     for row in body:
         d = seen.get(row["driver_number"])
         row["telemetry"] = None if d is None else {k: d[k] for k in ("complete", "partial", "empty", "time_share", "channels", "stopped_on_lap", "outside")}
-    return dict(season=season, round=rd, race=e.race, kind=kind(), sessions=mine, cars=body, telemetry={k: t[k] for k in ("state", "note")}, exceptions=[x for x in exceptions() if (x["season"], x["round"]) == (season, rd)])
+    return dict(season=season, round=rd, race=e.race, kind=kind(), sessions=mine, cars=body, telemetry={k: t[k] for k in ("state", "note")})
 
 
 @router.get("/telemetry")
@@ -105,6 +110,11 @@ def telemetry_list(season: int | None = Query(None, ge=2023, le=2026), rd: int |
 @router.get("/telemetry/{season}/{rd}")
 def telemetry_race(season: Season, rd: Round):
     """How much of every lap of every car was sampled. The lists of a car run in step: lap, time, share and longest hole."""
+    return one_race(season, rd)
+
+
+@fresh
+def one_race(season, rd):
     from .api import event, query
     e = event(season, rd)
     laps, cars = lap_table()
@@ -142,6 +152,11 @@ def between(t, at, v):
 @router.get("/telemetry/{season}/{rd}/{code}/{lap}")
 def lap_trace(season: Season, rd: Round, code: Code, lap: int = Path(ge=1, le=1000)):
     """One lap of one car. In a hole every channel is null, and `gaps` says from where to where."""
+    return one_lap(season, rd, code, lap)
+
+
+@fresh
+def one_lap(season, rd, code, lap):
     from .api import event, query
     e = event(season, rd)
     key = int(e.session_key)
