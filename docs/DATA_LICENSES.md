@@ -5,6 +5,7 @@
 | [Jolpica F1](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md) | Results, standings, lap times for one race | Data under CC BY-NC-SA 4.0. Non-commercial use is free, commercial use needs their permission |
 | [OpenF1](https://openf1.org/docs) | Laps, tyres, pits, weather, race control, gaps, telemetry | Its repository and site footer state CC BY-NC-SA 4.0, and its FAQ allows non-commercial use only. No page we read says whether that licence covers the timing data itself |
 | [F1DB](https://github.com/f1db/f1db) v2026.23.0 | Results, grids, qualifying and practice best times, standings since 1950 | CC BY 4.0. Sharing and commercial use are allowed with credit |
+| [f1-circuits](https://github.com/bacinger/f1-circuits) commit `fda4a2f74728fa033c81ba8d3b628966a4a095d2` | Circuit outlines on the Circuit in 3D page, `pitwall/circuits.json` | MIT, Copyright (c) 2019-2025 Tomislav Bacinger. Full notice in [licenses/f1-circuits.txt](licenses/f1-circuits.txt) |
 
 What this means for the project:
 - `local/` is excluded from Git. Do not publish raw or converted provider data until OpenF1 confirms that its licence covers the timing data.
