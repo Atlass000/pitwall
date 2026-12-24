@@ -1,0 +1,1321 @@
+{
+ "kind": "simulated",
+ "line": "estimated from a public outline",
+ "python": "3.13.18",
+ "numpy": "2.5.3",
+ "lengths": [
+  {
+   "era": "2025",
+   "laps": 44,
+   "finished": true,
+   "total_s": 3450.91,
+   "stop_after": 22,
+   "fastest_s": 77.378,
+   "first_s": 81.387,
+   "last_s": 77.838,
+   "fuel_start_kg": 50.69,
+   "fuel_end_kg": 0.9,
+   "checks": {
+    "lap_residual_j": 3.725290298461914e-08,
+    "race_residual_j": 7.450580596923828e-08,
+    "store_residual_j": 7.203198038041592e-09,
+    "soc_mj": [
+     2.0,
+     4.0
+    ],
+    "soc_limit_mj": [
+     0.0,
+     4.0
+    ],
+    "recharge_mj": 2.0,
+    "recharge_limit_mj": 2.0,
+    "power_over_w": 0.0,
+    "grip_use": 1.0039285394180988,
+    "brake_use": 1.0012618692946953,
+    "temperatures_c": {
+     "tyre_front": [
+      76.9,
+      94.6
+     ],
+     "tyre_rear": [
+      80.0,
+      109.9
+     ],
+     "disc_front": [
+      276.6,
+      673.1
+     ],
+     "disc_rear": [
+      270.6,
+      629.9
+     ],
+     "battery": [
+      35.0,
+      39.7
+     ]
+    },
+    "ok": true
+   },
+   "per_lap_last_20": {
+    "time_s": 0.024,
+    "soc_end_mj": 0.00047,
+    "tyre_rear_max_c": -0.0678,
+    "disc_front_max_c": -1.15,
+    "battery_max_c": -0.00922
+   },
+   "cpu_s": 1.14,
+   "peak_memory_mb": 83
+  },
+  {
+   "era": "2025",
+   "laps": 78,
+   "finished": true,
+   "total_s": 6154.5,
+   "stop_after": 39,
+   "fastest_s": 77.762,
+   "first_s": 82.144,
+   "last_s": 78.366,
+   "fuel_start_kg": 89.59,
+   "fuel_end_kg": 1.34,
+   "checks": {
+    "lap_residual_j": 3.725290298461914e-08,
+    "race_residual_j": 8.568167686462402e-08,
+    "store_residual_j": 8.236384019255638e-09,
+    "soc_mj": [
+     2.0,
+     4.0
+    ],
+    "soc_limit_mj": [
+     0.0,
+     4.0
+    ],
+    "recharge_mj": 2.0,
+    "recharge_limit_mj": 2.0,
+    "power_over_w": 73.62395660171751,
+    "grip_use": 1.003925485104526,
+    "brake_use": 1.0012660843208308,
+    "temperatures_c": {
+     "tyre_front": [
+      77.0,
+      96.1
+     ],
+     "tyre_rear": [
+      80.0,
+      111.5
+     ],
+     "disc_front": [
+      276.8,
+      689.1
+     ],
+     "disc_rear": [
+      271.3,
+      646.2
+     ],
+     "battery": [
+      35.0,
+      39.7
+     ]
+    },
+    "ok": true
+   },
+   "per_lap_last_20": {
+    "time_s": 0.0081,
+    "soc_end_mj": 0.000409,
+    "tyre_rear_max_c": -0.0715,
+    "disc_front_max_c": -0.777,
+    "battery_max_c": -0.00654
+   },
+   "cpu_s": 1.81,
+   "peak_memory_mb": 83
+  },
+  {
+   "era": "2025",
+   "laps": 90,
+   "finished": true,
+   "total_s": 7118.54,
+   "stop_after": 45,
+   "fastest_s": 77.896,
+   "first_s": 82.405,
+   "last_s": 78.506,
+   "fuel_start_kg": 103.42,
+   "fuel_end_kg": 1.49,
+   "checks": {
+    "lap_residual_j": 3.725290298461914e-08,
+    "race_residual_j": 0.0,
+    "store_residual_j": 5.980837158858776e-09,
+    "soc_mj": [
+     2.0,
+     4.0
+    ],
+    "soc_limit_mj": [
+     0.0,
+     4.0
+    ],
+    "recharge_mj": 2.0,
+    "recharge_limit_mj": 2.0,
+    "power_over_w": 0.0,
+    "grip_use": 1.0039248809287171,
+    "brake_use": 1.0012668235883597,
+    "temperatures_c": {
+     "tyre_front": [
+      77.1,
+      96.6
+     ],
+     "tyre_rear": [
+      80.0,
+      112.0
+     ],
+     "disc_front": [
+      276.8,
+      694.5
+     ],
+     "disc_rear": [
+      272.1,
+      651.7
+     ],
+     "battery": [
+      35.0,
+      39.7
+     ]
+    },
+    "ok": true
+   },
+   "per_lap_last_20": {
+    "time_s": 0.00386,
+    "soc_end_mj": 0.000345,
+    "tyre_rear_max_c": -0.0713,
+    "disc_front_max_c": -0.739,
+    "battery_max_c": -0.00624
+   },
+   "cpu_s": 1.93,
+   "peak_memory_mb": 83
+  },
+  {
+   "era": "2025",
+   "laps": 100,
+   "finished": true,
+   "total_s": 7925.47,
+   "stop_after": 50,
+   "fastest_s": 78.007,
+   "first_s": 82.621,
+   "last_s": 78.608,
+   "fuel_start_kg": 114.99,
+   "fuel_end_kg": 1.62,
+   "checks": {
+    "lap_residual_j": 4.0978193283081055e-08,
+    "race_residual_j": 1.2293457984924316e-07,
+    "store_residual_j": 6.446498446166515e-09,
+    "soc_mj": [
+     2.0,
+     4.0
+    ],
+    "soc_limit_mj": [
+     0.0,
+     4.0
+    ],
+    "recharge_mj": 2.0,
+    "recharge_limit_mj": 2.0,
+    "power_over_w": 45.426023816573434,
+    "grip_use": 1.0039244274795922,
+    "brake_use": 1.0012672412193035,
+    "temperatures_c": {
+     "tyre_front": [
+      77.1,
+      97.0
+     ],
+     "tyre_rear": [
+      80.0,
+      112.5
+     ],
+     "disc_front": [
+      276.8,
+      699.1
+     ],
+     "disc_rear": [
+      272.4,
+      656.7
+     ],
+     "battery": [
+      35.0,
+      39.7
+     ]
+    },
+    "ok": true
+   },
+   "per_lap_last_20": {
+    "time_s": 0.000728,
+    "soc_end_mj": 0.000238,
+    "tyre_rear_max_c": -0.0713,
+    "disc_front_max_c": -0.706,
+    "battery_max_c": -0.00551
+   },
+   "cpu_s": 1.91,
+   "peak_memory_mb": 84
+  },
+  {
+   "era": "2025",
+   "laps": 150,
+   "finished": true,
+   "total_s": 12004.9,
+   "stop_after": 75,
+   "fastest_s": 78.558,
+   "first_s": 83.668,
+   "last_s": 78.978,
+   "fuel_start_kg": 173.4,
+   "fuel_end_kg": 2.78,
+   "checks": {
+    "lap_residual_j": 3.725290298461914e-08,
+    "race_residual_j": 9.313225746154785e-08,
+    "store_residual_j": 7.34871719032526e-09,
+    "soc_mj": [
+     2.0,
+     4.0
+    ],
+    "soc_limit_mj": [
+     0.0,
+     4.0
+    ],
+    "recharge_mj": 2.0,
+    "recharge_limit_mj": 2.0,
+    "power_over_w": 0.0,
+    "grip_use": 1.003922576724099,
+    "brake_use": 1.0012676366855735,
+    "temperatures_c": {
+     "tyre_front": [
+      77.3,
+      99.5
+     ],
+     "tyre_rear": [
+      80.0,
+      115.1
+     ],
+     "disc_front": [
+      276.7,
+      717.6
+     ],
+     "disc_rear": [
+      274.9,
+      678.1
+     ],
+     "battery": [
+      35.0,
+      39.8
+     ]
+    },
+    "ok": true
+   },
+   "per_lap_last_20": {
+    "time_s": -0.0101,
+    "soc_end_mj": 0.000178,
+    "tyre_rear_max_c": -0.0555,
+    "disc_front_max_c": -0.579,
+    "battery_max_c": -0.00216
+   },
+   "cpu_s": 2.6,
+   "peak_memory_mb": 84
+  },
+  {
+   "era": "2026",
+   "laps": 44,
+   "finished": true,
+   "total_s": 3511.45,
+   "stop_after": 22,
+   "fastest_s": 78.773,
+   "first_s": 82.547,
+   "last_s": 79.385,
+   "fuel_start_kg": 40.6,
+   "fuel_end_kg": 0.86,
+   "checks": {
+    "lap_residual_j": 4.0978193283081055e-08,
+    "race_residual_j": 1.043081283569336e-07,
+    "store_residual_j": 8.149072527885437e-09,
+    "soc_mj": [
+     2.0,
+     4.0
+    ],
+    "soc_limit_mj": [
+     0.0,
+     4.0
+    ],
+    "recharge_mj": 6.280349982485279,
+    "recharge_limit_mj": 8.5,
+    "power_over_w": 0.0,
+    "grip_use": 1.0038741366083652,
+    "brake_use": 1.0012628896198472,
+    "temperatures_c": {
+     "tyre_front": [
+      76.0,
+      88.3
+     ],
+     "tyre_rear": [
+      80.0,
+      102.9
+     ],
+     "disc_front": [
+      276.8,
+      652.1
+     ],
+     "disc_rear": [
+      143.9,
+      300.0
+     ],
+     "battery": [
+      35.0,
+      48.4
+     ]
+    },
+    "ok": true
+   },
+   "per_lap_last_20": {
+    "time_s": 0.0319,
+    "soc_end_mj": 0.00215,
+    "tyre_rear_max_c": -0.0832,
+    "disc_front_max_c": -0.911,
+    "battery_max_c": -0.0507
+   },
+   "cpu_s": 1.09,
+   "peak_memory_mb": 84
+  },
+  {
+   "era": "2026",
+   "laps": 78,
+   "finished": true,
+   "total_s": 6252.59,
+   "stop_after": 39,
+   "fastest_s": 79.034,
+   "first_s": 83.076,
+   "last_s": 79.921,
+   "fuel_start_kg": 71.66,
+   "fuel_end_kg": 1.24,
+   "checks": {
+    "lap_residual_j": 4.0978193283081055e-08,
+    "race_residual_j": 2.60770320892334e-08,
+    "store_residual_j": 7.799826562404633e-09,
+    "soc_mj": [
+     1.9527437762653606,
+     4.0
+    ],
+    "soc_limit_mj": [
+     0.0,
+     4.0
+    ],
+    "recharge_mj": 6.435633545012577,
+    "recharge_limit_mj": 8.5,
+    "power_over_w": 0.0,
+    "grip_use": 1.0038725286034438,
+    "brake_use": 1.0012673739145743,
+    "temperatures_c": {
+     "tyre_front": [
+      76.1,
+      90.0
+     ],
+     "tyre_rear": [
+      80.0,
+      104.6
+     ],
+     "disc_front": [
+      276.8,
+      665.2
+     ],
+     "disc_rear": [
+      146.1,
+      300.0
+     ],
+     "battery": [
+      35.0,
+      48.9
+     ]
+    },
+    "ok": true
+   },
+   "per_lap_last_20": {
+    "time_s": 0.0165,
+    "soc_end_mj": 0.00167,
+    "tyre_rear_max_c": -0.0752,
+    "disc_front_max_c": -0.816,
+    "battery_max_c": -0.0382
+   },
+   "cpu_s": 1.72,
+   "peak_memory_mb": 84
+  },
+  {
+   "era": "2026",
+   "laps": 90,
+   "finished": true,
+   "total_s": 7228.16,
+   "stop_after": 45,
+   "fastest_s": 79.125,
+   "first_s": 83.26,
+   "last_s": 80.067,
+   "fuel_start_kg": 82.72,
+   "fuel_end_kg": 1.43,
+   "checks": {
+    "lap_residual_j": 4.0978193283081055e-08,
+    "race_residual_j": 1.862645149230957e-08,
+    "store_residual_j": 7.799826562404633e-09,
+    "soc_mj": [
+     1.9369499414630587,
+     4.0
+    ],
+    "soc_limit_mj": [
+     0.0,
+     4.0
+    ],
+    "recharge_mj": 6.486275436327075,
+    "recharge_limit_mj": 8.5,
+    "power_over_w": 36.907734720851295,
+    "grip_use": 1.0038720633553253,
+    "brake_use": 1.001268182406661,
+    "temperatures_c": {
+     "tyre_front": [
+      76.2,
+      90.5
+     ],
+     "tyre_rear": [
+      80.0,
+      105.2
+     ],
+     "disc_front": [
+      276.8,
+      668.2
+     ],
+     "disc_rear": [
+      147.3,
+      300.0
+     ],
+     "battery": [
+      35.0,
+      49.0
+     ]
+    },
+    "ok": true
+   },
+   "per_lap_last_20": {
+    "time_s": 0.0123,
+    "soc_end_mj": 0.00155,
+    "tyre_rear_max_c": -0.0707,
+    "disc_front_max_c": -0.766,
+    "battery_max_c": -0.0337
+   },
+   "cpu_s": 1.96,
+   "peak_memory_mb": 84
+  },
+  {
+   "era": "2026",
+   "laps": 100,
+   "finished": true,
+   "total_s": 8044.05,
+   "stop_after": 50,
+   "fastest_s": 79.201,
+   "first_s": 83.412,
+   "last_s": 80.175,
+   "fuel_start_kg": 91.98,
+   "fuel_end_kg": 1.62,
+   "checks": {
+    "lap_residual_j": 2.9802322387695312e-08,
+    "race_residual_j": 1.1175870895385742e-07,
+    "store_residual_j": 8.789356797933578e-09,
+    "soc_mj": [
+     1.9191168009042696,
+     4.0
+    ],
+    "soc_limit_mj": [
+     0.0,
+     4.0
+    ],
+    "recharge_mj": 6.532846042295922,
+    "recharge_limit_mj": 8.5,
+    "power_over_w": 0.0,
+    "grip_use": 1.0038717040514593,
+    "brake_use": 1.0012686144659637,
+    "temperatures_c": {
+     "tyre_front": [
+      76.2,
+      90.9
+     ],
+     "tyre_rear": [
+      80.0,
+      105.6
+     ],
+     "disc_front": [
+      276.8,
+      670.8
+     ],
+     "disc_rear": [
+      148.1,
+      300.0
+     ],
+     "battery": [
+      35.0,
+      49.1
+     ]
+    },
+    "ok": true
+   },
+   "per_lap_last_20": {
+    "time_s": 0.00931,
+    "soc_end_mj": 0.0015,
+    "tyre_rear_max_c": -0.0714,
+    "disc_front_max_c": -0.712,
+    "battery_max_c": -0.0302
+   },
+   "cpu_s": 2.1,
+   "peak_memory_mb": 84
+  },
+  {
+   "era": "2026",
+   "laps": 150,
+   "finished": true,
+   "total_s": 12158.33,
+   "stop_after": 75,
+   "fastest_s": 79.575,
+   "first_s": 84.161,
+   "last_s": 80.56,
+   "fuel_start_kg": 138.79,
+   "fuel_end_kg": 2.5,
+   "checks": {
+    "lap_residual_j": 3.3527612686157227e-08,
+    "race_residual_j": 1.5273690223693848e-07,
+    "store_residual_j": 8.789356797933578e-09,
+    "soc_mj": [
+     1.8288128692671026,
+     4.0
+    ],
+    "soc_limit_mj": [
+     0.0,
+     4.0
+    ],
+    "recharge_mj": 6.774162094373024,
+    "recharge_limit_mj": 8.5,
+    "power_over_w": 35.56487536453642,
+    "grip_use": 1.0038703502925135,
+    "brake_use": 1.0012909373575347,
+    "temperatures_c": {
+     "tyre_front": [
+      76.4,
+      92.9
+     ],
+     "tyre_rear": [
+      80.0,
+      107.9
+     ],
+     "disc_front": [
+      276.7,
+      691.0
+     ],
+     "disc_rear": [
+      147.1,
+      300.0
+     ],
+     "battery": [
+      35.0,
+      49.7
+     ]
+    },
+    "ok": true
+   },
+   "per_lap_last_20": {
+    "time_s": -0.00175,
+    "soc_end_mj": 0.00118,
+    "tyre_rear_max_c": -0.0586,
+    "disc_front_max_c": -0.526,
+    "battery_max_c": -0.0204
+   },
+   "cpu_s": 3.05,
+   "peak_memory_mb": 84
+  }
+ ],
+ "drift": {
+  "laps": 150,
+  "lap_50_s": 78.67631384262052,
+  "lap_150_s": 78.67631377747199,
+  "difference_s": -6.514852657346637e-08,
+  "spread_s": 6.514852657346637e-08
+ },
+ "convergence": {
+  "2025": {
+   "rows": [
+    {
+     "points": 600,
+     "step_m": 5.471,
+     "race_s": 6181.616709429539,
+     "fuel_kg": 87.84141147450536,
+     "tyre_rear_c": 106.82523604967324,
+     "disc_front_c": 638.414758734218
+    },
+    {
+     "points": 1200,
+     "step_m": 2.736,
+     "race_s": 6187.611361971793,
+     "fuel_kg": 88.68376889840926,
+     "tyre_rear_c": 107.66891272245206,
+     "disc_front_c": 642.3975439592751
+    },
+    {
+     "points": 2400,
+     "step_m": 1.368,
+     "race_s": 6187.888889612717,
+     "fuel_kg": 88.86762910598483,
+     "tyre_rear_c": 108.07799703271895,
+     "disc_front_c": 644.2350889737467
+    }
+   ],
+   "order": {
+    "race_s": 4.432972763757133,
+    "fuel_kg": 2.195823244157486,
+    "tyre_rear_c": 1.0442920060902219,
+    "disc_front_c": 1.1159980911071028
+   },
+   "change_600_to_2400_s": 6.272180183178534,
+   "change_pct": 0.10146504511692189
+  },
+  "2026": {
+   "rows": [
+    {
+     "points": 600,
+     "step_m": 5.471,
+     "race_s": 6302.872237368802,
+     "fuel_kg": 70.41779409293743,
+     "tyre_rear_c": 100.54843718540074,
+     "disc_front_c": 620.9576305582345
+    },
+    {
+     "points": 1200,
+     "step_m": 2.736,
+     "race_s": 6307.44888483781,
+     "fuel_kg": 71.16219317279442,
+     "tyre_rear_c": 101.27452188312542,
+     "disc_front_c": 623.7267352726076
+    },
+    {
+     "points": 2400,
+     "step_m": 1.368,
+     "race_s": 6307.323261849394,
+     "fuel_kg": 71.35083647750832,
+     "tyre_rear_c": 101.71110595445357,
+     "disc_front_c": 624.3703436237896
+    }
+   ],
+   "order": {
+    "race_s": 5.187118768088241,
+    "fuel_kg": 1.9804153748536097,
+    "tyre_rear_c": 0.7338783534197579,
+    "disc_front_c": 2.1051646595239473
+   },
+   "change_600_to_2400_s": 4.451024480591514,
+   "change_pct": 0.0706189862806017
+  },
+  "lap": {
+   "rows": [
+    {
+     "points": 600,
+     "lap_s": 77.26877742167004
+    },
+    {
+     "points": 1200,
+     "lap_s": 77.33838722961174
+    },
+    {
+     "points": 2400,
+     "lap_s": 77.33736470141173
+    },
+    {
+     "points": 4800,
+     "lap_s": 77.3463758522151
+    }
+   ],
+   "order": [
+    NaN,
+    NaN
+   ],
+   "limit_s": NaN,
+   "error_at_600_s": NaN
+  },
+  "straight": {
+   "points": [
+    50,
+    100,
+    200
+   ],
+   "error_m_s": [
+    0.0026807973699476406,
+    0.0006736849036315107,
+    0.0001686487791801028
+   ],
+   "order": [
+    1.9925163003161794,
+    1.9980520958715138
+   ]
+  }
+ },
+ "sensitivity": {
+  "era": "2026",
+  "laps": 30,
+  "lap_s": 79.63,
+  "rows": [
+   {
+    "name": "mu",
+    "value": 1.625,
+    "kind": "published",
+    "change": "10 %",
+    "lap_s": -3.9583,
+    "fuel_kg_lap": 0.04567,
+    "tyre_rear_c": 3.42,
+    "disc_front_c": 48.73,
+    "battery_c": 2.69
+   },
+   {
+    "name": "mu_long",
+    "value": 0.9692307692307692,
+    "kind": "published",
+    "change": "10 %",
+    "lap_s": -1.5795,
+    "fuel_kg_lap": 0.03629,
+    "tyre_rear_c": 1.27,
+    "disc_front_c": 46.52,
+    "battery_c": 2.05
+   },
+   {
+    "name": "mass",
+    "value": 770.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 1.3129,
+    "fuel_kg_lap": 0.02996,
+    "tyre_rear_c": 4.01,
+    "disc_front_c": 33.19,
+    "battery_c": 0.99
+   },
+   {
+    "name": "wheelbase",
+    "value": 3.4,
+    "kind": "published",
+    "change": "10 %",
+    "lap_s": 1.0036,
+    "fuel_kg_lap": -0.01047,
+    "tyre_rear_c": -5.28,
+    "disc_front_c": -1.88,
+    "battery_c": -1.24
+   },
+   {
+    "name": "a",
+    "value": 1.8,
+    "kind": "published",
+    "change": "10 %",
+    "lap_s": -0.9341,
+    "fuel_kg_lap": 0.00811,
+    "tyre_rear_c": 5.39,
+    "disc_front_c": -9.74,
+    "battery_c": 1.06
+   },
+   {
+    "name": "cl_a",
+    "value": 3.15,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": -0.6247,
+    "fuel_kg_lap": 0.01166,
+    "tyre_rear_c": 1.06,
+    "disc_front_c": 6.69,
+    "battery_c": 0.68
+   },
+   {
+    "name": "rho",
+    "value": 1.2,
+    "kind": "published",
+    "change": "10 %",
+    "lap_s": -0.4657,
+    "fuel_kg_lap": 0.02184,
+    "tyre_rear_c": 0.82,
+    "disc_front_c": -6.54,
+    "battery_c": 0.92
+   },
+   {
+    "name": "track_width",
+    "value": 1.46,
+    "kind": "published",
+    "change": "10 %",
+    "lap_s": -0.3364,
+    "fuel_kg_lap": 0.00125,
+    "tyre_rear_c": 0.24,
+    "disc_front_c": 0.95,
+    "battery_c": 0.12
+   },
+   {
+    "name": "roll_front",
+    "value": 0.55,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.3171,
+    "fuel_kg_lap": -0.00118,
+    "tyre_rear_c": -0.22,
+    "disc_front_c": -0.87,
+    "battery_c": -0.11
+   },
+   {
+    "name": "driveline",
+    "value": 0.97,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": -0.2314,
+    "fuel_kg_lap": -0.06847,
+    "tyre_rear_c": 2.09,
+    "disc_front_c": 16.14,
+    "battery_c": -2.41
+   },
+   {
+    "name": "h",
+    "value": 0.3,
+    "kind": "published",
+    "change": "10 %",
+    "lap_s": 0.198,
+    "fuel_kg_lap": 0.00407,
+    "tyre_rear_c": -0.36,
+    "disc_front_c": 12.72,
+    "battery_c": 0.08
+   },
+   {
+    "name": "ice_kw",
+    "value": 400.0,
+    "kind": "published",
+    "change": "10 %",
+    "lap_s": -0.1729,
+    "fuel_kg_lap": 0.0275,
+    "tyre_rear_c": 1.29,
+    "disc_front_c": 10.19,
+    "battery_c": -1.76
+   },
+   {
+    "name": "tyre_best",
+    "value": 100.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.1635,
+    "fuel_kg_lap": -0.00145,
+    "tyre_rear_c": -0.07,
+    "disc_front_c": -2.84,
+    "battery_c": -0.05
+   },
+   {
+    "name": "cd_a",
+    "value": 0.945,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.1575,
+    "fuel_kg_lap": 0.01282,
+    "tyre_rear_c": -0.19,
+    "disc_front_c": -12.52,
+    "battery_c": 0.24
+   },
+   {
+    "name": "mu_load",
+    "value": 5.384615384615385e-05,
+    "kind": "published",
+    "change": "10 %",
+    "lap_s": -0.129,
+    "fuel_kg_lap": 0.00151,
+    "tyre_rear_c": 0.24,
+    "disc_front_c": -0.05,
+    "battery_c": 0.08
+   },
+   {
+    "name": "aero_rear",
+    "value": 0.55,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.1199,
+    "fuel_kg_lap": 0.00046,
+    "tyre_rear_c": 0.06,
+    "disc_front_c": -10.92,
+    "battery_c": 0.34
+   },
+   {
+    "name": "tyre_ha",
+    "value": 270.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.084,
+    "fuel_kg_lap": -0.00068,
+    "tyre_rear_c": -7.48,
+    "disc_front_c": -1.55,
+    "battery_c": -0.03
+   },
+   {
+    "name": "wear_grip",
+    "value": 0.063,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.0738,
+    "fuel_kg_lap": -0.00109,
+    "tyre_rear_c": -0.09,
+    "disc_front_c": -1.99,
+    "battery_c": -0.11
+   },
+   {
+    "name": "tyre_share",
+    "value": 0.5,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": -0.0627,
+    "fuel_kg_lap": 0.00053,
+    "tyre_rear_c": 6.19,
+    "disc_front_c": 1.14,
+    "battery_c": 0.03
+   },
+   {
+    "name": "wear_j",
+    "value": 70000000.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": -0.0575,
+    "fuel_kg_lap": 0.00083,
+    "tyre_rear_c": 0.05,
+    "disc_front_c": 1.36,
+    "battery_c": 0.07
+   },
+   {
+    "name": "slip_angle",
+    "value": 0.14835298641951802,
+    "kind": "published",
+    "change": "10 %",
+    "lap_s": 0.0568,
+    "fuel_kg_lap": 0.00488,
+    "tyre_rear_c": 2.41,
+    "disc_front_c": -6.0,
+    "battery_c": -0.02
+   },
+   {
+    "name": "air",
+    "value": 25.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": -0.0373,
+    "fuel_kg_lap": 0.00032,
+    "tyre_rear_c": 2.5,
+    "disc_front_c": 2.74,
+    "battery_c": 0.01
+   },
+   {
+    "name": "tyre_band",
+    "value": 40.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": -0.0279,
+    "fuel_kg_lap": 0.00023,
+    "tyre_rear_c": 0.0,
+    "disc_front_c": 0.47,
+    "battery_c": 0.01
+   },
+   {
+    "name": "tyre_rear",
+    "value": 1.273968253968254,
+    "kind": "published",
+    "change": "10 %",
+    "lap_s": -0.0263,
+    "fuel_kg_lap": 0.00061,
+    "tyre_rear_c": -7.63,
+    "disc_front_c": 0.47,
+    "battery_c": 0.05
+   },
+   {
+    "name": "engine_eff",
+    "value": 0.48,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.0224,
+    "fuel_kg_lap": -0.09065,
+    "tyre_rear_c": 0.16,
+    "disc_front_c": 0.99,
+    "battery_c": 0.03
+   },
+   {
+    "name": "fuel_mj",
+    "value": 43.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.0224,
+    "fuel_kg_lap": -0.09065,
+    "tyre_rear_c": 0.16,
+    "disc_front_c": 0.99,
+    "battery_c": 0.03
+   },
+   {
+    "name": "tyre_cost",
+    "value": 0.03,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.0137,
+    "fuel_kg_lap": -0.00011,
+    "tyre_rear_c": -0.0,
+    "disc_front_c": -0.23,
+    "battery_c": -0.0
+   },
+   {
+    "name": "slip_ratio",
+    "value": 0.105,
+    "kind": "published",
+    "change": "10 %",
+    "lap_s": 0.0129,
+    "fuel_kg_lap": 0.00572,
+    "tyre_rear_c": 3.52,
+    "disc_front_c": -5.88,
+    "battery_c": 0.15
+   },
+   {
+    "name": "store_efficiency",
+    "value": 0.97,
+    "kind": "assumed",
+    "change": "0.02",
+    "lap_s": 0.0022,
+    "fuel_kg_lap": -0.00899,
+    "tyre_rear_c": 0.02,
+    "disc_front_c": 0.1,
+    "battery_c": -8.62
+   },
+   {
+    "name": "tyre_c",
+    "value": 15000.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": -0.0018,
+    "fuel_kg_lap": 2e-05,
+    "tyre_rear_c": -0.2,
+    "disc_front_c": 0.04,
+    "battery_c": 0.0
+   },
+   {
+    "name": "crr",
+    "value": 0.015,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.0013,
+    "fuel_kg_lap": 0.00167,
+    "tyre_rear_c": 1.37,
+    "disc_front_c": -0.98,
+    "battery_c": 0.03
+   },
+   {
+    "name": "disc_front",
+    "value": 4.6,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.0,
+    "fuel_kg_lap": 0.0,
+    "tyre_rear_c": 0.0,
+    "disc_front_c": -5.42,
+    "battery_c": 0.0
+   },
+   {
+    "name": "disc_rear",
+    "value": 3.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.0,
+    "fuel_kg_lap": 0.0,
+    "tyre_rear_c": 0.0,
+    "disc_front_c": 0.0,
+    "battery_c": 0.0
+   },
+   {
+    "name": "disc_c",
+    "value": 1400.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.0,
+    "fuel_kg_lap": 0.0,
+    "tyre_rear_c": 0.0,
+    "disc_front_c": -5.42,
+    "battery_c": 0.0
+   },
+   {
+    "name": "disc_ha",
+    "value": 150.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.0,
+    "fuel_kg_lap": 0.0,
+    "tyre_rear_c": 0.0,
+    "disc_front_c": -45.16,
+    "battery_c": 0.0
+   },
+   {
+    "name": "disc_area",
+    "value": 0.25,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.0,
+    "fuel_kg_lap": 0.0,
+    "tyre_rear_c": 0.0,
+    "disc_front_c": -3.75,
+    "battery_c": 0.0
+   },
+   {
+    "name": "battery_c",
+    "value": 25000.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.0,
+    "fuel_kg_lap": 0.0,
+    "tyre_rear_c": 0.0,
+    "disc_front_c": 0.0,
+    "battery_c": -0.1
+   },
+   {
+    "name": "battery_ua",
+    "value": 300.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.0,
+    "fuel_kg_lap": 0.0,
+    "tyre_rear_c": 0.0,
+    "disc_front_c": 0.0,
+    "battery_c": -1.14
+   },
+   {
+    "name": "coolant",
+    "value": 35.0,
+    "kind": "assumed",
+    "change": "10 %",
+    "lap_s": 0.0,
+    "fuel_kg_lap": 0.0,
+    "tyre_rear_c": 0.0,
+    "disc_front_c": 0.0,
+    "battery_c": 3.5
+   }
+  ],
+  "line": [
+   {
+    "half_width_m": 0.0,
+    "smoothing_m": 8.0,
+    "lap_s": 91.913
+   },
+   {
+    "half_width_m": 1.5,
+    "smoothing_m": 8.0,
+    "lap_s": 83.549
+   },
+   {
+    "half_width_m": 3.0,
+    "smoothing_m": 8.0,
+    "lap_s": 79.63
+   },
+   {
+    "half_width_m": 4.0,
+    "smoothing_m": 8.0,
+    "lap_s": 76.186
+   },
+   {
+    "half_width_m": 5.0,
+    "smoothing_m": 8.0,
+    "lap_s": 74.085
+   },
+   {
+    "half_width_m": 3.0,
+    "smoothing_m": 4.0,
+    "lap_s": 82.305
+   },
+   {
+    "half_width_m": 3.0,
+    "smoothing_m": 12.0,
+    "lap_s": 74.849
+   }
+  ]
+ },
+ "measured": {
+  "note": "2025 and 2026 are used test seasons. No parameter was set from this table.",
+  "laps": [
+   {
+    "circuit": "monaco",
+    "season": 2023,
+    "fastest_s": 75.65,
+    "median_s": 79.382,
+    "trap_max_kmh": 288.0,
+    "trap_median_kmh": 278.0,
+    "model_fastest_s": 78.606,
+    "model_median_s": 79.165,
+    "model_top_kmh": 296.4,
+    "fastest_error_pct": 3.9,
+    "median_error_pct": -0.3
+   },
+   {
+    "circuit": "monaco",
+    "season": 2024,
+    "fastest_s": 74.165,
+    "median_s": 79.576,
+    "trap_max_kmh": 289.0,
+    "trap_median_kmh": 278.0,
+    "model_fastest_s": 78.606,
+    "model_median_s": 79.165,
+    "model_top_kmh": 296.4,
+    "fastest_error_pct": 6.0,
+    "median_error_pct": -0.5
+   },
+   {
+    "circuit": "monaco",
+    "season": 2025,
+    "fastest_s": 73.221,
+    "median_s": 77.684,
+    "trap_max_kmh": 291.0,
+    "trap_median_kmh": 278.0,
+    "model_fastest_s": 78.606,
+    "model_median_s": 79.165,
+    "model_top_kmh": 296.4,
+    "fastest_error_pct": 7.4,
+    "median_error_pct": 1.9
+   },
+   {
+    "circuit": "monaco",
+    "season": 2026,
+    "fastest_s": 73.481,
+    "median_s": 79.113,
+    "trap_max_kmh": 287.0,
+    "trap_median_kmh": 270.0,
+    "model_fastest_s": 79.609,
+    "model_median_s": 80.545,
+    "model_top_kmh": 288.0,
+    "fastest_error_pct": 8.3,
+    "median_error_pct": 1.8
+   },
+   {
+    "circuit": "albert_park",
+    "season": 2024,
+    "fastest_s": 79.813,
+    "median_s": 82.852,
+    "trap_max_kmh": 326.0,
+    "trap_median_kmh": 295.0,
+    "model_fastest_s": 91.918,
+    "model_median_s": 92.771,
+    "model_top_kmh": 310.9,
+    "fastest_error_pct": 15.2,
+    "median_error_pct": 12.0
+   },
+   {
+    "circuit": "albert_park",
+    "season": 2026,
+    "fastest_s": 82.091,
+    "median_s": 85.228,
+    "trap_max_kmh": 321.0,
+    "trap_median_kmh": 288.0,
+    "model_fastest_s": 93.152,
+    "model_median_s": 93.634,
+    "model_top_kmh": 335.1,
+    "fastest_error_pct": 13.5,
+    "median_error_pct": 9.9
+   }
+  ],
+  "melbourne_sample": {
+   "session": 9693,
+   "samples": 19839,
+   "conditions": "drying track, intermediate tyres, OpenF1 car speed at the nearest GPS point",
+   "side_g_99": 3.8,
+   "side_g_999": 4.4,
+   "top_kmh": 324.6,
+   "low_kmh": 67.2,
+   "model_side_g_99": 3.15,
+   "model_side_g_max": 3.8,
+   "model_top_kmh": 309.3,
+   "model_low_kmh": 78.4,
+   "model": "2025 car, dry tyres, same GPS line, same place-by-place curvature"
+  }
+ }
+}
