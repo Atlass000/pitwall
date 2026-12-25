@@ -22,6 +22,8 @@ Code: `pitwall/sim/env.py` (the environment), `pitwall/sim/rl.py` (methods and c
 
 The plan above was committed before the first training run. One pilot on training races only came between the plan and the comparison: 300 against 900 training groups, one seed, scored on 24 other draws of the training grids. Rule for it, written before the second half was known: each family (Q-learning, PPO) keeps the length with the better average place.
 
+Before that pilot there was a first trial with 100 groups, also on training grids, to see that the code learns. After it the planned 400 groups became 300, only to save time.
+
 Everything below came after the scores.
 
 ## Result
@@ -86,7 +88,7 @@ One race per event with one car, 150 draws, in a simulator that was changed with
 | Imitation | +2.33 (+2.20 to +2.48) | +2.54 (+2.40 to +2.69) | +2.33 (+2.21 to +2.45) |
 | Offline | +4.38 (+4.04 to +4.71) | +4.32 (+3.99 to +4.64) | +1.77 (+1.58 to +1.97) |
 
-- **When wear levels off, which is what `docs/TYRES.md` measures, PPO and dynamic programming finish level.** The planner believes in a straight line, so this is a weakness of the planner's cost model and not a discovery by PPO, which was told and trained on the same straight line. The hand-written rule is nearly level too.
+- **When wear levels off, which is what `docs/TYRES.md` measures, PPO and dynamic programming finish level.** The planner believes in a straight line, so this is probably a weakness of the planner's cost model and not a discovery by PPO, which was told and trained on the same straight line. The hand-written rule is nearly level too.
 - Harder passing and dearer stops change little. No learned policy lives from one of these three settings: none is ahead in the main comparison, and none falls far back.
 
 ## Audit of the older learners
