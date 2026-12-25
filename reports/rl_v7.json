@@ -750,5 +750,83 @@
    }
   },
   "intervals": "95%, races resampled, learned methods averaged over seeds first"
+ },
+ "stress": {
+  "draws": 150,
+  "cars": "one per race, middle of the grid",
+  "results": {
+   "passing half as easy": {
+    "Dynamic programming, reacts": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "races_better": 0,
+     "races": 41
+    },
+    "Dynamic programming, fixed": {
+     "mean": 0.20341463414634153,
+     "low": 0.15397967479674812,
+     "high": 0.2569105691056911,
+     "races_better": 1,
+     "races": 41
+    },
+    "Rule by hand": {
+     "mean": 0.20829268292682926,
+     "low": 0.11072764227642255,
+     "high": 0.3191869918699186,
+     "races_better": 11,
+     "races": 41
+    },
+    "PPO": {
+     "mean": 0.44982113821138214,
+     "low": 0.3499495934959351,
+     "high": 0.5513495934959348,
+     "races_better": 2,
+     "races": 41
+    },
+    "One stop at half distance": {
+     "mean": 0.5482926829268293,
+     "low": 0.3463333333333333,
+     "high": 0.8476666666666666,
+     "races_better": 0,
+     "races": 41
+    },
+    "Dueling DQN": {
+     "mean": 0.8485853658536586,
+     "low": 0.7158658536585368,
+     "high": 1.0004414634146341,
+     "races_better": 0,
+     "races": 41
+    },
+    "DQN": {
+     "mean": 0.8612357723577236,
+     "low": 0.7526813008130085,
+     "high": 0.9750894308943088,
+     "races_better": 0,
+     "races": 41
+    },
+    "Double DQN": {
+     "mean": 0.940878048780488,
+     "low": 0.8213983739837403,
+     "high": 1.0747000000000002,
+     "races_better": 0,
+     "races": 41
+    },
+    "Imitation": {
+     "mean": 2.330894308943089,
+     "low": 2.1957715447154467,
+     "high": 2.4791593495934956,
+     "races_better": 0,
+     "races": 41
+    },
+    "Offline": {
+     "mean": 4.376910569105691,
+     "low": 4.036413821138211,
+     "high": 4.710745528455285,
+     "races_better": 0,
+     "races": 41
+    }
+   }
+  }
  }
 }
