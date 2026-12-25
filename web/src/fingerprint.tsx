@@ -62,7 +62,7 @@ function OneSeason({ season, features }: { season: number; features: All['featur
 function Dots({ all, a, b, view, names, meaning }: { all: Driver[]; a: Driver; b: Driver; view: 'mate' | 'field'; names: string[]; meaning: Record<string, string> }) {
   const [box, w] = useWidth()
   const rows = names.filter((n) => a[view][n] || b[view][n]), H = 34, L = 148, R = 12
-  return <div ref={box}>{w > 0 && <svg width={w} height={rows.length * H} role="img" aria-label={`Fingerprints of ${a.driver} and ${b.driver}. The numbers are in the table below.`}>
+  return <div ref={box} style={{ minWidth: 0 }}>{w > 0 && <svg width={w} height={rows.length * H} role="img" aria-label={`Fingerprints of ${a.driver} and ${b.driver}. The numbers are in the table below.`}>
     {rows.map((n, i) => {
       const cells = all.map((x) => x[view][n]).filter(Boolean), most = Math.max(...cells.map((c) => Math.abs(c.mean)), ...[a, b].flatMap((x) => (x[view][n] ? [Math.abs(x[view][n].low), Math.abs(x[view][n].high)] : [])), 1e-6)
       const X = (v: number) => L + ((v / most + 1) / 2) * (w - L - R), y = i * H + H / 2
