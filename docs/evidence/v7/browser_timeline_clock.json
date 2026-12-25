@@ -1,0 +1,480 @@
+{
+ "kind": "real race data, real browser, real server",
+ "parts": [
+  "timeline",
+  "clock"
+ ],
+ "engine": "chromium",
+ "version": "159.0.8154.112",
+ "processors": 2,
+ "limits": {
+  "replay_frame_ms_median": 20,
+  "replay_frame_ms_p95": 50,
+  "circuit_frame_ms_median": 34,
+  "lap_paint_ms_median": 50,
+  "lap_paint_ms_p95": 100,
+  "heap_growth_mb": 5,
+  "node_growth": 50,
+  "listener_growth": 5,
+  "open_timers": 1
+ },
+ "when": "2026-12-25T19:58:56Z",
+ "passed": true,
+ "steps": [
+  {
+   "step": "2025/8, 78 of 78 laps: a mark for every lap and the last number is the known distance",
+   "ok": true,
+   "marks": 79
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: only stops so far are marked",
+   "ok": true
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: an early end is not given away",
+   "ok": true
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: laps by number and one by one",
+   "ok": true
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: the flag comes at lap 78",
+   "ok": true
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: next lead finds 5 laps and its button gives nothing away",
+   "ok": true,
+   "laps": [
+    19,
+    22,
+    28,
+    50,
+    77
+   ]
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: next mine finds 2 laps and its button gives nothing away",
+   "ok": true,
+   "laps": [
+    20,
+    51
+   ]
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: next caution finds 1 laps and its button gives nothing away",
+   "ok": true,
+   "laps": []
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: the wheel zooms around the pointer",
+   "ok": true,
+   "view": [
+    30.26,
+    47.67
+   ],
+   "off_px": 2.15
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: Shift and the wheel move the view",
+   "ok": true
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: the bar below can be dragged",
+   "ok": true,
+   "view": [
+    34.67,
+    52.07
+   ]
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: and moved with keys",
+   "ok": true
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: the view follows the chosen lap",
+   "ok": true
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: and shows the whole race again",
+   "ok": true
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: click and drag choose laps",
+   "ok": true
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: keys step, jump and zoom",
+   "ok": true,
+   "states": [
+    "FINAL_LAP",
+    "FINISHED",
+    "PRE_RACE",
+    "RACING",
+    "VIRTUAL_SAFETY_CAR"
+   ]
+  },
+  {
+   "step": "2025/8, 78 of 78 laps: a finger taps, drags and pinches",
+   "ok": true,
+   "laps": [
+    15,
+    39
+   ],
+   "view": [
+    19.95,
+    40.48
+   ]
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: a mark for every lap and the last number is the known distance",
+   "ok": true,
+   "marks": 45
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: only stops so far are marked",
+   "ok": true
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: an early end is not given away",
+   "ok": true
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: laps by number and one by one",
+   "ok": true
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: the flag comes at lap 44",
+   "ok": true
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: next lead finds 3 laps and its button gives nothing away",
+   "ok": true,
+   "laps": [
+    13,
+    15,
+    17
+   ]
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: next mine finds 2 laps and its button gives nothing away",
+   "ok": true,
+   "laps": [
+    14,
+    30
+   ]
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: caution is said to be missing",
+   "ok": true
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: the wheel zooms around the pointer",
+   "ok": true,
+   "view": [
+    17.07,
+    26.89
+   ],
+   "off_px": 2.18
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: Shift and the wheel move the view",
+   "ok": true
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: the bar below can be dragged",
+   "ok": true,
+   "view": [
+    14.91,
+    30.91
+   ]
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: and moved with keys",
+   "ok": true
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: the view follows the chosen lap",
+   "ok": true
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: and shows the whole race again",
+   "ok": true
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: click and drag choose laps",
+   "ok": true
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: keys step, jump and zoom",
+   "ok": true,
+   "states": [
+    "FINAL_LAP",
+    "FINISHED",
+    "PRE_RACE",
+    "RACING"
+   ]
+  },
+  {
+   "step": "2023/12, 44 of 44 laps: a finger taps, drags and pinches",
+   "ok": true,
+   "laps": [
+    15,
+    28
+   ],
+   "view": [
+    11.25,
+    22.83
+   ]
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: a mark for every lap and the last number is the known distance",
+   "ok": true,
+   "marks": 54
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: only stops so far are marked",
+   "ok": true
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: an early end is not given away",
+   "ok": true
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: laps by number and one by one",
+   "ok": true
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: the flag comes at lap 51",
+   "ok": true
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: next lead finds 5 laps and its button gives nothing away",
+   "ok": true,
+   "laps": [
+    15,
+    21,
+    22,
+    23,
+    25
+   ]
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: next mine finds 1 laps and its button gives nothing away",
+   "ok": true,
+   "laps": [
+    20
+   ]
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: caution is said to be missing",
+   "ok": true
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: the wheel zooms around the pointer",
+   "ok": true,
+   "view": [
+    19.41,
+    31.23
+   ],
+   "off_px": 1.31
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: Shift and the wheel move the view",
+   "ok": true
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: the bar below can be dragged",
+   "ok": true,
+   "view": [
+    19.38,
+    35.38
+   ]
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: and moved with keys",
+   "ok": true
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: the view follows the chosen lap",
+   "ok": true
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: and shows the whole race again",
+   "ok": true
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: click and drag choose laps",
+   "ok": true
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: keys step, jump and zoom",
+   "ok": true,
+   "states": [
+    "FINISHED",
+    "PRE_RACE",
+    "RACING"
+   ]
+  },
+  {
+   "step": "2023/14, 51 of 53 laps: a finger taps, drags and pinches",
+   "ok": true,
+   "laps": [
+    15,
+    31
+   ],
+   "view": [
+    13.56,
+    27.5
+   ]
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: a mark for every lap and the last number is the known distance",
+   "ok": true,
+   "marks": 79
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: only stops so far are marked",
+   "ok": true
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: an early end is not given away",
+   "ok": true
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: laps by number and one by one",
+   "ok": true
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: the flag comes at lap 78",
+   "ok": true
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: next lead finds 0 laps and its button gives nothing away",
+   "ok": true,
+   "laps": []
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: next mine finds 4 laps and its button gives nothing away",
+   "ok": true,
+   "laps": [
+    38,
+    62,
+    67,
+    69
+   ]
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: next caution finds 3 laps and its button gives nothing away",
+   "ok": true,
+   "laps": [
+    60,
+    65,
+    68
+   ]
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: the wheel zooms around the pointer",
+   "ok": true,
+   "view": [
+    30.26,
+    47.67
+   ],
+   "off_px": 2.15
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: Shift and the wheel move the view",
+   "ok": true
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: the bar below can be dragged",
+   "ok": true,
+   "view": [
+    34.67,
+    52.07
+   ]
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: and moved with keys",
+   "ok": true
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: the view follows the chosen lap",
+   "ok": true
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: and shows the whole race again",
+   "ok": true
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: click and drag choose laps",
+   "ok": true
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: keys step, jump and zoom",
+   "ok": true,
+   "states": [
+    "FINAL_LAP",
+    "FINISHED",
+    "PRE_RACE",
+    "RACING",
+    "SAFETY_CAR"
+   ]
+  },
+  {
+   "step": "2026/6, 78 of 78 laps: a finger taps, drags and pinches",
+   "ok": true,
+   "laps": [
+    15,
+    39
+   ],
+   "view": [
+    19.95,
+    40.48
+   ]
+  },
+  {
+   "step": "the replay runs on through all six race pages, with one timer",
+   "ok": true,
+   "laps": [
+    5,
+    23
+   ],
+   "frames_ordered": 1
+  },
+  {
+   "step": "a hidden window stops the clock, and it does not catch up",
+   "ok": true,
+   "laps": [
+    23,
+    23,
+    24
+   ]
+  },
+  {
+   "step": "leaving the race pages pauses it",
+   "ok": true
+  },
+  {
+   "step": "the back button returns to the race page, paused",
+   "ok": true
+  },
+  {
+   "step": "while a race loads, no other race is on show",
+   "ok": true
+  },
+  {
+   "step": "the late race is never painted",
+   "ok": true
+  },
+  {
+   "step": "one explanation is asked at a time, and only the last driver's is painted",
+   "ok": true,
+   "asked": [
+    "LEC",
+    "HAM"
+   ]
+  }
+ ],
+ "problems": []
+}

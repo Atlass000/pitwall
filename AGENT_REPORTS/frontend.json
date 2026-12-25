@@ -1,0 +1,163 @@
+{
+ "agent": "frontend",
+ "roles": [
+  "18",
+  "19",
+  "20"
+ ],
+ "tasks": [
+  {
+   "id": "F-1",
+   "title": "Timeline with zoom and one shared clock",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "Every lap can be read and chosen by mouse, touch, keys and number, and all race pages show the same lap",
+   "files": [
+    "web/src/clock.tsx",
+    "web/src/timeline.ts",
+    "web/src/player.ts"
+   ],
+   "commands": [
+    "python tests/browser_workstation.py <folder> timeline,clock"
+   ],
+   "tests": "python tests/browser_workstation.py <folder> timeline,clock",
+   "results": "75 steps passed",
+   "limitations": "Chromium only",
+   "next": "Independent audit"
+  },
+  {
+   "id": "F-2",
+   "title": "Multiview with saved layouts",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "Panels follow one clock, sizes and layouts can be saved, damaged or missing storage does no harm",
+   "files": [
+    "web/src/multi.tsx",
+    "web/src/panels.tsx"
+   ],
+   "commands": [
+    "python tests/browser_workstation.py <folder> multi"
+   ],
+   "tests": "python tests/browser_workstation.py <folder> multi",
+   "results": "21 steps passed",
+   "limitations": "Layouts are kept in this browser only",
+   "next": "Independent audit"
+  },
+  {
+   "id": "F-3",
+   "title": "Charts by lap and 3D circuit",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "Data stops at the chosen lap, tables hold the same numbers",
+   "files": [
+    "web/src/charts.tsx",
+    "web/src/circuit.tsx"
+   ],
+   "commands": [
+    "python tests/browser_workstation.py <folder> circuit"
+   ],
+   "tests": "python tests/browser_workstation.py <folder> circuit",
+   "results": "All steps passed",
+   "limitations": "Car places on the circuit are estimated from gaps. No measured positions exist",
+   "next": "Independent audit"
+  },
+  {
+   "id": "F-4",
+   "title": "Rule-based race engineer",
+   "priority": "P1",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "Every sentence comes from a number on the page",
+   "files": [
+    "web/src/engineer.ts"
+   ],
+   "commands": [
+    "cd web && npm test"
+   ],
+   "tests": "cd web && npm test",
+   "results": "Unit tests passed",
+   "limitations": "Fixed questions. No language model",
+   "next": "Independent audit"
+  },
+  {
+   "id": "F-5",
+   "title": "Accessibility",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "No findings of axe-core for WCAG 2.2 A and AA, all controls by keys",
+   "files": [
+    "tests/browser_workstation.py"
+   ],
+   "commands": [
+    "AXE=<file> python tests/browser_workstation.py <folder> access"
+   ],
+   "tests": "AXE=<file> python tests/browser_workstation.py <folder> access",
+   "results": "0 findings on 18 pages at 2 widths",
+   "limitations": "No test by a person who uses a screen reader",
+   "next": "Independent audit"
+  },
+  {
+   "id": "F-6",
+   "title": "Memory and frame times of the pages",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "Limits written down before measuring",
+   "files": [
+    "tests/browser_workstation.py"
+   ],
+   "commands": [
+    "python tests/browser_workstation.py <folder> endurance"
+   ],
+   "tests": "python tests/browser_workstation.py <folder> endurance",
+   "results": "See docs/PERFORMANCE_REPORT.md",
+   "limitations": "Shared processor, no graphics card",
+   "next": "Independent audit"
+  },
+  {
+   "id": "F-7",
+   "title": "Pages for coverage, forecast stages, pit plan and race simulation",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "The parts of the other specialists are in the menu and load without an error",
+   "files": [
+    "web/src/main.tsx"
+   ],
+   "commands": [
+    "python tests/browser_check.py"
+   ],
+   "tests": "python tests/browser_check.py",
+   "results": "22 sections at 2 widths passed",
+   "limitations": "",
+   "next": "Independent audit"
+  }
+ ],
+ "blockers": [
+  {
+   "what": "Firefox and WebKit",
+   "evidence": "The browser download answers 403 here",
+   "tried": "Playwright download",
+   "resume": "python -m playwright install firefox webkit, then python tests/browser_monaco.py <folder> 2026 firefox"
+  }
+ ],
+ "decisions": []
+}

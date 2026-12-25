@@ -1,0 +1,307 @@
+{
+ "kind": "real race data, real browser, real server",
+ "parts": [
+  "multi",
+  "circuit",
+  "access",
+  "sizes",
+  "states"
+ ],
+ "engine": "chromium",
+ "version": "159.0.8154.112",
+ "processors": 2,
+ "limits": {
+  "replay_frame_ms_median": 20,
+  "replay_frame_ms_p95": 50,
+  "circuit_frame_ms_median": 34,
+  "lap_paint_ms_median": 50,
+  "lap_paint_ms_p95": 100,
+  "heap_growth_mb": 5,
+  "node_growth": 50,
+  "listener_growth": 5,
+  "open_timers": 1
+ },
+ "when": "2026-12-25T20:02:53Z",
+ "passed": true,
+ "steps": [
+  {
+   "step": "2 panels",
+   "ok": true
+  },
+  {
+   "step": "3 panels",
+   "ok": true
+  },
+  {
+   "step": "4 panels",
+   "ok": true
+  },
+  {
+   "step": "panel order has content",
+   "ok": true
+  },
+  {
+   "step": "panel win has content",
+   "ok": true
+  },
+  {
+   "step": "panel circuit has content",
+   "ok": true
+  },
+  {
+   "step": "panel strategy has content",
+   "ok": true
+  },
+  {
+   "step": "panel control has content",
+   "ok": true
+  },
+  {
+   "step": "panel compare has content",
+   "ok": true
+  },
+  {
+   "step": "panel stints has content",
+   "ok": true
+  },
+  {
+   "step": "panel places has content",
+   "ok": true
+  },
+  {
+   "step": "panel gaps has content",
+   "ok": true
+  },
+  {
+   "step": "panel engineer has content",
+   "ok": true
+  },
+  {
+   "step": "the columns can be dragged",
+   "ok": true,
+   "share": [
+    42,
+    57
+   ]
+  },
+  {
+   "step": "and sized with keys",
+   "ok": true,
+   "share": 45
+  },
+  {
+   "step": "rows too",
+   "ok": true
+  },
+  {
+   "step": "reset brings the first layout back",
+   "ok": true
+  },
+  {
+   "step": "a named layout survives a reload",
+   "ok": true
+  },
+  {
+   "step": "all panels show the lap of the clock at every moment",
+   "ok": true,
+   "last": [
+    51,
+    51,
+    51,
+    51
+   ]
+  },
+  {
+   "step": "the page fills the screen",
+   "ok": true
+  },
+  {
+   "step": "one panel fills the screen and the clock still works",
+   "ok": true
+  },
+  {
+   "step": "a named layout can be deleted",
+   "ok": true
+  },
+  {
+   "step": "a damaged store gives the first layout",
+   "ok": true
+  },
+  {
+   "step": "at the flag the order panel holds the official result, without the label predicted",
+   "ok": true
+  },
+  {
+   "step": "a browser that stores nothing still works and says so",
+   "ok": true
+  },
+  {
+   "step": "cars without times are named and not drawn",
+   "ok": true,
+   "out": [
+    "GAS",
+    "ALO"
+   ]
+  },
+  {
+   "step": "the picture is labelled as estimated",
+   "ok": true
+  },
+  {
+   "step": "the cars move, stop at the flag, and stand in the order of the line",
+   "ok": true,
+   "cars": 18
+  },
+  {
+   "step": "lapped cars are listed with whole laps",
+   "ok": true,
+   "lapped": 13
+  },
+  {
+   "step": "another race during play starts at lap 1 and waits",
+   "ok": true
+  },
+  {
+   "step": "following a car works, and a hidden window draws nothing",
+   "ok": true
+  },
+  {
+   "step": "at high speed the page says that cars are drawn at lap ends only",
+   "ok": true
+  },
+  {
+   "step": "with reduced motion the cars step from lap to lap",
+   "ok": true
+  },
+  {
+   "step": "every stop of the Tab key shows where it is",
+   "ok": true,
+   "stops": 36,
+   "hidden": []
+  },
+  {
+   "step": "the Tab key reaches the timeline and every control of the clock",
+   "ok": true
+  },
+  {
+   "step": "Space, the list of keys, and a switch for single letters",
+   "ok": true
+  },
+  {
+   "step": "key s: pit stop, any car",
+   "ok": true,
+   "said": "Lap 3: BOR, GAS, TSU and BEA left the pits."
+  },
+  {
+   "step": "key c: caution",
+   "ok": true,
+   "said": "Caution: none after lap 1."
+  },
+  {
+   "step": "key l: new leader",
+   "ok": true,
+   "said": "Lap 19: LEC leads."
+  },
+  {
+   "step": "a lap by number with keys only",
+   "ok": true
+  },
+  {
+   "step": "every chart has its numbers in a table",
+   "ok": true,
+   "charts": 31
+  },
+  {
+   "step": "every control and picture has a name",
+   "ok": true,
+   "unnamed": []
+  },
+  {
+   "step": "the table holds the places of every lap",
+   "ok": true
+  },
+  {
+   "step": "automatic accessibility audit",
+   "ok": null,
+   "skipped": "AXE does not name axe.min.js"
+  },
+  {
+   "step": "1920x1080: six race pages at laps 45 and 78 fit",
+   "ok": true
+  },
+  {
+   "step": "1536x864: six race pages at laps 45 and 78 fit",
+   "ok": true
+  },
+  {
+   "step": "1440x900: six race pages at laps 45 and 78 fit",
+   "ok": true
+  },
+  {
+   "step": "1366x768: six race pages at laps 45 and 78 fit",
+   "ok": true
+  },
+  {
+   "step": "1024x768: six race pages at laps 45 and 78 fit",
+   "ok": true
+  },
+  {
+   "step": "768x1024: six race pages at laps 45 and 78 fit",
+   "ok": true
+  },
+  {
+   "step": "390x844: six race pages at laps 45 and 78 fit",
+   "ok": true
+  },
+  {
+   "step": "with the server gone the page says so and what to do",
+   "ok": true
+  },
+  {
+   "step": "the loaded race plays on without a server",
+   "ok": true
+  },
+  {
+   "step": "when the server is back the page goes on by itself",
+   "ok": true,
+   "open_timers": {
+    "timeouts": 1,
+    "frames": 0,
+    "intervals": 0
+   }
+  },
+  {
+   "step": "loading is announced",
+   "ok": true
+  },
+  {
+   "step": "a broken answer is named and can be asked again",
+   "ok": true
+  },
+  {
+   "step": "a race that does not exist is named",
+   "ok": true
+  },
+  {
+   "step": "without tyre facts the order still shows, and the gap in the data is named",
+   "ok": true
+  },
+  {
+   "step": "a race without forecast, tyres and messages says what is missing",
+   "ok": true
+  },
+  {
+   "step": "its chart of stints does not invent tyres",
+   "ok": true
+  },
+  {
+   "step": "no strategy without tyres",
+   "ok": true
+  },
+  {
+   "step": "a copy without timing data opens on history, explains itself and still draws circuits",
+   "ok": true
+  }
+ ],
+ "problems": []
+}

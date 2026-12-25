@@ -16,9 +16,88 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 
 | Task | Agent | Result | Limits | Next |
 |---|---|---|---|---|
+| BE-1 Request values judged by the race and the archive | backend | 1,196 answers on real data equal those before the change. Later the random test found the /coverage routes failing on synthetic archives, now fixed | Rounds above 40 stay impossible, two existing tests fix that edge | Use Season, Round and shared in routes_replay.py of the frontend branch |
+| BE-2 WebSocket replay | backend | 20 replays side by side: 6 ms late at P95 | No page uses it. Adds the package websockets. Tyres are left out, because their records would show one set in ten too early | Keep for an authorised live feed |
+| BE-3 Limits for calculations, bodies, connections | backend | Works. A 120 s budget proved too tight in the load test and is 300 s now | A calculation that has started cannot be cancelled |  |
+| BE-4 Load test | backend | 107 of 118 limits held, 11 MISSED, 0 of 7,500 requests failed. Memory 210 MB at the start, 684 at the peak, +22 in the last block. Every cold start held | Missed: all three for simulator and lap model (P95 19 and 18 s against 5), explain P50 and P95, lap file P50 and P95, laps P50. The machine was shared, load 0.5 rising to 8.8. Growth beyond 10,000 requests is not known | Repeat on the owner's laptop with RUN_BENCHMARKS.cmd. A faster simulator would help most |
+| BE-5 Lighter server | backend | Race page warm 492 to 3 ms and memory after all pages 970 to 473 MB, single requests under similar load | Two copies of the API module with double caches were an old defect, now gone |  |
+| BE-6 Model registry, rollback, experiment log | backend | 4 models and 9 past experiments entered from the reports, 4 of them failures | Restart needed after a switch. New model classes need a line in SAFE in config.py |  |
+| BE-7 Drift report | backend | 2025: 2 of 23 inputs moved. 2026: 6, above all the grid of 22 cars, which training never saw | Used test seasons. The report watches and decides nothing |  |
+| BE-8 Backup and restore | backend | 46 files, 36 MB, 1.5 s | Same disk unless a folder is given |  |
+| BE-9 Security review | backend | 60 security tests. 8 open findings: 2 medium, 4 low, 2 for information | No outside review. CodeQL not run here. mypy does not cover engineering and cfd |  |
+| BE-12 Release builder | backend | 374 files, 3.4 MB, app started from the unpacked ZIP. Rebuilding without Git gives the same content | The trial archive is not the release |  |
+| D-1 Coverage matrix 2023 to 2026 | data | 418 complete, 6 partial, 150 cancelled, 4376 missing | Non-race sessions have no official count to compare with | Run again after a download |
+| D-2 Deep checks of 93 races | data | 0 new problems, 10 known exceptions, 150 notes. 11 injected errors found | Tyre and pit checks cover 47 races | Review new findings for 2023 and 2024 after the download |
+| D-3 Collector | data | Survives 429, 500, cut and half answers, a kill, empty sessions and refusals from a synthetic provider | Never run against a real provider or on Windows | Owner runs --plan, then --run |
+| D-4 ETL for whole races of telemetry | data | 16 of 16 tables equal. 78 laps x 20 cars: 6 s, 305 MB | Synthetic samples | Repeat with a real race |
+| D-5 Coverage and telemetry endpoints | data | Null inside a gap, 404 with a reason, complete laps as in version 6 | Distance across a gap is an estimate | Frontend uses /telemetry/{season}/{round} |
+| D-6 Coverage page | data | Opened in Chromium with a real and a synthetic store | Not wired. Only Chromium | Orchestrator wires it |
+| F-1 Timeline with zoom and one shared clock | frontend | 75 steps passed | Chromium only | Independent audit |
+| F-2 Multiview with saved layouts | frontend | 21 steps passed | Layouts are kept in this browser only | Independent audit |
+| F-3 Charts by lap and 3D circuit | frontend | All steps passed | Car places on the circuit are estimated from gaps. No measured positions exist | Independent audit |
+| F-4 Rule-based race engineer | frontend | Unit tests passed | Fixed questions. No language model | Independent audit |
+| F-5 Accessibility | frontend | 0 findings on 18 pages at 2 widths | No test by a person who uses a screen reader | Independent audit |
+| F-6 Memory and frame times of the pages | frontend | See docs/PERFORMANCE_REPORT.md | Shared processor, no graphics card | Independent audit |
+| F-7 Pages for coverage, forecast stages, pit plan and race simulation | frontend | 22 sections at 2 widths passed |  | Independent audit |
+| ML-01 Reproduce the V6 race scores | ml | Stored models: no difference. Retrained: largest difference 7.2e-07 |  |  |
+| ML-02 Length audit of every sequence model | ml | One fix: tables by place crashed above 30 cars. V4 limits documented | A lap missing for every car still ends the snapshots in features.frames; V4 stays at 44 laps | Decide with the data owner how a lost lap should be shown |
+| ML-03 Streaming, batches, masks, saved state | ml | Identical on this machine for four Monaco races and synthetic 90, 100, 150 laps with 20, 22, 26 cars | Not connected to a live feed; TCN and Transformer have no running state |  |
+| ML-04 Hidden state and gradients | ml | No exploding. Median half-life 9 laps. Clipping makes no measurable difference |  |  |
+| ML-05 Benchmark by stage of the race | ml | Network worse than the baseline on the last forecast: +0.110 (2025), +0.231 (2026) | 2025 and 2026 are development |  |
+| ML-06 Late-race calibration | ml | Underconfidence confirmed (77% said, 96% won in 2025). Mix with the baseline not offered: interval -0.116 to +0.024 | The default keeps the weakness | Test C2 on 2027 |
+| ML-07 Rule for running cars, as an option | ml | Passed its rule: 4 top-ten finishers at zero become 0. Default inputs identical bit for bit | Not used by the app | Orchestrator decides; new forecasts would need a new version number in config.FORECASTS |
+| ML-08 Model comparison with a rule written first | ml | 14 families, none passes. No model file added | Times measured on a busy machine | Score graph attention once on 2027 |
+| ML-09 Training entry point for the owner's PC | ml | Resume identical bit for bit. Longest race tried 2400 laps | Windows branch and card path never run | See ML-10 |
+| ML-11 Leakage tests | ml | 37 of 5,506 snapshots of V6 depend on a later row, largest win change 0.063. New rule: 0 | V6 default keeps the fault | Independent audit |
+| ML-12 Page part and endpoint | ml | Checked in Chromium at 1440 and 390 px in a scratch copy, no console errors | Not wired into the app | Wire as described in ml.md |
 | V7-00-2 One contract for race distance and race state | Chief orchestrator | docs/MONACO_78_LAP_REPORT.md | No race control messages for 2023 and 2024, so the red flag of Monaco 2024 is not shown | Independent audit |
 | V7-00-3 Synthetic races of 44 to 150 laps through the whole stack | Chief orchestrator | docs/ENDURANCE_TEST_REPORT.md | Synthetic races have no circuit, so the 3D step is skipped | Independent audit |
 | V7-00-4 Podium and top ten chances add up exactly | Chief orchestrator | 848 of 4,203 laps were off by more than 0.05 in version 6. Now none. Win chances unchanged |  | Independent audit |
+| P-1 Audit of the version 6 lap model | physics | Closed forms agree. Motor share of braking too high (0.60 against about 0.40) | Lap model left unchanged | Decide whether to correct the share and republish the lap results |
+| P-2 Four-wheel limits, load transfer, ellipse, slip | physics | All closed-form tests pass | Steady state, no transients, no ride height | None |
+| P-3 Full race with carried states | physics | 10 of 10 runs pass. 78 laps: 6154.5 s and 6252.6 s | Estimated line, assumed heat constants, not validated against real races | Real telemetry and height of Monaco |
+| P-4 Estimated racing line | physics | Lap falls from 91.9 s on the outline to 79.6 s with 3 m each side | Width assumed | Fit to recorded positions after a download |
+| P-5 FIA limits at the source | physics | Section C Issue 21, Section B Issue 09, 2025 Technical Issue 03, Monaco document 4 | Five values could not be checked at the source, listed in the document | Read the drawings by eye |
+| P-6 Comparison with real laps | physics | Fastest laps +3.9 to +15.2 %. Sideways 3.15 g against 3.80 g | 2025 and 2026 are used test seasons. One wet sample of five minutes | Newer public aerodynamic data |
+| P-7 CFD repeat and finer mesh | physics | Repeat identical. Third mesh -5.3 % and -2.9 % | Two heights only. Drag still falls. One run cut by a restart, then continued | Heights 0.15 and 0.2 |
+| P-8 Endpoint and page part | physics | 78, 44, 90, 100, 150 laps shown in Chromium with one table row per lap, no errors, no sideways scroll at 390 px | Browser check was run by hand on a test page, not in tests/ | Orchestrator wires StintView |
+| P-9 CadQuery wing solid | physics | Valid, STEP round trip unchanged | Checked by hand, not stored | None |
+| S-1 Chance of a stop within 1, 2, 3, 5 and 10 laps | strategy | Folds 0.3136 against 0.3307 for the chained table. Better at 1 to 3 laps in 2025 and 2026 | Not measurably better than the table at 5 and 10 laps, nor than chained V6 trees, in 2025 and 2026. 14 of 1,554 cars stopped with one leader lap left | Score on 2027 |
+| S-2 Next compound | strategy | 2026: 65% right against 42%, log loss 0.820 against 1.063 | Model chosen on 2025, because 2023 and 2024 have no tyre records. No 2025 score is a test | Repeat on 2023 and 2024 once tyre records are collected |
+| S-3 Laps a set stays on | strategy | Share of distance beats laps on the folds. 2026: 11, 55 and 85% ended before the 10, 50 and 90% points | One curve or one per compound was decided on 2025. Compounds add nothing. Failure of the rubber is not recorded | None |
+| S-4 Gain of stopping first, double stack, place after a stop | strategy | 1,827 pairs, median 2.8 s. Place after a stop missed by 0.7 in 2026 against 3.1 | Gain not certain in 2026. No double stack model beat zero. Traffic chance failed and is not shown | Use live gaps of 2025 and 2026 for traffic |
+| S-5 Exact planner | strategy | 0.2 s better than the V6 search, 2.9 s better than one stop at half distance in its own simulation | One car, no traffic, straight-line wear | None |
+| S-6 Rules for cautions, red flags, special races and wet tyres | strategy | Monaco 2025 three sets, Lusail 2025 25 laps | No official source could be read. Wet advice refused, six races only. One caution cost for both kinds | Separate cost for safety car and virtual safety car |
+| S-7 Backtest of the advice | strategy | 2026: -5.1 s (-10.2 to +0.1) against the teams | Weight of the steadied wear chosen on 2025 after a failed first version. Not better than half distance: -0.9 s (-3.0 to +0.9) | Score on 2027 |
+| S-8 Endpoint /api/v1/plan | strategy | 1 to 4 s per new answer, 11 s for the first one after a start, cached afterwards | Rewriting the future was tested on one lap in each of three races | Repeat the future test on more races |
+| S-9 Page part plan.tsx | strategy | Five states checked in Chromium at 1400 and 390 px, no errors, no sideways page scroll | Page load, controls and sizes are tested in the browser. The wording is not | Orchestrator adds PlanView to main.tsx |
+
+## Implemented
+
+| Task | Agent | Result | Limits | Next |
+|---|---|---|---|---|
+| BE-10 Windows command files | backend | The Python part passes with real processes on Linux | NOT RUN ON WINDOWS. NVIDIA setup not run on a card | CI job windows-scripts runs them after a push |
+| BE-11 Docker and CI | backend | Compose valid, no workflow findings | Image not built here, CI not run, because nothing was pushed |  |
+
+## Blocked
+
+| Task | Agent | Result | Limits | Next |
+|---|---|---|---|---|
+| D-7 Download the missing data | data | Not started | Providers blocked in this environment | Owner runs it on his computer |
+| ML-10 Training and inference on the RTX 4060 | ml |  | No NVIDIA card here | Run on the owner's PC |
+| P-11 SolidWorks, ANSYS Fluent, MATLAB, Simulink | physics |  | Commercial, no licence | Open choices are listed in the document |
+
+## Not started
+
+| Task | Agent | Result | Limits | Next |
+|---|---|---|---|---|
+| BE-13 PostgreSQL, login, tracker | backend | Decided against, see decisions | One user, read-only, one computer |  |
+| D-8 ETL tables for Q1 to Q3 and sprint results | data |  | No archived answer to take the form from. Not in the task's priorities | Add Jolpica qualifying and sprint to the plan |
+| ML-13 Extra models: Temporal Fusion Transformer, unlabelled telemetry, Bayesian search | ml |  | Left out by the plan. Reasons in docs/PROTOCOL_V7_MODELS.md |  |
+| ML-14 Reliability by weather and circuit within a stage | ml |  | Log loss by weather, circuit and era exists. Splitting stages further leaves too few races |  |
+| P-10 OpenFOAM wing in three dimensions | physics |  | Not installed. Too costly for two shared cores | apt install openfoam on a larger machine |
+| P-12 Ride height, gears, torque and ramp limits | physics |  | No car-level data on ride height. No gear data in the project | Add when a source exists |
+| S-10 Advice in wet and changing weather | strategy |  | Six races with wet-weather tyres and 48 changes from slicks are too few | Collect 2023 and 2024 tyre records |
 
 # Versions 5 and 6
 

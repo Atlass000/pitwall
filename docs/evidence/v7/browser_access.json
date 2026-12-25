@@ -1,0 +1,77 @@
+{
+ "kind": "real race data, real browser, real server",
+ "parts": [
+  "access"
+ ],
+ "engine": "chromium",
+ "version": "159.0.8154.112",
+ "processors": 2,
+ "limits": {
+  "replay_frame_ms_median": 20,
+  "replay_frame_ms_p95": 50,
+  "circuit_frame_ms_median": 34,
+  "lap_paint_ms_median": 50,
+  "lap_paint_ms_p95": 100,
+  "heap_growth_mb": 5,
+  "node_growth": 50,
+  "listener_growth": 5,
+  "open_timers": 1
+ },
+ "when": "2026-12-25T20:04:24Z",
+ "passed": true,
+ "steps": [
+  {
+   "step": "every stop of the Tab key shows where it is",
+   "ok": true,
+   "stops": 36,
+   "hidden": []
+  },
+  {
+   "step": "the Tab key reaches the timeline and every control of the clock",
+   "ok": true
+  },
+  {
+   "step": "Space, the list of keys, and a switch for single letters",
+   "ok": true
+  },
+  {
+   "step": "key s: pit stop, any car",
+   "ok": true,
+   "said": "Lap 3: BOR, GAS, TSU and BEA left the pits."
+  },
+  {
+   "step": "key c: caution",
+   "ok": true,
+   "said": "Caution: none after lap 1."
+  },
+  {
+   "step": "key l: new leader",
+   "ok": true,
+   "said": "Lap 19: LEC leads."
+  },
+  {
+   "step": "a lap by number with keys only",
+   "ok": true
+  },
+  {
+   "step": "every chart has its numbers in a table",
+   "ok": true,
+   "charts": 31
+  },
+  {
+   "step": "every control and picture has a name",
+   "ok": true,
+   "unnamed": []
+  },
+  {
+   "step": "the table holds the places of every lap",
+   "ok": true
+  },
+  {
+   "step": "automatic audit against WCAG 2.2 A and AA, 18 pages at 2 widths",
+   "ok": true,
+   "violations": {}
+  }
+ ],
+ "problems": []
+}

@@ -180,7 +180,7 @@
    "dependencies": [
     "S-8"
    ],
-   "status": "IMPLEMENTED",
+   "status": "TESTED",
    "acceptance": "One screen in plain words",
    "files": [
     "web/src/plan.tsx"
@@ -192,7 +192,7 @@
     "python -m pytest -q tests/test_strategy.py"
    ],
    "results": "Five states checked in Chromium at 1400 and 390 px, no errors, no sideways page scroll",
-   "limitations": "Checked with a temporary change to main.tsx. No automated browser test. Not wired in",
+   "limitations": "Page load, controls and sizes are tested in the browser. The wording is not",
    "next": "Orchestrator adds PlanView to main.tsx"
   },
   {

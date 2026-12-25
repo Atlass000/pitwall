@@ -2,6 +2,1173 @@
  "version_7": [
   {
    "version": 7,
+   "agent": "backend",
+   "roles": [
+    "16",
+    "17",
+    "22",
+    "25"
+   ],
+   "id": "BE-1",
+   "title": "Request values judged by the race and the archive",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "No fixed season, lap, stop or driver limit. Random values give only 200, 404, 409, 422, 429, 503",
+   "files": [
+    "pitwall/checks.py",
+    "pitwall/api.py",
+    "pitwall/routes_*.py"
+   ],
+   "commands": [
+    "pytest tests/test_backend.py"
+   ],
+   "tests": [
+    "random values for every endpoint of the OpenAPI list",
+    "laps, cars and stops against the race itself",
+    "sentences of refusals"
+   ],
+   "results": "1,196 answers on real data equal those before the change. Later the random test found the /coverage routes failing on synthetic archives, now fixed",
+   "limitations": "Rounds above 40 stay impossible, two existing tests fix that edge",
+   "next": "Use Season, Round and shared in routes_replay.py of the frontend branch"
+  },
+  {
+   "version": 7,
+   "agent": "backend",
+   "roles": [
+    "16",
+    "17",
+    "22",
+    "25"
+   ],
+   "id": "BE-2",
+   "title": "WebSocket replay",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Snapshot, numbered laps, resume, limits, origin check, no later lap",
+   "files": [
+    "pitwall/live.py"
+   ],
+   "commands": [
+    "pytest tests/test_backend.py -k stream"
+   ],
+   "tests": [
+    "20 readers, half with a broken line",
+    "a reader who never reads",
+    "33rd replay refused",
+    "future of a race scrambled"
+   ],
+   "results": "20 replays side by side: 6 ms late at P95",
+   "limitations": "No page uses it. Adds the package websockets. Tyres are left out, because their records would show one set in ten too early",
+   "next": "Keep for an authorised live feed"
+  },
+  {
+   "version": 7,
+   "agent": "backend",
+   "roles": [
+    "16",
+    "17",
+    "22",
+    "25"
+   ],
+   "id": "BE-3",
+   "title": "Limits for calculations, bodies, connections",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "A flood is bounded, pages stay usable, a reader never notices",
+   "files": [
+    "pitwall/limits.py"
+   ],
+   "commands": [
+    "pytest tests/test_backend.py -k 'gate or budget or flood'"
+   ],
+   "tests": [
+    "60 simulations at once",
+    "one calculation for parallel callers"
+   ],
+   "results": "Works. A 120 s budget proved too tight in the load test and is 300 s now",
+   "limitations": "A calculation that has started cannot be cancelled",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "backend",
+   "roles": [
+    "16",
+    "17",
+    "22",
+    "25"
+   ],
+   "id": "BE-4",
+   "title": "Load test",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Limits written first, at least 5,000 mixed requests, cold and warm, memory",
+   "files": [
+    "scripts/load_test.py",
+    "reports/performance_v7.json",
+    "reports/performance_v7_earlier.json",
+    "docs/PERFORMANCE_REPORT.md"
+   ],
+   "commands": [
+    "python scripts/load_test.py --publish"
+   ],
+   "tests": [],
+   "results": "107 of 118 limits held, 11 MISSED, 0 of 7,500 requests failed. Memory 210 MB at the start, 684 at the peak, +22 in the last block. Every cold start held",
+   "limitations": "Missed: all three for simulator and lap model (P95 19 and 18 s against 5), explain P50 and P95, lap file P50 and P95, laps P50. The machine was shared, load 0.5 rising to 8.8. Growth beyond 10,000 requests is not known",
+   "next": "Repeat on the owner's laptop with RUN_BENCHMARKS.cmd. A faster simulator would help most"
+  },
+  {
+   "version": 7,
+   "agent": "backend",
+   "roles": [
+    "16",
+    "17",
+    "22",
+    "25"
+   ],
+   "id": "BE-5",
+   "title": "Lighter server",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Same answers with less",
+   "files": [
+    "pitwall/serving.py",
+    "pitwall/api.py",
+    "pitwall/history.py"
+   ],
+   "commands": [
+    "pytest tests/test_backend.py -k 'numpy or handle or module'"
+   ],
+   "tests": [
+    "NumPy against PyTorch to 2e-6",
+    "one database handle"
+   ],
+   "results": "Race page warm 492 to 3 ms and memory after all pages 970 to 473 MB, single requests under similar load",
+   "limitations": "Two copies of the API module with double caches were an old defect, now gone",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "backend",
+   "roles": [
+    "16",
+    "17",
+    "22",
+    "25"
+   ],
+   "id": "BE-6",
+   "title": "Model registry, rollback, experiment log",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Rollback works and survives an interruption",
+   "files": [
+    "pitwall/registry.py",
+    "models/registry.json",
+    "reports/experiments.jsonl"
+   ],
+   "commands": [
+    "python -m pitwall.registry verify",
+    "pytest tests/test_operations.py -k 'rollback or version or log'"
+   ],
+   "tests": [],
+   "results": "4 models and 9 past experiments entered from the reports, 4 of them failures",
+   "limitations": "Restart needed after a switch. New model classes need a line in SAFE in config.py",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "backend",
+   "roles": [
+    "16",
+    "17",
+    "22",
+    "25"
+   ],
+   "id": "BE-7",
+   "title": "Drift report",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Chance measured by races",
+   "files": [
+    "pitwall/drift.py",
+    "reports/drift_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.drift"
+   ],
+   "tests": [],
+   "results": "2025: 2 of 23 inputs moved. 2026: 6, above all the grid of 22 cars, which training never saw",
+   "limitations": "Used test seasons. The report watches and decides nothing",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "backend",
+   "roles": [
+    "16",
+    "17",
+    "22",
+    "25"
+   ],
+   "id": "BE-8",
+   "title": "Backup and restore",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "A restored store gives the same answers, damage is refused",
+   "files": [
+    "pitwall/backup.py"
+   ],
+   "commands": [
+    "pytest tests/test_operations.py -k 'backup or restore or store'"
+   ],
+   "tests": [
+    "200 random byte changes",
+    "failure halfway",
+    "real archive round trip"
+   ],
+   "results": "46 files, 36 MB, 1.5 s",
+   "limitations": "Same disk unless a folder is given",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "backend",
+   "roles": [
+    "16",
+    "17",
+    "22",
+    "25"
+   ],
+   "id": "BE-9",
+   "title": "Security review",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Findings with severity, impact, mitigation, check",
+   "files": [
+    "docs/SECURITY_REPORT.md",
+    "SECURITY.md",
+    "pitwall/config.py",
+    "tests/test_security.py"
+   ],
+   "commands": [
+    "see docs/SECURITY_REPORT.md"
+   ],
+   "tests": [],
+   "results": "60 security tests. 8 open findings: 2 medium, 4 low, 2 for information",
+   "limitations": "No outside review. CodeQL not run here. mypy does not cover engineering and cfd",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "backend",
+   "roles": [
+    "16",
+    "17",
+    "22",
+    "25"
+   ],
+   "id": "BE-10",
+   "title": "Windows command files",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "IMPLEMENTED",
+   "acceptance": "13 files, thin, no administrator rights, START and STOP touch only their own server",
+   "files": [
+    "*.cmd",
+    "scripts/pitwall.cmd",
+    "pitwall/launcher.py",
+    "pitwall/system.py"
+   ],
+   "commands": [
+    "pytest tests/test_operations.py"
+   ],
+   "tests": [
+    "START, STOP, Ctrl+C, busy port, hung server, foreign process, awkward folder",
+    "static checks of the files"
+   ],
+   "results": "The Python part passes with real processes on Linux",
+   "limitations": "NOT RUN ON WINDOWS. NVIDIA setup not run on a card",
+   "next": "CI job windows-scripts runs them after a push"
+  },
+  {
+   "version": 7,
+   "agent": "backend",
+   "roles": [
+    "16",
+    "17",
+    "22",
+    "25"
+   ],
+   "id": "BE-11",
+   "title": "Docker and CI",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "IMPLEMENTED",
+   "acceptance": "Files valid, pinned, few rights",
+   "files": [
+    "Dockerfile",
+    "docker-compose.yml",
+    ".github/workflows/ci.yml"
+   ],
+   "commands": [
+    "docker compose config",
+    "zizmor --offline .github/workflows"
+   ],
+   "tests": [],
+   "results": "Compose valid, no workflow findings",
+   "limitations": "Image not built here, CI not run, because nothing was pushed",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "backend",
+   "roles": [
+    "16",
+    "17",
+    "22",
+    "25"
+   ],
+   "id": "BE-12",
+   "title": "Release builder",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Unpacks into an empty folder, compares, starts",
+   "files": [
+    "scripts/make_release.py"
+   ],
+   "commands": [
+    "python scripts/make_release.py"
+   ],
+   "tests": [],
+   "results": "374 files, 3.4 MB, app started from the unpacked ZIP. Rebuilding without Git gives the same content",
+   "limitations": "The trial archive is not the release",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "backend",
+   "roles": [
+    "16",
+    "17",
+    "22",
+    "25"
+   ],
+   "id": "BE-13",
+   "title": "PostgreSQL, login, tracker",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "Decide",
+   "files": [
+    "docs/OPERATIONS.md"
+   ],
+   "commands": [],
+   "tests": [],
+   "results": "Decided against, see decisions",
+   "limitations": "One user, read-only, one computer",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "data",
+   "roles": [
+    "02",
+    "03"
+   ],
+   "id": "D-1",
+   "title": "Coverage matrix 2023 to 2026",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Every session and endpoint has one of seven states, judged by content",
+   "files": [
+    "pitwall/telemetry/coverage.py",
+    "reports/coverage_v7.json",
+    "docs/TELEMETRY_COVERAGE_REPORT.md"
+   ],
+   "commands": [
+    "python scripts/verify_data.py --write"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_telemetry.py"
+   ],
+   "results": "418 complete, 6 partial, 150 cancelled, 4376 missing",
+   "limitations": "Non-race sessions have no official count to compare with",
+   "next": "Run again after a download"
+  },
+  {
+   "version": 7,
+   "agent": "data",
+   "roles": [
+    "02",
+    "03"
+   ],
+   "id": "D-2",
+   "title": "Deep checks of 93 races",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Exceptions listed, exit code 1 on a new problem",
+   "files": [
+    "pitwall/telemetry/checks.py",
+    "scripts/verify_data.py",
+    "scripts/coverage_report.py"
+   ],
+   "commands": [
+    "python scripts/verify_data.py"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_telemetry.py"
+   ],
+   "results": "0 new problems, 10 known exceptions, 150 notes. 11 injected errors found",
+   "limitations": "Tyre and pit checks cover 47 races",
+   "next": "Review new findings for 2023 and 2024 after the download"
+  },
+  {
+   "version": 7,
+   "agent": "data",
+   "roles": [
+    "02",
+    "03"
+   ],
+   "id": "D-3",
+   "title": "Collector",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Resumable, polite, asks before large downloads",
+   "files": [
+    "pitwall/collector.py",
+    "pitwall/telemetry/client.py",
+    "pitwall/telemetry/plan.py",
+    "pitwall/telemetry/raw.py",
+    "pitwall/telemetry/schema.py",
+    "tests/fake_provider.py"
+   ],
+   "commands": [
+    "python -m pitwall.collector --plan"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_telemetry.py"
+   ],
+   "results": "Survives 429, 500, cut and half answers, a kill, empty sessions and refusals from a synthetic provider",
+   "limitations": "Never run against a real provider or on Windows",
+   "next": "Owner runs --plan, then --run"
+  },
+  {
+   "version": 7,
+   "agent": "data",
+   "roles": [
+    "02",
+    "03"
+   ],
+   "id": "D-4",
+   "title": "ETL for whole races of telemetry",
+   "priority": "P0",
+   "dependencies": [
+    "D-3"
+   ],
+   "status": "TESTED",
+   "acceptance": "Bounded memory and unchanged old tables",
+   "files": [
+    "pitwall/etl.py",
+    "pitwall/telemetry/partition.py",
+    "scripts/telemetry_load_test.py",
+    "reports/telemetry_load_v7.json"
+   ],
+   "commands": [
+    "python scripts/telemetry_load_test.py <folder>"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_telemetry.py"
+   ],
+   "results": "16 of 16 tables equal. 78 laps x 20 cars: 6 s, 305 MB",
+   "limitations": "Synthetic samples",
+   "next": "Repeat with a real race"
+  },
+  {
+   "version": 7,
+   "agent": "data",
+   "roles": [
+    "02",
+    "03"
+   ],
+   "id": "D-5",
+   "title": "Coverage and telemetry endpoints",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Absent, late and partial data are named, gaps stay gaps",
+   "files": [
+    "pitwall/routes_data.py",
+    "pitwall/api.py"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest -q tests/test_telemetry.py"
+   ],
+   "results": "Null inside a gap, 404 with a reason, complete laps as in version 6",
+   "limitations": "Distance across a gap is an estimate",
+   "next": "Frontend uses /telemetry/{season}/{round}"
+  },
+  {
+   "version": 7,
+   "agent": "data",
+   "roles": [
+    "02",
+    "03"
+   ],
+   "id": "D-6",
+   "title": "Coverage page",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "One component, no errors at 1440 and 390 pixels",
+   "files": [
+    "web/src/coverage.tsx"
+   ],
+   "commands": [
+    "npm run check",
+    "npm run build"
+   ],
+   "tests": [],
+   "results": "Opened in Chromium with a real and a synthetic store",
+   "limitations": "Not wired. Only Chromium",
+   "next": "Orchestrator wires it"
+  },
+  {
+   "version": 7,
+   "agent": "data",
+   "roles": [
+    "02",
+    "03"
+   ],
+   "id": "D-7",
+   "title": "Download the missing data",
+   "priority": "P0",
+   "dependencies": [
+    "D-3"
+   ],
+   "status": "BLOCKED",
+   "acceptance": "Tyres, pit stops, race control and weather of 2023 and 2024, telemetry of Monaco 2025 and 2026",
+   "files": [],
+   "commands": [
+    "python -m pitwall.collector --run",
+    "python -m pitwall.collector --telemetry"
+   ],
+   "tests": [],
+   "results": "Not started",
+   "limitations": "Providers blocked in this environment",
+   "next": "Owner runs it on his computer"
+  },
+  {
+   "version": 7,
+   "agent": "data",
+   "roles": [
+    "02",
+    "03"
+   ],
+   "id": "D-8",
+   "title": "ETL tables for Q1 to Q3 and sprint results",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "Official qualifying and sprint results in tables",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "No archived answer to take the form from. Not in the task's priorities",
+   "next": "Add Jolpica qualifying and sprint to the plan"
+  },
+  {
+   "version": 7,
+   "agent": "frontend",
+   "roles": [
+    "18",
+    "19",
+    "20"
+   ],
+   "id": "F-1",
+   "title": "Timeline with zoom and one shared clock",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "Every lap can be read and chosen by mouse, touch, keys and number, and all race pages show the same lap",
+   "files": [
+    "web/src/clock.tsx",
+    "web/src/timeline.ts",
+    "web/src/player.ts"
+   ],
+   "commands": [
+    "python tests/browser_workstation.py <folder> timeline,clock"
+   ],
+   "tests": "python tests/browser_workstation.py <folder> timeline,clock",
+   "results": "75 steps passed",
+   "limitations": "Chromium only",
+   "next": "Independent audit"
+  },
+  {
+   "version": 7,
+   "agent": "frontend",
+   "roles": [
+    "18",
+    "19",
+    "20"
+   ],
+   "id": "F-2",
+   "title": "Multiview with saved layouts",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "Panels follow one clock, sizes and layouts can be saved, damaged or missing storage does no harm",
+   "files": [
+    "web/src/multi.tsx",
+    "web/src/panels.tsx"
+   ],
+   "commands": [
+    "python tests/browser_workstation.py <folder> multi"
+   ],
+   "tests": "python tests/browser_workstation.py <folder> multi",
+   "results": "21 steps passed",
+   "limitations": "Layouts are kept in this browser only",
+   "next": "Independent audit"
+  },
+  {
+   "version": 7,
+   "agent": "frontend",
+   "roles": [
+    "18",
+    "19",
+    "20"
+   ],
+   "id": "F-3",
+   "title": "Charts by lap and 3D circuit",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "Data stops at the chosen lap, tables hold the same numbers",
+   "files": [
+    "web/src/charts.tsx",
+    "web/src/circuit.tsx"
+   ],
+   "commands": [
+    "python tests/browser_workstation.py <folder> circuit"
+   ],
+   "tests": "python tests/browser_workstation.py <folder> circuit",
+   "results": "All steps passed",
+   "limitations": "Car places on the circuit are estimated from gaps. No measured positions exist",
+   "next": "Independent audit"
+  },
+  {
+   "version": 7,
+   "agent": "frontend",
+   "roles": [
+    "18",
+    "19",
+    "20"
+   ],
+   "id": "F-4",
+   "title": "Rule-based race engineer",
+   "priority": "P1",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "Every sentence comes from a number on the page",
+   "files": [
+    "web/src/engineer.ts"
+   ],
+   "commands": [
+    "cd web && npm test"
+   ],
+   "tests": "cd web && npm test",
+   "results": "Unit tests passed",
+   "limitations": "Fixed questions. No language model",
+   "next": "Independent audit"
+  },
+  {
+   "version": 7,
+   "agent": "frontend",
+   "roles": [
+    "18",
+    "19",
+    "20"
+   ],
+   "id": "F-5",
+   "title": "Accessibility",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "No findings of axe-core for WCAG 2.2 A and AA, all controls by keys",
+   "files": [
+    "tests/browser_workstation.py"
+   ],
+   "commands": [
+    "AXE=<file> python tests/browser_workstation.py <folder> access"
+   ],
+   "tests": "AXE=<file> python tests/browser_workstation.py <folder> access",
+   "results": "0 findings on 18 pages at 2 widths",
+   "limitations": "No test by a person who uses a screen reader",
+   "next": "Independent audit"
+  },
+  {
+   "version": 7,
+   "agent": "frontend",
+   "roles": [
+    "18",
+    "19",
+    "20"
+   ],
+   "id": "F-6",
+   "title": "Memory and frame times of the pages",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "Limits written down before measuring",
+   "files": [
+    "tests/browser_workstation.py"
+   ],
+   "commands": [
+    "python tests/browser_workstation.py <folder> endurance"
+   ],
+   "tests": "python tests/browser_workstation.py <folder> endurance",
+   "results": "See docs/PERFORMANCE_REPORT.md",
+   "limitations": "Shared processor, no graphics card",
+   "next": "Independent audit"
+  },
+  {
+   "version": 7,
+   "agent": "frontend",
+   "roles": [
+    "18",
+    "19",
+    "20"
+   ],
+   "id": "F-7",
+   "title": "Pages for coverage, forecast stages, pit plan and race simulation",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "The parts of the other specialists are in the menu and load without an error",
+   "files": [
+    "web/src/main.tsx"
+   ],
+   "commands": [
+    "python tests/browser_check.py"
+   ],
+   "tests": "python tests/browser_check.py",
+   "results": "22 sections at 2 widths passed",
+   "limitations": "",
+   "next": "Independent audit"
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-01",
+   "title": "Reproduce the V6 race scores",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Stored and retrained scores equal reports/race_model.json",
+   "files": [
+    "pitwall/predict.py"
+   ],
+   "commands": [
+    "python -m pitwall.predict with PITWALL_MODELS and PITWALL_REPORTS set to a scratch folder"
+   ],
+   "tests": [
+    "tests/test_platform.py::test_saved_model_reproduces_reported_score"
+   ],
+   "results": "Stored models: no difference. Retrained: largest difference 7.2e-07",
+   "limitations": "",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-02",
+   "title": "Length audit of every sequence model",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Table with limit, evidence, action",
+   "files": [
+    "docs/MODEL_COMPARISON_REPORT.md",
+    "pitwall/predict.py"
+   ],
+   "commands": [],
+   "tests": [
+    "tests/test_sequence.py"
+   ],
+   "results": "One fix: tables by place crashed above 30 cars. V4 limits documented",
+   "limitations": "A lap missing for every car still ends the snapshots in features.frames; V4 stays at 44 laps",
+   "next": "Decide with the data owner how a lost lap should be shown"
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-03",
+   "title": "Streaming, batches, masks, saved state",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Equal to the full pass within 1e-5",
+   "files": [
+    "pitwall/sequence.py"
+   ],
+   "commands": [
+    "python -m pytest tests/test_sequence.py"
+   ],
+   "tests": [
+    "tests/test_sequence.py"
+   ],
+   "results": "Identical on this machine for four Monaco races and synthetic 90, 100, 150 laps with 20, 22, 26 cars",
+   "limitations": "Not connected to a live feed; TCN and Transformer have no running state",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-04",
+   "title": "Hidden state and gradients",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Norms, influence, clipping reported",
+   "files": [
+    "pitwall/memory.py",
+    "reports/memory_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.memory"
+   ],
+   "tests": [],
+   "results": "No exploding. Median half-life 9 laps. Clipping makes no measurable difference",
+   "limitations": "",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-05",
+   "title": "Benchmark by stage of the race",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "All checkpoints, race intervals, no snapshot at the flag",
+   "files": [
+    "pitwall/phases.py",
+    "reports/phases_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.phases report"
+   ],
+   "tests": [
+    "tests/test_models_page.py"
+   ],
+   "results": "Network worse than the baseline on the last forecast: +0.110 (2025), +0.231 (2026)",
+   "limitations": "2025 and 2026 are development",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-06",
+   "title": "Late-race calibration",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Chosen on 2024 folds, scored once on 2025 and 2026",
+   "files": [
+    "pitwall/phases.py"
+   ],
+   "commands": [
+    "python -m pitwall.phases report"
+   ],
+   "tests": [],
+   "results": "Underconfidence confirmed (77% said, 96% won in 2025). Mix with the baseline not offered: interval -0.116 to +0.024",
+   "limitations": "The default keeps the weakness",
+   "next": "Test C2 on 2027"
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-07",
+   "title": "Rule for running cars, as an option",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "No scorer at chance zero, V6 inputs unchanged",
+   "files": [
+    "pitwall/features.py"
+   ],
+   "commands": [
+    "python -m pitwall.phases folds"
+   ],
+   "tests": [
+    "tests/test_leakage.py"
+   ],
+   "results": "Passed its rule: 4 top-ten finishers at zero become 0. Default inputs identical bit for bit",
+   "limitations": "Not used by the app",
+   "next": "Orchestrator decides; new forecasts would need a new version number in config.FORECASTS"
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-08",
+   "title": "Model comparison with a rule written first",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Equal budgets, nested choice, failed models kept",
+   "files": [
+    "pitwall/compare.py",
+    "reports/model_comparison_v7.json",
+    "docs/PROTOCOL_V7_MODELS.md"
+   ],
+   "commands": [
+    "python -m pitwall.compare report"
+   ],
+   "tests": [],
+   "results": "14 families, none passes. No model file added",
+   "limitations": "Times measured on a busy machine",
+   "next": "Score graph attention once on 2027"
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-09",
+   "title": "Training entry point for the owner's PC",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Processor path, resume equal to uninterrupted",
+   "files": [
+    "pitwall/train.py"
+   ],
+   "commands": [
+    "python -m pitwall.train --check",
+    "python -m pitwall.train --benchmark"
+   ],
+   "tests": [
+    "tests/test_train.py"
+   ],
+   "results": "Resume identical bit for bit. Longest race tried 2400 laps",
+   "limitations": "Windows branch and card path never run",
+   "next": "See ML-10"
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-10",
+   "title": "Training and inference on the RTX 4060",
+   "priority": "P0",
+   "dependencies": [
+    "ML-09"
+   ],
+   "status": "BLOCKED",
+   "acceptance": "Real forward, backward, update and inference on CUDA",
+   "files": [
+    "reports/gpu_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.train --benchmark"
+   ],
+   "tests": [
+    "tests/test_train.py"
+   ],
+   "results": "",
+   "limitations": "No NVIDIA card here",
+   "next": "Run on the owner's PC"
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-11",
+   "title": "Leakage tests",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Inputs and forecasts up to the cut do not change",
+   "files": [
+    "tests/test_leakage.py",
+    "docs/DATA_LEAKAGE_AUDIT.md"
+   ],
+   "commands": [
+    "python -m pytest tests/test_leakage.py",
+    "python tests/test_leakage.py"
+   ],
+   "tests": [
+    "tests/test_leakage.py"
+   ],
+   "results": "37 of 5,506 snapshots of V6 depend on a later row, largest win change 0.063. New rule: 0",
+   "limitations": "V6 default keeps the fault",
+   "next": "Independent audit"
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-12",
+   "title": "Page part and endpoint",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Shows the stage benchmark on desktop and phone",
+   "files": [
+    "web/src/phases.tsx",
+    "pitwall/routes_models.py"
+   ],
+   "commands": [
+    "cd web && npm run check"
+   ],
+   "tests": [
+    "tests/test_models_page.py"
+   ],
+   "results": "Checked in Chromium at 1440 and 390 px in a scratch copy, no console errors",
+   "limitations": "Not wired into the app",
+   "next": "Wire as described in ml.md"
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-13",
+   "title": "Extra models: Temporal Fusion Transformer, unlabelled telemetry, Bayesian search",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "Left out by the plan. Reasons in docs/PROTOCOL_V7_MODELS.md",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "ml",
+   "roles": [
+    "04",
+    "05",
+    "06",
+    "07"
+   ],
+   "id": "ML-14",
+   "title": "Reliability by weather and circuit within a stage",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "Log loss by weather, circuit and era exists. Splitting stages further leaves too few races",
+   "next": ""
+  },
+  {
+   "version": 7,
    "agent": "Chief orchestrator",
    "roles": [
     "00",
@@ -112,6 +1279,561 @@
    "results": "848 of 4,203 laps were off by more than 0.05 in version 6. Now none. Win chances unchanged",
    "limitations": "",
    "next": "Independent audit"
+  },
+  {
+   "version": 7,
+   "agent": "physics",
+   "roles": [
+    "12",
+    "13",
+    "14"
+   ],
+   "id": "P-1",
+   "title": "Audit of the version 6 lap model",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Each equation, unit and constant checked",
+   "files": [
+    "docs/ENGINEERING_VALIDATION.md"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest tests/test_engineering.py"
+   ],
+   "results": "Closed forms agree. Motor share of braking too high (0.60 against about 0.40)",
+   "limitations": "Lap model left unchanged",
+   "next": "Decide whether to correct the share and republish the lap results"
+  },
+  {
+   "version": 7,
+   "agent": "physics",
+   "roles": [
+    "12",
+    "13",
+    "14"
+   ],
+   "id": "P-2",
+   "title": "Four-wheel limits, load transfer, ellipse, slip",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Each part has a known answer",
+   "files": [
+    "pitwall/engineering/vehicle.py"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest tests/test_engineering.py"
+   ],
+   "results": "All closed-form tests pass",
+   "limitations": "Steady state, no transients, no ride height",
+   "next": "None"
+  },
+  {
+   "version": 7,
+   "agent": "physics",
+   "roles": [
+    "12",
+    "13",
+    "14"
+   ],
+   "id": "P-3",
+   "title": "Full race with carried states",
+   "priority": "P0",
+   "dependencies": [
+    "P-2",
+    "P-4"
+   ],
+   "status": "TESTED",
+   "acceptance": "44, 78, 90, 100, 150 laps inside every limit",
+   "files": [
+    "pitwall/engineering/race.py",
+    "pitwall/engineering/study.py",
+    "reports/engineering_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.engineering.study"
+   ],
+   "tests": [
+    "python -m pytest tests/test_engineering.py"
+   ],
+   "results": "10 of 10 runs pass. 78 laps: 6154.5 s and 6252.6 s",
+   "limitations": "Estimated line, assumed heat constants, not validated against real races",
+   "next": "Real telemetry and height of Monaco"
+  },
+  {
+   "version": 7,
+   "agent": "physics",
+   "roles": [
+    "12",
+    "13",
+    "14"
+   ],
+   "id": "P-4",
+   "title": "Estimated racing line",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Stays inside its width, circle test within 0.3 %",
+   "files": [
+    "pitwall/engineering/track.py"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest tests/test_engineering.py"
+   ],
+   "results": "Lap falls from 91.9 s on the outline to 79.6 s with 3 m each side",
+   "limitations": "Width assumed",
+   "next": "Fit to recorded positions after a download"
+  },
+  {
+   "version": 7,
+   "agent": "physics",
+   "roles": [
+    "12",
+    "13",
+    "14"
+   ],
+   "id": "P-5",
+   "title": "FIA limits at the source",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Issue, date and article for each value",
+   "files": [
+    "pitwall/engineering/energy.py",
+    "docs/ENGINEERING_VALIDATION.md"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest tests/test_engineering.py"
+   ],
+   "results": "Section C Issue 21, Section B Issue 09, 2025 Technical Issue 03, Monaco document 4",
+   "limitations": "Five values could not be checked at the source, listed in the document",
+   "next": "Read the drawings by eye"
+  },
+  {
+   "version": 7,
+   "agent": "physics",
+   "roles": [
+    "12",
+    "13",
+    "14"
+   ],
+   "id": "P-6",
+   "title": "Comparison with real laps",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Errors reported",
+   "files": [
+    "reports/engineering_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.engineering.study measured"
+   ],
+   "tests": [],
+   "results": "Fastest laps +3.9 to +15.2 %. Sideways 3.15 g against 3.80 g",
+   "limitations": "2025 and 2026 are used test seasons. One wet sample of five minutes",
+   "next": "Newer public aerodynamic data"
+  },
+  {
+   "version": 7,
+   "agent": "physics",
+   "roles": [
+    "12",
+    "13",
+    "14"
+   ],
+   "id": "P-7",
+   "title": "CFD repeat and finer mesh",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Same rule, stored records",
+   "files": [
+    "engineering/cfd/refinement.json",
+    "docs/CFD_GUIDE.md"
+   ],
+   "commands": [
+    "python -m pitwall.cfd.study"
+   ],
+   "tests": [
+    "python -m pytest tests/test_cfd.py"
+   ],
+   "results": "Repeat identical. Third mesh -5.3 % and -2.9 %",
+   "limitations": "Two heights only. Drag still falls. One run cut by a restart, then continued",
+   "next": "Heights 0.15 and 0.2"
+  },
+  {
+   "version": 7,
+   "agent": "physics",
+   "roles": [
+    "12",
+    "13",
+    "14"
+   ],
+   "id": "P-8",
+   "title": "Endpoint and page part",
+   "priority": "P0",
+   "dependencies": [
+    "P-3"
+   ],
+   "status": "TESTED",
+   "acceptance": "Bounded cost, label and assumptions in view",
+   "files": [
+    "pitwall/routes_physics.py",
+    "web/src/stint.tsx"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest tests/test_engineering.py"
+   ],
+   "results": "78, 44, 90, 100, 150 laps shown in Chromium with one table row per lap, no errors, no sideways scroll at 390 px",
+   "limitations": "Browser check was run by hand on a test page, not in tests/",
+   "next": "Orchestrator wires StintView"
+  },
+  {
+   "version": 7,
+   "agent": "physics",
+   "roles": [
+    "12",
+    "13",
+    "14"
+   ],
+   "id": "P-9",
+   "title": "CadQuery wing solid",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Volume equals area times span",
+   "files": [
+    "docs/ENGINEERING_VALIDATION.md"
+   ],
+   "commands": [],
+   "tests": [],
+   "results": "Valid, STEP round trip unchanged",
+   "limitations": "Checked by hand, not stored",
+   "next": "None"
+  },
+  {
+   "version": 7,
+   "agent": "physics",
+   "roles": [
+    "12",
+    "13",
+    "14"
+   ],
+   "id": "P-10",
+   "title": "OpenFOAM wing in three dimensions",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "A solved case with records",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "Not installed. Too costly for two shared cores",
+   "next": "apt install openfoam on a larger machine"
+  },
+  {
+   "version": 7,
+   "agent": "physics",
+   "roles": [
+    "12",
+    "13",
+    "14"
+   ],
+   "id": "P-11",
+   "title": "SolidWorks, ANSYS Fluent, MATLAB, Simulink",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "BLOCKED",
+   "acceptance": "",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "Commercial, no licence",
+   "next": "Open choices are listed in the document"
+  },
+  {
+   "version": 7,
+   "agent": "physics",
+   "roles": [
+    "12",
+    "13",
+    "14"
+   ],
+   "id": "P-12",
+   "title": "Ride height, gears, torque and ramp limits",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "No car-level data on ride height. No gear data in the project",
+   "next": "Add when a source exists"
+  },
+  {
+   "version": 7,
+   "agent": "strategy",
+   "roles": [
+    "08"
+   ],
+   "id": "S-1",
+   "title": "Chance of a stop within 1, 2, 3, 5 and 10 laps",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Chosen on 2023 and 2024 folds, censoring handled, zero with one lap to go",
+   "files": [
+    "pitwall/horizon.py",
+    "models/stop_horizon.pkl"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study forecast"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "Folds 0.3136 against 0.3307 for the chained table. Better at 1 to 3 laps in 2025 and 2026",
+   "limitations": "Not measurably better than the table at 5 and 10 laps, nor than chained V6 trees, in 2025 and 2026. 14 of 1,554 cars stopped with one leader lap left",
+   "next": "Score on 2027"
+  },
+  {
+   "version": 7,
+   "agent": "strategy",
+   "roles": [
+    "08"
+   ],
+   "id": "S-2",
+   "title": "Next compound",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Walk forward, two baselines",
+   "files": [
+    "pitwall/horizon.py"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study compound"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "2026: 65% right against 42%, log loss 0.820 against 1.063",
+   "limitations": "Model chosen on 2025, because 2023 and 2024 have no tyre records. No 2025 score is a test",
+   "next": "Repeat on 2023 and 2024 once tyre records are collected"
+  },
+  {
+   "version": 7,
+   "agent": "strategy",
+   "roles": [
+    "08"
+   ],
+   "id": "S-3",
+   "title": "Laps a set stays on",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Survival with censoring and coverage of the ranges",
+   "files": [
+    "pitwall/tyres.py"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study life"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "Share of distance beats laps on the folds. 2026: 11, 55 and 85% ended before the 10, 50 and 90% points",
+   "limitations": "One curve or one per compound was decided on 2025. Compounds add nothing. Failure of the rubber is not recorded",
+   "next": "None"
+  },
+  {
+   "version": 7,
+   "agent": "strategy",
+   "roles": [
+    "08"
+   ],
+   "id": "S-4",
+   "title": "Gain of stopping first, double stack, place after a stop",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Measured in the archive and tested on held-out races",
+   "files": [
+    "pitwall/undercut.py",
+    "models/first_stop.pkl"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study pairs"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "1,827 pairs, median 2.8 s. Place after a stop missed by 0.7 in 2026 against 3.1",
+   "limitations": "Gain not certain in 2026. No double stack model beat zero. Traffic chance failed and is not shown",
+   "next": "Use live gaps of 2025 and 2026 for traffic"
+  },
+  {
+   "version": 7,
+   "agent": "strategy",
+   "roles": [
+    "08"
+   ],
+   "id": "S-5",
+   "title": "Exact planner",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Equal to trying every plan on small races, legal at every lap from 44 to 150",
+   "files": [
+    "pitwall/planner.py"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study optimiser"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "0.2 s better than the V6 search, 2.9 s better than one stop at half distance in its own simulation",
+   "limitations": "One car, no traffic, straight-line wear",
+   "next": "None"
+  },
+  {
+   "version": 7,
+   "agent": "strategy",
+   "roles": [
+    "08"
+   ],
+   "id": "S-6",
+   "title": "Rules for cautions, red flags, special races and wet tyres",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Proven by the archive or refused",
+   "files": [
+    "pitwall/planner.py",
+    "pitwall/routes_strategy.py"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study rules"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "Monaco 2025 three sets, Lusail 2025 25 laps",
+   "limitations": "No official source could be read. Wet advice refused, six races only. One caution cost for both kinds",
+   "next": "Separate cost for safety car and virtual safety car"
+  },
+  {
+   "version": 7,
+   "agent": "strategy",
+   "roles": [
+    "08"
+   ],
+   "id": "S-7",
+   "title": "Backtest of the advice",
+   "priority": "P0",
+   "dependencies": [
+    "S-5"
+   ],
+   "status": "TESTED",
+   "acceptance": "Paired, costed with facts the advice did not see",
+   "files": [
+    "pitwall/strategy_study.py",
+    "reports/strategy_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study advice"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "2026: -5.1 s (-10.2 to +0.1) against the teams",
+   "limitations": "Weight of the steadied wear chosen on 2025 after a failed first version. Not better than half distance: -0.9 s (-3.0 to +0.9)",
+   "next": "Score on 2027"
+  },
+  {
+   "version": 7,
+   "agent": "strategy",
+   "roles": [
+    "08"
+   ],
+   "id": "S-8",
+   "title": "Endpoint /api/v1/plan",
+   "priority": "P0",
+   "dependencies": [
+    "S-1",
+    "S-5"
+   ],
+   "status": "TESTED",
+   "acceptance": "Forecast and advice apart, nothing after the cut is read",
+   "files": [
+    "pitwall/routes_strategy.py"
+   ],
+   "commands": [
+    "python -m pitwall.api"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "1 to 4 s per new answer, 11 s for the first one after a start, cached afterwards",
+   "limitations": "Rewriting the future was tested on one lap in each of three races",
+   "next": "Repeat the future test on more races"
+  },
+  {
+   "version": 7,
+   "agent": "strategy",
+   "roles": [
+    "08"
+   ],
+   "id": "S-9",
+   "title": "Page part plan.tsx",
+   "priority": "P0",
+   "dependencies": [
+    "S-8"
+   ],
+   "status": "TESTED",
+   "acceptance": "One screen in plain words",
+   "files": [
+    "web/src/plan.tsx"
+   ],
+   "commands": [
+    "cd web && npm run check && npm test && npm run build"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "Five states checked in Chromium at 1400 and 390 px, no errors, no sideways page scroll",
+   "limitations": "Page load, controls and sizes are tested in the browser. The wording is not",
+   "next": "Orchestrator adds PlanView to main.tsx"
+  },
+  {
+   "version": 7,
+   "agent": "strategy",
+   "roles": [
+    "08"
+   ],
+   "id": "S-10",
+   "title": "Advice in wet and changing weather",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "Crossover time tested on held-out races",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "Six races with wet-weather tyres and 48 changes from slicks are too few",
+   "next": "Collect 2023 and 2024 tyre records"
   }
  ],
  "versions_5_and_6": [
