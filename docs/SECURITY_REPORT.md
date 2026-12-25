@@ -1,6 +1,6 @@
 # Security report, version 7
 
-Date: 25 December 2026. Written by the agent that built this part. An independent audit has not happened yet.
+Date: 25 December 2026. Written by the agent that built this part. The independent audit is in [AUDIT_V7.md](AUDIT_V7.md).
 
 **What is at risk.** The app runs on one computer for one person. It holds no accounts and no secrets. Worth protecting are the private timing data, the computer itself (model files are pickles), and the files of other programs. The likely attacker is a web page open in the same browser, a model or backup file from elsewhere, or a changed dependency. Somebody who already runs programs as the user can do everything the user can, and the app cannot stop that.
 

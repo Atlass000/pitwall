@@ -17,6 +17,19 @@ Race analysis built on real Formula 1 timing data: lap-by-lap replay, win foreca
 
 The gain is not all due to the network. A linear model with the same inputs did as well in 2026 (0.907), though worse in 2025.
 
+**New in version 7.** Every race now runs to its real last lap: Monaco to 78, invented races to 150. The result stays hidden until the flag. The rest of the work was mostly testing ideas honestly:
+
+| Question | Answer |
+|---|---|
+| Does one of 14 other model types beat the network? | No. The network stays. It is too careful near the flag: one lap from the end it loses to position and gap ([comparison](docs/MODEL_COMPARISON_REPORT.md)) |
+| Can a stop be forecast? | Yes, better than a tyre-age table: 0.314 against 0.331 on the 2023 and 2024 folds ([strategy](docs/STRATEGY_V7.md)) |
+| Does the pit advice beat the teams? | In a calculation, by 5.1 s in 2026 (10.2 s better to 0.1 s worse). It is not shown to beat one stop at half distance |
+| Is there a driver fingerprint? | Team-mates can be told apart in 67% of unseen races. That the pattern moves with a driver to another car is not shown, and most of it is the car ([study](docs/DRIVER_FINGERPRINT.md)) |
+| Is the race simulator better than looking at the grid? | Not measurably in 2025 or 2026 ([simulator](docs/SIMULATOR.md)) |
+| Who wins the title? | On 1958 to 2003 the season simulation beat the points-gap rule clearly. It is a candidate, not yet the default ([study](docs/CHAMPIONSHIP.md)) |
+
+2025 and 2026 are used test seasons, so everything new on them is development work. The next clean test is 2027. What was checked, by whom and with which grade is in the [acceptance matrix](ACCEPTANCE_MATRIX.md) and the [audit](docs/AUDIT_V7.md).
+
 **Before the start.** A second study used [F1DB](https://github.com/f1db/f1db) results since 1950, and a [plan written before scoring](docs/PROTOCOL_V6.md). On 182 races from 2014 to 2022, never used before, the winner forecast scored 1.301 against 1.515 for grid position alone: −0.214 (−0.356 to −0.091). Most of that gain comes from 13 races won from sixth or lower. Against a harder baseline that also knows recent form, the gain is −0.071 (−0.128 to −0.018). An [independent audit](docs/AUDIT_V6.md) rebuilt these scores and lists what it found wrong. The title simulation only tied a one-line points-gap rule, so the simple rule stayed the default.
 
 Several other models lost to simple rules. They are listed in the [validation report](docs/VALIDATION_REPORT.md) and on the Model results page.
@@ -29,7 +42,7 @@ Several other models lost to simple rules. They are listed in the [validation re
 2. Double-click `SETUP.cmd` once. It creates a private environment, installs packages (about 1 GB, mostly PyTorch) and runs the tests.
 3. Double-click `START.cmd`. Pitwall opens at http://127.0.0.1:8765/
 
-`COLLECT.cmd` downloads the 2023 and 2024 tyre, pit, weather and race control records the archive lacks. Copy the `raw` folder from your earlier `local` folder into `local` first. It asks before downloading.
+Copy your earlier `local` folder into the project first if you have one. `UPDATE_DATA.cmd` and `DOWNLOAD_TELEMETRY.cmd` show what is missing and how large it is, then ask before they download. Every file and what to do when something fails: [installation guide](docs/INSTALLATION_GUIDE.md), in Turkish and English.
 
 ## Work on it
 
@@ -38,7 +51,12 @@ python -m pitwall.etl        raw downloads to Parquet and DuckDB
 python -m pitwall.history    results since 1950, add --download the first time
 python -m pitwall.forecast test    pre-race winner, retirement and title study, 5 minutes. Needs: pip install -e .[study]
 python -m pitwall.tyres      tyre wear by age, two minutes
-python -m pitwall.sim.study    race simulator and pit agent, about an hour
+python -m pitwall.sim.study    race simulator and pit agent of version 6, about an hour
+python -m pitwall.sim.full_study    whole-race simulator, 15 minutes
+python -m pitwall.fingerprint_study    driver fingerprint, 23 minutes
+python -m pitwall.title_study    title forecasts since 1958, 5 minutes
+python -m pitwall.engineering.study    78-lap engineering runs, 5 minutes
+python -m pitwall.train        your own network, on an NVIDIA card if PyTorch can reach one
 python -m pitwall.stats.report    six statistical studies, 5 minutes. Needs the study packages
 python -m pitwall.predict    full study: folds, then tests. Overwrites models and reports
 python -m pitwall.publish    out-of-sample forecasts for the dashboard
@@ -51,7 +69,7 @@ python -m unittest           original V4 tests
 cd web && npm ci && npm run build
 ```
 
-Training uses CUDA with mixed precision when PyTorch can see a GPU. The default Windows package is CPU only, and the full study takes about 5 minutes on two CPU cores. For a GPU build, follow the install selector on pytorch.org. The GPU path has not been run.
+Training uses CUDA with mixed precision when PyTorch can see a GPU. The default Windows package is CPU only, and the full study takes about 5 minutes on two CPU cores. `SETUP.cmd gpu` installs the NVIDIA build. **No NVIDIA card has run this code yet.**
 
 ## Where things are
 
@@ -59,7 +77,7 @@ Training uses CUDA with mixed precision when PyTorch can see a GPU. The default 
 |---|---|
 | `pitwall/` | Data, features, models, strategy, season, physics, API |
 | `web/` | React and TypeScript dashboard |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [validation](docs/VALIDATION_REPORT.md), [model cards](docs/MODEL_CARDS.md), [data dictionary](docs/DATA_DICTIONARY.md), [tyres](docs/TYRES.md), [simulator](docs/SIMULATOR.md), [wing CFD](docs/CFD_GUIDE.md), [statistics](docs/MATHEMATICS.md), [research](docs/RESEARCH_SUMMARY.md), [physics](docs/PHYSICS.md), [energy](docs/ENERGY_SYSTEMS.md), [limits](docs/LIMITATIONS.md) |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [validation](docs/VALIDATION_REPORT.md), [model cards](docs/MODEL_CARDS.md), [data dictionary](docs/DATA_DICTIONARY.md), [tyres](docs/TYRES.md), [simulator](docs/SIMULATOR.md), [wing CFD](docs/CFD_GUIDE.md), [statistics](docs/MATHEMATICS.md), [research](docs/RESEARCH_SUMMARY.md), [physics](docs/PHYSICS.md), [energy](docs/ENERGY_SYSTEMS.md), [coverage of the data](docs/TELEMETRY_COVERAGE_REPORT.md), [operations](docs/OPERATIONS.md), [security](docs/SECURITY_REPORT.md), [limits](docs/LIMITATIONS.md) |
 | `PROGRESS.md`, `TASKS.json` | What is done and what is not |
 | `docs/legacy_v4/` and the root `.py`, `.js` files | The original V4 demo, unchanged. Its races and scores are simulated. Open `Dashboard.html` |
 

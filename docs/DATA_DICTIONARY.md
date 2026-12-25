@@ -8,7 +8,7 @@ Car telemetry, about 3.7 Hz. 19,125 rows.
 
 | Column | Type | Null |
 |---|---|---|
-| date | timestamp with time zone | 0.0% |
+| date | timestamptz_ns | 0.0% |
 | session_key | bigint | 0.0% |
 | drs | bigint | 0.0% |
 | meeting_key | bigint | 0.0% |
@@ -44,7 +44,7 @@ Live gaps, about every 4 s. 1,178,775 rows.
 
 | Column | Type | Null |
 |---|---|---|
-| date | timestamp with time zone | 0.0% |
+| date | timestamptz_ns | 0.0% |
 | session_key | bigint | 0.0% |
 | driver_number | bigint | 0.0% |
 | gap_to_leader | double | 12.6% |
@@ -83,7 +83,7 @@ GPS samples, 0.1 m units. 19,890 rows.
 
 | Column | Type | Null |
 |---|---|---|
-| date | timestamp with time zone | 0.0% |
+| date | timestamptz_ns | 0.0% |
 | session_key | bigint | 0.0% |
 | driver_number | bigint | 0.0% |
 | meeting_key | bigint | 0.0% |
@@ -107,14 +107,14 @@ Every cached download with URL, SHA-256 and time. 519 rows.
 
 ## neutral
 
-Safety car, VSC and red flag windows derived from messages. 78 rows.
+Safety car, VSC and red flag windows derived from messages. 79 rows.
 
 | Column | Type | Null |
 |---|---|---|
 | session_key | bigint | 0.0% |
 | kind | varchar | 0.0% |
-| start | timestamp with time zone | 0.0% |
-| end | timestamp with time zone | 9.0% |
+| start | timestamptz_ns | 0.0% |
+| end | timestamptz_ns | 1.3% |
 
 ## pit
 
@@ -122,7 +122,7 @@ Pit lane visits. 1,761 rows.
 
 | Column | Type | Null |
 |---|---|---|
-| date | timestamp with time zone | 0.0% |
+| date | timestamptz_ns | 0.0% |
 | session_key | bigint | 0.0% |
 | pit_duration | double | 0.5% |
 | meeting_key | bigint | 0.0% |
@@ -137,7 +137,7 @@ Position changes. 23,647 rows.
 
 | Column | Type | Null |
 |---|---|---|
-| date | timestamp with time zone | 0.0% |
+| date | timestamptz_ns | 0.0% |
 | session_key | bigint | 0.0% |
 | meeting_key | bigint | 0.0% |
 | driver_number | bigint | 0.0% |
@@ -151,7 +151,7 @@ Race control messages. 6,387 rows.
 |---|---|---|
 | meeting_key | bigint | 0.0% |
 | session_key | bigint | 0.0% |
-| date | timestamp with time zone | 0.0% |
+| date | timestamptz_ns | 0.0% |
 | driver_number | double | 69.4% |
 | lap_number | double | 0.1% |
 | category | varchar | 0.0% |
@@ -211,7 +211,7 @@ All OpenF1 sessions. 495 rows.
 | session_key | bigint | 0.0% |
 | session_type | varchar | 0.0% |
 | session_name | varchar | 0.0% |
-| date_start | timestamp with time zone | 0.0% |
+| date_start | timestamptz_ns | 0.0% |
 | date_end | varchar | 0.0% |
 | meeting_key | bigint | 0.0% |
 | circuit_key | bigint | 0.0% |
@@ -259,7 +259,7 @@ Track weather samples. 7,586 rows.
 
 | Column | Type | Null |
 |---|---|---|
-| date | timestamp with time zone | 0.0% |
+| date | timestamptz_ns | 0.0% |
 | session_key | bigint | 0.0% |
 | rainfall | bigint | 0.0% |
 | pressure | double | 0.0% |

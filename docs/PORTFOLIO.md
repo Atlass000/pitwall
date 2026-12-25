@@ -26,10 +26,14 @@ Every number here is in a report in this repository. Keep the limits next to the
 
 **How do you know there is no leakage?** Tests scramble every later lap or race and require identical inputs before the cut. Another test reverses a race's own result and checks that its features stay the same. An audit still found one leak: the title forecast counted the races left from the final calendar. It is fixed, and both scores are published.
 
+**What was the worst bug?** The longest race stopped one lap early. Four different numbers shared one name: the planned distance, the laps run, the number of forecasts and the length of the simulation. One module now owns them, and tests run invented races of up to 150 laps through every layer.
+
+**Does the driver fingerprint work?** In part. It tells team-mates apart in 67% of unseen races, where a coin gets 50%. After a team change the interval includes 50%, so I do not claim that it belongs to the driver.
+
 **Why trust 2014 to 2022 but not 2025 and 2026?** The plan and settings were committed before the first was scored. The commit times are my own, so an outsider cannot prove it. The other two seasons had already been used, so later comparisons on them are labelled development.
 
 **Is grid position a fair baseline?** It is an easy one. Against grid and form the gain is a third as large. A four-input logistic model, tried by the auditor afterwards, was not clearly worse than the final blend.
 
-**What would you do next?** Collect tyre compounds for 2023 and 2024, and let rivals in the simulator react to a stop.
+**What would you do next?** Collect tyre compounds for 2023 and 2024 and whole-race telemetry, correct the network's caution near the flag, and score everything once on 2027.
 
 **How was it built?** With AI coding assistants. Say so, and be ready to explain the method, the tests and the results yourself.
