@@ -1,6 +1,6 @@
 # Operations
 
-One process, one user, one computer. It starts in about two seconds, and 200 MB are enough until a calculation is asked for.
+One process, one user, one computer. It starts in two to eight seconds, depending on what else runs, and 210 MB are enough until a calculation is asked for.
 
 ## Look at it
 
@@ -22,7 +22,7 @@ One process, one user, one computer. It starts in about two seconds, and 200 MB 
 | Waiting | 30 s, then status 503 with `Retry-After` | Nobody waits longer |
 | Request body and header | 64 kB and 32 kB | The only body is a form with eight values |
 | Connections, open replays | 200, 32 | A browser opens six |
-| Remembered answers | By number, sizes in the code | All 93 races take about 60 MB |
+| Remembered answers | By number, sizes in the code | The whole server peaked at 684 MB in the load test |
 
 Answers are remembered because the archive cannot change while the server runs. So **close the server before you change data**. The command files check that.
 
@@ -69,4 +69,4 @@ A database written by a newer DuckDB does not open with an older one. The app th
 
 ## Docker
 
-`docker compose up --build`. Read-only file system, no extra rights, 2 GB, reachable from this computer only. Mount a prepared `local` folder, because the container cannot build one. The files were checked with `docker compose config`. The image was not built here, because the registry is blocked. CI builds it.
+`docker compose up --build`. Read-only file system, no extra rights, 2 GB, reachable from this computer only. Mount a prepared `local` folder, because the container cannot build one. The compose file passes `docker compose config`. The image was not built here: a daemon ran, but the registry answered 403. CI builds it.

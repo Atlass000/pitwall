@@ -1,6 +1,6 @@
 # Security report, version 7
 
-Date: 24 December 2026. Written by the agent that built this part. An independent audit has not happened yet.
+Date: 25 December 2026. Written by the agent that built this part. An independent audit has not happened yet.
 
 **What is at risk.** The app runs on one computer for one person. It holds no accounts and no secrets. Worth protecting are the private timing data, the computer itself (model files are pickles), and the files of other programs. The likely attacker is a web page open in the same browser, a model or backup file from elsewhere, or a changed dependency. Somebody who already runs programs as the user can do everything the user can, and the app cannot stop that.
 
@@ -13,8 +13,8 @@ Date: 24 December 2026. Written by the agent that built this part. An independen
 | S3 | Low | **No login.** Every program of this user can ask the server. If someone sets `PITWALL_HOST=0.0.0.0` outside Docker, the network can too, after guessing a host name. | Listens on 127.0.0.1. Host names are checked. The documents warn. | `netstat -an`, port 8765 must show 127.0.0.1 |
 | S4 | Low | **Python packages have version ranges, not hashes.** A new or hijacked release would be installed. | Weekly audit and Dependabot with seven days of delay. CI tools, actions and container images are pinned by hash. | `pyproject.toml` |
 | S5 | Low | **A reader who never reads keeps one socket and up to 64 kB** after a replay was given up, until the connection breaks. | 32 replays and 200 connections at most. | `pytest tests/test_backend.py -k stream` |
-| S6 | Low | **A calculation that has started cannot be cancelled** when its reader leaves. | One or two run at once, 16 wait, waiting ones are dropped when the reader leaves, 300 s of calculation per address. | `pytest tests/test_backend.py -k flood` |
-| S7 | Info | **`/api/docs` loads Swagger UI from a CDN.** The app itself loads nothing from elsewhere. | Fixed version, integrity checksums from the npm package, own content policy. The CDN could not be reached from here. If its file differed, the browser would refuse it and the page would show a link instead. | Open the page once with internet access |
+| S6 | Low | **A calculation that has started cannot be cancelled** when its reader leaves. | One or two run at once, 16 wait in each of two lanes, waiting ones are dropped when the reader leaves, 300 s of calculation per address. | `pytest tests/test_backend.py -k flood` |
+| S7 | Info | **`/api/docs` loads Swagger UI from a CDN.** The app itself loads nothing from elsewhere. | Fixed version, integrity checksums from the npm package, own content policy. Tried in Chromium with the npm files in place of the CDN: 38 operations appear, and one changed byte is refused. The CDN itself could not be reached from here. | Open the page once with internet access |
 | S8 | Info | **The V4 research scripts in the main folder are not hardened.** They are kept unchanged and the app does not use them. | Outside Bandit, mypy and this report. | `git ls-files '*.py'` |
 
 ## Fixed in this version
