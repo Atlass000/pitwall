@@ -19,3 +19,5 @@ Code: `pitwall/sim/env.py` (the environment), `pitwall/sim/rl.py` (methods and c
 **A learned policy counts as better** only if the whole interval of its difference from dynamic programming lies below zero.
 
 **Checks for cheating.** The sum of the training rewards must equal the places gained, in every episode. Stops per race, stops under caution, stints under five laps, stops in the last five laps and repeated use of free red flag changes are counted for every policy. The comparison is repeated in a changed simulator: passing half as easy, stops 5 s dearer, and tyre wear that levels off. A policy whose lead disappears there has learned the simulator, not racing.
+
+The plan above was committed before the first training run. One pilot on training races only came between the plan and the comparison: 300 against 900 training groups, one seed, scored on 24 other draws of the training grids. Rule for it, written before the second half was known: each family (Q-learning, PPO) keeps the length with the better average place.
