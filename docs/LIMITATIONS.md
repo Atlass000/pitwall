@@ -5,7 +5,7 @@
 - **Tyre compounds, pit records, weather and race control cover 2025 and 2026 only.** Forecast models therefore use none of them. Tyre age is known for all seasons.
 - **Telemetry is five minutes of one race**, 40 whole laps of Melbourne 2025. No braking style or tyre temperature model can be learned from it. The driver fingerprint uses lap and sector times only, and it is not shown to move with a driver to another car.
 - **Only races are in the lap archive.** No practice, qualifying or sprint timing.
-- **Known faults in the source data** are listed in DECISIONS.md and on the Data coverage page. Tyre age is one lap too high after a stop in six races. They were not repaired, because the published models were trained with them.
+- **Known faults in the source data** are listed in DECISIONS.md and on the Data coverage page. The recorded tyre age is one lap too high after a stop in six races, which the pages correct. The stored tables were not repaired, because published models and studies used them.
 - **Miami 2025, laps 2 to 24** come from Jolpica. Lap times are recorded, start times are reconstructed.
 - **Sprint results are missing from the lap archive.** The championship and history pages use F1DB, which includes them.
 - **The network is too careful near the flag.** One lap from the end it is worse than position and gap, by 0.110 in 2025 and 0.231 in 2026.

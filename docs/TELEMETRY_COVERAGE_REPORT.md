@@ -152,7 +152,7 @@ Counted, not repaired. They break no check. Each is listed by race in `reports/c
 | tyre changes at the stop | A new stint starts on the lap that leaves the pits | 19 | 2026 Bahrain in Malaysia: 26 of 73 tyre changes are not on the lap that leaves the pits; 2025 Canadian: the whole tyre feed of this race is one lap early: a new stint starts on the lap that enters the pits, for 20 of 20 cars. The tyre age shown is one lap too high after every stop |
 | stops have a record | Every lap that leaves the pits has a pit stop record on the lap before | 7 | 2026 Dutch: 21 records last over ten minutes: the cars were parked in the pit lane under a red flag; 2026 Italian: 21 records last over ten minutes: the cars were parked in the pit lane under a red flag |
 
-**Tyre age is one lap too high after every stop in 6 races:** 2025 Australian, 2025 Monaco, 2025 Canadian, 2026 Australian, 2026 Canadian, 2026 Monaco. OpenF1 starts the new stint there on the lap that enters the pits. In Miami 2025 most tyre changes are given up to seven laps too late. OpenF1 also lacks laps 2 to 24 of that race.
+**The recorded tyre age is one lap too high after every stop in 6 races, which the pages correct:** 2025 Australian, 2025 Monaco, 2025 Canadian, 2026 Australian, 2026 Canadian, 2026 Monaco. OpenF1 starts the new stint there on the lap that enters the pits. In Miami 2025 most tyre changes are given up to seven laps too late. OpenF1 also lacks laps 2 to 24 of that race.
 
 ## Getting the missing data
 

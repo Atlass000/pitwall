@@ -189,7 +189,7 @@ def race(row, t, span):
         early = sum(len(a) == len(b) and all(y - x == 1 for x, y in zip(a, b)) for a, b in lead.values() if a)
         r.compared["tyre changes"] = len(late)
         if early > len(lead) / 2:
-            r.add("tyre changes at the stop", "note", early, f"the whole tyre feed of this race is one lap early: a new stint starts on the lap that enters the pits, for {early} of {len(lead)} cars. The tyre age shown is one lap too high after every stop")
+            r.add("tyre changes at the stop", "note", early, f"the whole tyre feed of this race is one lap early: a new stint starts on the lap that enters the pits, for {early} of {len(lead)} cars. The recorded age is one lap too high after every stop. The pages correct it")
         elif shift.count(1) + shift.count(9):
             r.add("tyre changes at the stop", "note", shift.count(1) + shift.count(9), f"{shift.count(1) + shift.count(9)} of {len(shift)} tyre changes are not on the lap that leaves the pits")
     p = t["pit"][t["pit"].session_key == k]

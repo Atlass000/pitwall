@@ -105,7 +105,7 @@ def text(b, plan, store, raw):
         by.setdefault(x["check"], []).append(x)
     out += table(["Check", "What it asks", "Races", "Largest cases"], [(c, b["checks"][c], len(xs), "; ".join(f"{x['season']} {x['race'].replace(' Grand Prix', '')}: {x['detail']}" for x in sorted(xs, key=lambda x: -x["count"])[:2])) for c, xs in by.items()])
     early = [f"{x['season']} {x['race'].replace(' Grand Prix', '')}" for x in notes if "one lap early" in x["detail"]]
-    out += ["", f"**Tyre age is one lap too high after every stop in {len(early)} races:** {', '.join(early)}. OpenF1 starts the new stint there on the lap that enters the pits. In Miami 2025 most tyre changes are given up to seven laps too late. OpenF1 also lacks laps 2 to 24 of that race.", ""]
+    out += ["", f"**The recorded tyre age is one lap too high after every stop in {len(early)} races, which the pages correct:** {', '.join(early)}. OpenF1 starts the new stint there on the lap that enters the pits. In Miami 2025 most tyre changes are given up to seven laps too late. OpenF1 also lacks laps 2 to 24 of that race.", ""]
 
     rows, minutes = costs(plan, store, raw)
     a, p = (plan.PER_MINUTE[k] for k in ("car_data", "location"))

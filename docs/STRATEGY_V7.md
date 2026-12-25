@@ -141,7 +141,7 @@ Staying out longer (overcut) is the same table with the sign turned: on average 
 
 - 2025 and 2026 are used seasons. The next clean test is 2027.
 - The optimiser and the backtest cover dry races without red flags only.
-- Tyre age is one lap too high after stops in six races of the archive.
+- The recorded tyre age is one lap too high after stops in six races. The page corrects it, the study above did not.
 - Free sets of a team, fuel load and the true compounds behind the weekend names are not in the data.
 
 ## Run it again
