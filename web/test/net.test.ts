@@ -71,6 +71,16 @@ test('answers are kept for a return, but only a few', async () => {
   assert.equal(net.peek('/laps/0').data, undefined)
 })
 
+test('an answer read all the time outlives the many read in between', async () => {
+  const w = world(), net = createNet(w.env), drop = net.want('/race', { url: '/race' })
+  w.calls[0].done({ race: 1 }); await settle()
+  for (let k = 1; k <= 40; k++) { const d = net.want(`/laps/${k}`, { url: `/laps/${k}` }); w.calls[k].done({ k }); await settle(); d() }
+  drop() // the reader opens another page, which asks for the same race again
+  net.want('/race', { url: '/race' })
+  assert.equal(w.calls.length, 41)
+  assert.deepEqual(net.peek('/race').data, { race: 1 })
+})
+
 test('the server goes away and comes back', async () => {
   const w = world(), net = createNet(w.env), said: boolean[] = []
   net.watch('', () => said.push(net.up()))

@@ -707,6 +707,9 @@ def endurance(browser, out, log, problems):
 
     def read(clean=False):
         if clean:
+            if p.evaluate("location.hash").startswith("#race") and not p.locator("#result").count():  # compare finished pages, not one that is still loading
+                p.get_by_role("heading", name=re.compile("What moved the win forecast")).wait_for()
+                expect(p.locator(".state")).to_have_count(0)
             p.wait_for_timeout(300)
             for _ in range(3):
                 cdp.send("HeapProfiler.collectGarbage")

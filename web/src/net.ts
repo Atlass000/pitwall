@@ -83,6 +83,7 @@ export function createNet(env: Env) {
       return () => {
         if (--e.users) return
         if (e.answer.busy && !e.slot) { e.stop!.abort(); files.delete(key) } else if (e.answer === NONE || e.answer.error) files.delete(key)
+        else { files.delete(key); files.set(key, e) } // read until just now, so it is the last to be forgotten
         tidy()
       }
     },
