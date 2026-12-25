@@ -62,3 +62,33 @@ Average finishing place on 42 starts from 14 races of 2024 that the agent never 
 - One wear rate for all tyres and circuits. No compounds, no weather changes.
 - Passing chances are the same at every circuit.
 - The agent is only as good as the simulator it learned in. Nothing here shows it would help in a real race.
+
+---
+
+# The whole race, from lights out to the flag (V7)
+
+Code: `pitwall/sim/facts.py`, `full.py`, `full_study.py`. Results: `reports/twin_v7.json`. Everything it produces is **simulated**. It describes a field of generic cars. It is not a model of any team's vehicle.
+
+## Test plan, written before any score was computed
+
+**What is simulated.** A race from the starting grid. Inputs: circuit, scheduled laps, grid order, form of driver and team before the race, planned weather unknown. Nothing from the race itself.
+
+**Walk forward.** Every parameter is fitted on races before the simulated one. Races 13 to 46 of the archive (34 races of 2023 and 2024) choose settings. 2025 (24 races) and 2026 (23 races) are used seasons, so their scores are development scores. The next clean test is 2027.
+
+**Settings that may be chosen on the 34 races, and nothing else:** how much wider the lasting pace error is than measured (1, 1.5 or 2 times), and how much harder or easier passing is than measured (0.5, 1 or 2 times the odds). Rule: lowest mean of win and podium log loss.
+
+**Baselines.** Grid only: how often each grid place won or reached the podium in earlier races, smoothed. Grid and form: the Plackett-Luce model of `season.py`, fitted on earlier races.
+
+| Measure, one number per race | Compared with | Counts as good if |
+|---|---|---|
+| Win log loss | grid only, grid and form | the 95% interval of the difference from grid only lies below zero |
+| Podium log loss, mean over cars | the same | the same |
+| Order error: mean distance between expected and official place | grid order, grid and form | the same, against grid order |
+| Stops per car, retirements, slow laps, overtakes, winning margin | what happened | the 95% interval of the average miss includes zero |
+| The same five, and the place of each car | 80% intervals | they hold the truth in 70% to 90% of cases |
+
+Slow laps are laps on which the whole field was more than 10% slower than on a quick lap. This is the only definition that works in all four seasons. It also catches heavy rain. Overtakes are counted by one function on real and simulated races.
+
+Intervals resample races (`predict.paired`, 95%, no correction for the number of questions). A measure that fails is reported as failed. If a fault is repaired after a score was seen, the report says so and gives both numbers.
+
+**Speed.** 100, 1,000 and 10,000 races of 78 laps and 22 cars, one core: seconds and peak memory.
