@@ -21,7 +21,9 @@ MEANING = dict(
     sector1="Sector 1 against the own whole lap, %", sector2="Sector 2 against the own whole lap, %", sector3="Sector 3 against the own whole lap, %",
     quali_vs_race="Qualifying gap minus race pace, %", spread="Lap to lap scatter of clean laps, %", mistakes="Green laps lost by more than 4%, share",
     fade="Pace in the last third minus the first third, %", start="Places gained on lap 1, against the usual for that grid slot", close_share="Clean laps begun within 1.5 s of a car ahead, share",
-    traffic_cost="Pace close behind a car minus pace in free air, %", pass_rate="Passes on track per lap begun within 1.5 s, share", hold_rate="Laps begun with a car within 1.5 s behind that kept the place, share",
+    traffic_cost="Pace close behind a car minus pace in free air, %",
+    pass_rate="Passes on track per lap begun within 1.5 s, share",  # noqa: S106 - no password, the word is "pass"
+    hold_rate="Laps begun with a car within 1.5 s behind that kept the place, share",
     trap="Speed trap against the field, %", speed1="Speed at the first split against the field, %", speed2="Speed at the second split against the field, %",
     tyre_slope="Extra time lost per lap of tyre age against the field, %", wet_pace="Median green lap on wet tyres against the other cars on wet tyres, %")
 CLOSE, FREE, ENOUGH = 1.5, 3., 15

@@ -1,0 +1,1 @@
+{"agent": "drivers", "roles": ["09", "10"], "tasks": [{"id": "DRV-1", "title": "Driver fingerprint", "status": "IN_PROGRESS"}, {"id": "CHA-1", "title": "Title forecasts", "status": "IN_PROGRESS"}], "blockers": [], "decisions": []}
