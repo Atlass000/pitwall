@@ -520,6 +520,15 @@ def test_questions_and_exit_codes_pass_through(home):
             module.write_bytes(keep)
 
 
+def test_the_ways_a_download_can_end_are_explained(desk, monkeypatch, capsys):
+    monkeypatch.setattr(launcher, "python", lambda: "python")
+    for code, words in ((0, ""), (1, "exit code 1"), (2, "No download was started"), (3, "Run it again to go on")):
+        monkeypatch.setattr(launcher, "run", lambda args, code=code: code)
+        assert launcher.main(["update"]) == code
+        text = capsys.readouterr().out
+        assert words in text and ("problem" in text) == (code == 1)
+
+
 def test_backup_and_check_through_the_launcher(home):
     code, text = ends(launch(home, "backup"))
     assert code == 0 and "checked" in text

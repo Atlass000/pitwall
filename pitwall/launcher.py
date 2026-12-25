@@ -2,7 +2,7 @@
 
 python -m pitwall.launcher TASK [options]        run it from the project folder. Without a task it lists them
 
-Every task can be stopped with Ctrl+C and started again: finished steps are skipped. Exit codes: 0 done, 1 failed, 2 refused or wrong use, 130 stopped by the user.
+Every task can be stopped with Ctrl+C and started again: finished steps are skipped. Exit codes: 0 done, 1 failed, 2 refused or wrong use, 3 stopped early, 130 stopped by the user.
 """
 import codecs
 import hashlib
@@ -299,6 +299,18 @@ def module(name: str, *flags: str, writes: bool = False) -> Callable[[list[str]]
     return task
 
 
+def collect(flag: str) -> Callable[[list[str]], int]:
+    """The collector shows the size, asks, and says with its exit code how it ended: 0 done, 1 failed, 2 not agreed, 3 stopped early."""
+    def task(args: list[str]) -> int:
+        code = module("collector", flag, writes=True)(args)
+        if code == 2:
+            say("İndirme başlatılmadı, hiçbir şey değişmedi.", "No download was started and nothing was changed.")
+        if code == 3:
+            say("Erken durdu. İndirilenler saklandı. Yeniden çalıştırınca devam eder.", "Stopped early. What was downloaded is kept. Run it again to go on.")
+        return code
+    return task
+
+
 def train(args: list[str]) -> int:
     """Goes on with an interrupted training. --fresh begins again. The result is an experiment in local/train, the dashboard keeps its own model."""
     if "--fresh" in args or {"--check", "--benchmark"} & set(args):
@@ -352,7 +364,7 @@ def backup(args: list[str]) -> int:
 
 TASKS: dict[str, tuple[Callable[[list[str]], int], str]] = dict(
     setup=(setup, "SETUP"), start=(start, "START"), stop=(stop, "STOP"), check=(check, "SYSTEM_CHECK"),
-    update=(module("collector", "--run", writes=True), "UPDATE_DATA"), telemetry=(module("collector", "--telemetry", writes=True), "DOWNLOAD_TELEMETRY"), verify=(module("collector", "--verify"), "VERIFY_DATA"),
+    update=(collect("--run"), "UPDATE_DATA"), telemetry=(collect("--telemetry"), "DOWNLOAD_TELEMETRY"), verify=(module("collector", "--verify"), "VERIFY_DATA"),
     train=(train, "TRAIN_MODELS"), test=(test, "RUN_TESTS"), endurance=(endurance, "RUN_ENDURANCE_TESTS"), bench=(bench, "RUN_BENCHMARKS"),
     backup=(backup, "BACKUP"), release=(script("make_release.py"), "EXPORT_RELEASE"))
 
@@ -368,7 +380,7 @@ def main(argv: list[str]) -> int:
     open_log(task)
     try:
         code = TASKS[task][0](argv[1:])
-        if code and Log.path:
+        if code not in (0, 2, 3) and Log.path:  # those two were explained already
             say(f"Bitti, ama sorun var (çıkış kodu {code}). Kayıt: {Log.path}", f"Finished with a problem (exit code {code}). Log: {Log.path}")
         return code
     except Halt as e:
