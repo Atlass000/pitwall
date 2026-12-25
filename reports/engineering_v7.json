@@ -725,11 +725,10 @@
     }
    ],
    "order": [
-    NaN,
-    NaN
+    null,
+    null
    ],
-   "limit_s": NaN,
-   "error_at_600_s": NaN
+   "change_600_to_4800_s": 0.07759843054506632
   },
   "straight": {
    "points": [

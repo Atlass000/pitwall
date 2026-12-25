@@ -72,9 +72,10 @@ def convergence():
         r = race.march(track.outline("monaco", n), race.CARS["2025"], race.BODIES["2025"], lim, 3, 20., plan=lambda f, n=n: [1.0] * n)
         laps.append(dict(points=n, lap_s=r["laps"][2]["time_s"]))
     t = [x["lap_s"] for x in laps]
-    order = [float(np.log2((x - y) / (y - z))) for x, y, z in zip(t, t[1:], t[2:])]
-    limit = t[-1] + (t[-1] - t[-2]) / (2 ** order[-1] - 1)
-    out["lap"] = dict(rows=laps, order=order, limit_s=limit, error_at_600_s=t[0] - limit)
+    # The order is only defined while the steps shrink in one direction. Which limit is active changes with the grid, so it may not be.
+    steps = np.diff(t)
+    order = [float(np.log2(x / y)) if x * y > 0 else None for x, y in zip(steps, steps[1:])]
+    out["lap"] = dict(rows=laps, order=order, change_600_to_4800_s=t[-1] - t[0])
     # The integrator alone, on a smooth road without corners or limits: constant power against drag, solved in closed form.
     car, m = vehicle.CAR_2025, 800.
     k = .5 * car.rho * car.cd_a
@@ -177,7 +178,7 @@ def main(names):
     for name in names or JOBS:
         out[name] = JOBS[name]()
         print(name, "done", flush=True)
-    FILE.write_text(json.dumps(out, indent=1), encoding="utf8")
+    FILE.write_text(json.dumps(out, indent=1, allow_nan=False), encoding="utf8")
 
 
 if __name__ == "__main__":
