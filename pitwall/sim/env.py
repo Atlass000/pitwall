@@ -8,11 +8,15 @@ Reward    places gained since the last decision, projected: every car is charged
           to the projected place at the first decision minus the final place, so no trick on the way can earn anything
 The end   terminated: the flag, the car's retirement, or a race that is stopped for good. truncated: only an artificial `max_steps`
 """
+from typing import Any
+
 import numpy as np
 
 from ..planner import Rules
 from . import full
 
+gymnasium: Any
+Base: Any
 try:
     import gymnasium
     Base = gymnasium.Env
@@ -112,7 +116,7 @@ def randomise(rng):
 class PitStopEnv(Base):
     """One race, one car. `make_race(seed)` returns (full.Race with draws=1, car index)."""
 
-    metadata = {"render_modes": []}
+    metadata: Any = {"render_modes": []}
 
     def __init__(self, make_race, max_steps=None):
         self.make_race, self.max_steps, self.game = make_race, max_steps, None
