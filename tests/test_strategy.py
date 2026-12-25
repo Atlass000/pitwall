@@ -180,7 +180,7 @@ def test_plan_endpoint_on_real_laps(client):
     assert "wet-weather" in get(2025, 1, 20, "NOR").json()["advice"]["refused"] and "no tyre records" in get(2024, 8, 40, "LEC").json()["advice"]["refused"]
 
     red = get(2026, 13, 3, "NOR").json()["advice"]  # the race is stopped here, so the plans start on the free set
-    assert red["red_flag"]["compound"] == "HARD" and red["red_flag"]["gain_s"] > 0 and red["plans"][0]["stops"][0]["lap"] > 20
+    assert red["red_flag"]["compound"] == "HARD" and red["red_flag"]["gain_s"] > 0 and [] in [p["stops"] for p in red["plans"]]  # the free set already meets the two-compound rule
 
 
 @real
