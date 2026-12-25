@@ -1,0 +1,178 @@
+{
+ "gates": [
+  {
+   "gate": "Complete 78-lap Monaco replay",
+   "grade": "GREEN",
+   "evidence": "Own client: laps 0 to 78 and back, 2023 to 2026, no fault. browser_monaco.py rerun on the present build, 43 of 43 steps in each season",
+   "left": "Store new browser evidence after the last merge (A4)"
+  },
+  {
+   "gate": "Correct final classification",
+   "grade": "YELLOW",
+   "evidence": "Monaco 2023 to 2026 equals Jolpica and F1DB. Over 93 races three disqualified drivers have a place (USA 2023 HAM and LEC, Belgium 2024 RUS)",
+   "left": "A3: fix etl.py line 59, rebuild the store"
+  },
+  {
+   "gate": "Correct lap 77 to lap 78 transition",
+   "grade": "GREEN",
+   "evidence": "One lap to go at 77, flag at 78, no result before, back to 77 gives the same answers, by own client and in Chromium",
+   "left": ""
+  },
+  {
+   "gate": "Full-race simulation",
+   "grade": "YELLOW",
+   "evidence": "Runs every distance, scores rebuilt with five seeds. Not merged. Not measurably better than the grid in 2025 and 2026, several realism checks fail and are reported",
+   "left": "Merge v7-twin, test the page, report the noise of the seed (A7)"
+  },
+  {
+   "gate": "90-lap stress test",
+   "grade": "GREEN",
+   "evidence": "Own client and browser, no fault",
+   "left": ""
+  },
+  {
+   "gate": "100-lap stress test",
+   "grade": "GREEN",
+   "evidence": "Own client and browser, with red flag and restart, no fault",
+   "left": ""
+  },
+  {
+   "gate": "150-lap synthetic endurance test",
+   "grade": "GREEN",
+   "evidence": "Own client and browser, 26 cars, five retirements, no fault",
+   "left": ""
+  },
+  {
+   "gate": "Variable driver count",
+   "grade": "GREEN",
+   "evidence": "18 to 22 cars in real races, 20, 22 and 26 in synthetic ones",
+   "left": ""
+  },
+  {
+   "gate": "No unexpected sequence truncation",
+   "grade": "GREEN",
+   "evidence": "Own forward pass without any length limit equals the stored scores over all 47 races. Every endpoint has one row per lap up to 150",
+   "left": ""
+  },
+  {
+   "gate": "No future-data leakage in audited pipelines",
+   "grade": "RED",
+   "evidence": "Forecasts are clean. /plan, /strategy and tyre_age in /races read laps and tyre sets the car had not reached: 26,833 and 333 of 52,316 car-laps",
+   "left": "A1, then run scripts/audit_v7_future.py again. A2 and A8 as well"
+  },
+  {
+   "gate": "Full prediction probability normalization",
+   "grade": "GREEN",
+   "evidence": "Win 1, podium 3, top ten 10 within rounding on all published laps, win <= podium <= top ten",
+   "left": ""
+  },
+  {
+   "gate": "Real telemetry coverage documented",
+   "grade": "GREEN",
+   "evidence": "40 of 921 whole laps counted again with own code, 519 raw answers, 47 of 93 races with tyre records",
+   "left": ""
+  },
+  {
+   "gate": "Missing telemetry correctly handled",
+   "grade": "GREEN",
+   "evidence": "No data gives 404 with a reason, a hole of 79.7 s is listed and left empty, tested on Melbourne and Monaco 2025",
+   "left": "Repeat with a real whole race when there is one"
+  },
+  {
+   "gate": "GPU execution verified or explicitly blocked",
+   "grade": "BLOCKED",
+   "evidence": "No NVIDIA card here: torch.cuda.is_available() is False, nvidia-smi not found",
+   "left": "RUN_BENCHMARKS.cmd on the owner's PC"
+  },
+  {
+   "gate": "CPU fallback verified",
+   "grade": "GREEN",
+   "evidence": "pitwall.train --check names the reason, the training tests pass on the processor, all scores were rebuilt without a card",
+   "left": ""
+  },
+  {
+   "gate": "Strategy engine verified",
+   "grade": "YELLOW",
+   "evidence": "Stop forecast rebuilt exactly, next compound within 0.0013. The advice reads unfinished laps (A1) and is not proven better than one stop at half distance. Its backtest was not rebuilt",
+   "left": "A1"
+  },
+  {
+   "gate": "Driver fingerprint evaluated",
+   "grade": "YELLOW",
+   "evidence": "Team-mate test and car shares rebuilt exactly. That the pattern belongs to the driver is not shown, and there is no telemetry in it. The documents say so",
+   "left": "More pairs after a team change, whole-lap telemetry"
+  },
+  {
+   "gate": "Championship simulation evaluated",
+   "grade": "GREEN",
+   "evidence": "All 46 seasons 1958 to 2003 rebuilt with own code: -0.490 against -0.489. Points of 1,683 drivers right. No look-ahead in the app",
+   "left": "Correct README and LIMITATIONS (A5)"
+  },
+  {
+   "gate": "Reinforcement learning evaluated",
+   "grade": "YELLOW",
+   "evidence": "Provisional. Comparison rebuilt with other luck: PPO +0.46 places behind dynamic programming, no learner wins, rewards add up, no illegal stop",
+   "left": "Stress table, final text, merge, then one more look"
+  },
+  {
+   "gate": "Engineering simulation validated",
+   "grade": "YELLOW",
+   "evidence": "78 laps run and all own checks hold. Against real laps 4 to 15% too slow, tyre and heat numbers assumed. The report calls it not validated",
+   "left": "Measured data"
+  },
+  {
+   "gate": "Energy conservation tested",
+   "grade": "GREEN",
+   "evidence": "Sums of the 78-lap race made again from the lap table, drag and rolling also from the speed trace. 2.4 MJ of 1,746 are left, which fits pit entry and burned fuel",
+   "left": ""
+  },
+  {
+   "gate": "Backend integration verified",
+   "grade": "GREEN",
+   "evidence": "26,656 mixed requests, 1,533 replays, 3,000 strange requests, 763 tests. One internal error on an old synthetic archive",
+   "left": "A9 and A10, both low"
+  },
+  {
+   "gate": "Database integration verified",
+   "grade": "GREEN",
+   "evidence": "Rebuilt from the raw files: 16 of 16 tables equal, stored forecasts equal to the last digit, DuckDB equals Parquet",
+   "left": "Rebuild after A3"
+  },
+  {
+   "gate": "Frontend rebuilt from source",
+   "grade": "GREEN",
+   "evidence": "npm ci, check, 31 tests and build in an empty folder: every file equals web/dist",
+   "left": "Repeat after the last merge"
+  },
+  {
+   "gate": "Browser tests executed",
+   "grade": "YELLOW",
+   "evidence": "Eight scenario runs and the endurance part rerun in Chromium 159, all passed. The other parts were not rerun",
+   "left": "Firefox and WebKit are blocked here. New evidence after the last merge (A4)"
+  },
+  {
+   "gate": "Memory endurance tested",
+   "grade": "GREEN",
+   "evidence": "35 minutes: 449 to 710 MB. The same pages 42,480 times: flat at 704 MB. Ten page replays: +0.5 MB",
+   "left": ""
+  },
+  {
+   "gate": "Security reviewed",
+   "grade": "YELLOW",
+   "evidence": "Hosts, origins, sockets, paths, model files, Git history checked by own tests. LightGBM CVE-2026-92786 has no fix",
+   "left": "CodeQL, Windows file rights, pip-audit on a new install"
+  },
+  {
+   "gate": "Installation tested",
+   "grade": "YELLOW",
+   "evidence": "Provisional. Only the author's tests of the Python part on Linux exist. No .cmd file has run on Windows",
+   "left": "See an installation from the release archive, and SETUP.cmd on Windows"
+  },
+  {
+   "gate": "Release archive verified",
+   "grade": "RED",
+   "evidence": "Provisional. There is no archive yet, and the versions still say 6.0.0",
+   "left": "Build it, unpack it in an empty folder, run it, compare hashes"
+  }
+ ]
+}
