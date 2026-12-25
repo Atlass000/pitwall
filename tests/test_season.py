@@ -81,7 +81,8 @@ def test_study_simulation_equals_the_app_where_nothing_is_dropped():
     ours, app = title_study.simulate(2008, 10, 3000), forecast.title(2008, 10, 3000, .3, .6)
     p, q = dict(zip(ours["driver"]["names"], ours["driver"]["chance"])), {d["driver"]: d["title"] for d in app["drivers"]}
     assert max(abs(p[d] - q[d]) for d in q) < .03 and ours["available"]["driver"] == app["max_points"]
-    assert dict(zip(ours["driver"]["names"], ours["driver"]["points"])) == pytest.approx({d["driver"]: d["points"] for d in app["drivers"]})
+    points_now = dict(zip(ours["driver"]["names"], ours["driver"]["points"]))
+    assert all(points_now[d["driver"]] == d["points"] for d in app["drivers"])
 
 
 @has_history

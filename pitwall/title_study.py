@@ -190,7 +190,7 @@ def forecasts(who, first=1950, draws=1000):
                      "Gap rule": gap_probability(points, available, SETTINGS["beta"]), "Simulation": v["chance"]}
             for m, p in given.items():
                 p = (1 - MIX) * p + MIX / len(p)
-                rows.append(dict(method=m, year=y, after=after, stage=stage, nll=float(-np.log(p[truth].sum() if truth.any() else MIX / len(p))), brier=float(((p - truth) ** 2).sum() + (not truth.any())), top1=float(p[truth].sum() >= p.max() - 1e-12) if truth.any() else 0., champion=float(p[truth].sum())))
+                rows.append(dict(method=m, year=y, after=after, stage=stage, nll=float(-np.log(p[truth].sum() if truth.any() else MIX / len(p))), brier=float(((p - truth) ** 2).sum() + (not truth.any())), top1=float((p[truth] >= p.max() - 1e-12).sum() / (p >= p.max() - 1e-12).sum()), champion=float(p[truth].sum())))
                 single += [(m, y, float(a), bool(b)) for a, b, o in zip(p, truth, open_) if o or b]
         tab.add(cases)
     return pd.DataFrame(rows), pd.DataFrame(single, columns=["method", "year", "p", "won"])
@@ -204,7 +204,7 @@ def slope(p, won):
     x, w = np.log(np.clip(p, 1e-6, 1 - 1e-6) / (1 - np.clip(p, 1e-6, 1 - 1e-6))), np.array([0., 1.])
     X = np.column_stack([np.ones(len(x)), x])
     for _ in range(30):
-        q = 1 / (1 + np.exp(-X @ w))
+        q = 1 / (1 + np.exp(-np.clip(X @ w, -500, 500)))
         w = w + np.linalg.solve((X * (q * (1 - q))[:, None]).T @ X + 1e-6 * np.eye(2), X.T @ (won - q))
     return w
 
@@ -256,8 +256,7 @@ def verdict(rows):
 
 
 def rule_table():
-    out = dict(driver=[rules.check(y) for y in range(1950, LAST + 1)], team=[rules.check(y, True) for y in range(1958, LAST + 1)])
-    return out
+    return dict(driver=[rules.check(y) for y in range(1950, LAST + 1)], team=[rules.check(y, True) for y in range(1958, LAST + 1)])
 
 
 def study(draws=1000):
