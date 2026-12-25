@@ -1,0 +1,111 @@
+{
+ "label": "simulated (2D CFD)",
+ "solver": "SU2 v8.1.0",
+ "rule": "same method and convergence rule as results.json, up to 9000 iterations",
+ "repeat": {
+  "id": "wing_h0.06_s1.4",
+  "cl": -1.392712114,
+  "cd": 0.08027188439,
+  "iterations": 5000,
+  "converged": true
+ },
+ "cases": [
+  {
+   "id": "wing_h0.06_s0.714",
+   "height": 0.06,
+   "scale": 0.714,
+   "mesh": {
+    "cells": 54809,
+    "nodes": 43859,
+    "triangles": 22850,
+    "quads": 31959,
+    "area": 7199.918013071128,
+    "min_corner_sine": 0.18923846984111461,
+    "p01_corner_sine": 0.6419949824618574,
+    "inverted_cells": 0,
+    "max_aspect": 1119494.8656125935,
+    "boundary_edges": 950,
+    "tagged_edges": 950,
+    "conforming": true,
+    "ok": true,
+    "gmsh_min_sicn": 1.7865813461234882e-06,
+    "section": "NACA 4412 inverted",
+    "height_c": 0.06,
+    "angle_deg": 4.0,
+    "scale": 0.7142857142857143,
+    "first_height": 7.1428571428571436e-06,
+    "far_chords": 60.0
+   },
+   "iterations": 3088,
+   "rms_density_log10": -8.870385727,
+   "rms_nu_tilde_log10": -14.3442175,
+   "residual_drop_orders": 4.002180194,
+   "cl": -1.132619603,
+   "cd": 0.0674414381,
+   "drift": {
+    "cl": 0.00012820544480718498,
+    "cd": 1.3134951225278407e-05
+   },
+   "converged": true,
+   "reason": "ok",
+   "pressure_lift": 1.1318813167416313,
+   "note": "The machine restarted after 3088 iterations. SU2 closed normally and the rule was met by then. A restart from that solution for 600 more moved lift by 0.03 %",
+   "continued": {
+    "iterations": 600,
+    "cl": -1.132318686,
+    "cd": 0.06744345287,
+    "drift": {
+     "cl": 6.937446230565643e-05,
+     "cd": 8.862387297404531e-06
+    },
+    "rms_density_log10": -8.921917164
+   }
+  },
+  {
+   "id": "wing_h0.1_s0.714",
+   "kind": "ground",
+   "height": 0.1,
+   "scale": 0.714,
+   "needs": null,
+   "mesh": {
+    "cells": 56014,
+    "nodes": 45030,
+    "triangles": 22918,
+    "quads": 33096,
+    "area": 7199.918013071128,
+    "min_corner_sine": 0.18923846984111461,
+    "p01_corner_sine": 0.6436992213701632,
+    "inverted_cells": 0,
+    "max_aspect": 1119491.3772075083,
+    "boundary_edges": 950,
+    "tagged_edges": 950,
+    "conforming": true,
+    "ok": true,
+    "gmsh_min_sicn": 1.7865813461234882e-06,
+    "section": "NACA 4412 inverted",
+    "height_c": 0.1,
+    "angle_deg": 4.0,
+    "scale": 0.7142857142857143,
+    "first_height": 7.1428571428571436e-06,
+    "far_chords": 60.0
+   },
+   "solver": "SU2 v8.1.0",
+   "wall_time_s": 1516.5,
+   "exit": 0,
+   "iterations": 4500,
+   "rms_density_log10": -9.074119318,
+   "rms_nu_tilde_log10": -14.13837781,
+   "residual_drop_orders": 4.200192174999999,
+   "cl": -1.260538425,
+   "cd": 0.05472970753,
+   "drift": {
+    "cl": 4.6353208153843224e-05,
+    "cd": 1.2401308734000396e-05
+   },
+   "converged": true,
+   "reason": "ok",
+   "pressure_lift": 1.2598975976556521,
+   "note": "Ran to its limit of 4500 iterations"
+  }
+ ]
+}

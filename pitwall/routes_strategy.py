@@ -93,7 +93,11 @@ def forecast(d, lap, row, car, tyre, slow, season, rd):
     except InputError as e:
         out["refused"].append(str(e))
     on = tyre["laps_on"]  # laps in this race, as in the study
-    out["life"] = dict(tyres.remaining(life_model(season, rd), on, row["distance"], left), laps_done=on, kind="predicted")
+    life = tyres.remaining(life_model(season, rd), on, row["distance"], left)
+    if life["to_the_flag"] == life["to_the_flag"]:
+        out["life"] = dict(life, laps_done=on, kind="predicted")
+    else:  # no earlier race has shown how long sets last
+        out["refused"].append("Too few earlier races have tyre records, so the life of the set cannot be said.")
     return out
 
 

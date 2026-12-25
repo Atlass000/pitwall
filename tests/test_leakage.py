@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 
 from pitwall import predict, sequence
-from pitwall.config import STORE, load_model
+from pitwall.config import RULE, STORE, load_model
 from pitwall.features import FEATURES, form_table, frames
 from pitwall.pits import PitModel, PitTable
 from pitwall.predict import FOLDS
@@ -188,7 +188,7 @@ def test_published_forecasts_can_be_made_without_the_rest_of_the_race(archive, r
         d = archive[season, rd]
         assert rows.lap.max() == len(d["X"])  # no row at the flag
         for lap in cuts(d):
-            e = rebuilt(raw, archive, season, rd, "delete later laps", float(d["cut"][lap - 1]))
+            e = rebuilt(raw, archive, season, rd, "delete later laps", float(d["cut"][lap - 1]), rule=RULE)
             e = dict(e, **{k: e[k][:lap] for k in ("X", "order", "alive", "cut", "pit_next")})
             new = live_rows([e], stopping=stopping["pit model"])
             old = rows[rows.lap <= lap].reset_index(drop=True)

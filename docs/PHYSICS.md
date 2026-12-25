@@ -6,7 +6,11 @@ SI units. Drag and downforce of the car are input numbers. The solved flow in
 
 ## Status
 
-The model is checked against closed-form results and conservation laws. It is **not validated** against a real lap:
+There are two models. The **lap model** below is a point mass and serves the page for one lap. The **race model**, at the
+end of this page, is newer and carries fuel, wear, heat and charge through a whole race. Checks and errors of both are in
+[ENGINEERING_VALIDATION.md](ENGINEERING_VALIDATION.md).
+
+The lap model is checked against closed-form results and conservation laws. It is **not validated** against a real lap:
 its lap times are 5 to 6 s slower than the fastest comparable dry race laps. No parameter was tuned to close that gap.
 
 ## Track geometry
@@ -42,7 +46,7 @@ Quasi-steady point mass, 600 equal steps:
 - Kinetic energy is integrated backwards for braking and forwards for traction. Both passes start at the slowest
   apex, where speed is known, so the lap closes without iteration.
 
-Helpers not used by the lap solver: magic-formula lateral force `F = D sin(C atan(Bx - E(Bx - atan Bx)))`, and a
+Helpers not used by the lap model: magic-formula lateral force `F = D sin(C atan(Bx - E(Bx - atan Bx)))`, and a
 steady bicycle model with lateral load transfer (wheel loads, slip angles, steer, understeer). The point mass ignores
 lateral transfer, so it overstates cornering grip.
 
@@ -89,10 +93,54 @@ data and a reference line that is tighter than the driven racing line.
   12 m. Trust differences between set-ups more than absolute times.
 - 2026 CdA from 0.61 (FIA's -55 %) to 1.35 m2 moves the lap from 85.9 to 89.8 s.
 
-## Not modelled
+## Not modelled by the lap model
 
 Racing line, transients, gears, engine torque curve, tyre temperature and wear, wind, gradient, banking, kerbs,
 suspension, DRS and 2026 active aerodynamics.
+
+## The race model
+
+Code: `pitwall/engineering/race.py`, limits in `vehicle.envelope`. Endpoint: `GET /api/v1/engineering/race`. Everything
+is **simulated on an estimated line**.
+
+**Line.** The public outline from `circuits.json`, smoothed with 8 m, then the line of least squared curvature within 3 m
+each side. Moving a point by n changes curvature by about `n'' + k^2 n`, so this is a least-squares problem with bounds.
+The 3 m are assumed: a 10 m street, minus a 2 m car, minus a margin of 1 m each side.
+
+**Four wheels.** With wheel loads `Fz` and friction `mu(Fz) = mu0 [1 - s (Fz - 4000)]`:
+
+- Sideways: load `roll * m ay h / track` moves to the outer wheel. An axle then grips
+  `mu0 [(1 + 4000 s) N - s (N^2/2 + 2 dN^2)]`. Both axles must carry their share of `m ay`, and the weaker one decides.
+- Lengthways: load `m ax h / L` moves forward when braking and back when driving. Drive is on the rear axle only.
+- Both together: `(Fx/Fx_max)^2 + (Fy/Fy_max)^2 <= 1`.
+- Slip: the magic formula turned round, `slip/slip_peak = tan(asin(use)/C) / tan(pi/(2C))`, C = 1.9, peaks at 8.5 degrees
+  and 0.105 (published). Slip times force is friction heat. It also slows the car, so the energy balance stays closed.
+
+**States**, all carried from lap to lap:
+
+| State | Equation | Basis |
+|---|---|---|
+| Fuel, kg | burn = engine work / (efficiency x 43 MJ/kg) | efficiency 0.48 (2026) and 0.46 (2025) from the FIA fuel flow and published power, assumed equal at part load |
+| Tyre wear | grip x [1 - 0.063 (1 - exp(-W / 70 MJ))], W = sliding work of the axle | two constants set to the measured wear curve in TYRES.md |
+| Tyre temperature | C dT/dt = 0.5 x friction + flexing - hA (T - air) | assumed |
+| Tyre grip against heat | 3 % lost 40 K from 100 C, growing with the square | assumed |
+| Disc temperature | m c dT/dt = brake power - air cooling - radiation | size from FIA limits, the rest assumed |
+| Battery charge | 0.97 each way, swing 0 to 4 MJ, recharge limit per lap | limits: ENERGY_SYSTEMS.md |
+| Battery temperature | C dT/dt = losses - UA (T - 35 C) | assumed |
+
+**Braking split.** The front and rear shares follow the wheel loads, about 60 to 40. The electric motor takes what it may
+from the rear axle, and the discs take the rest. The lap model instead assumes that 60 % of braking power is within reach
+of the motor. With load transfer the share is nearer 40 %, so the lap model recovers too much energy under braking.
+
+**Active aerodynamics, 2026.** Two states: corner, and straight with drag x 0.65 (FIA's -55 %) and downforce x 0.5
+(assumed). They change at once, and the wings close when the driver lifts. Straights of 3 s or more are assumed to be the
+zones, because the FIA zones are not in this project. Monaco 2026 had none, so the wings stay shut there.
+
+**Steps.** 600 per lap, about 5.5 m at Monaco. Grip and mass are refreshed once per lap, at the point furthest from any
+braking. Temperatures use the exact solution over each step.
+
+**Left out:** traffic, height, wind, banking, gears and torque limits, the ramp rates of C5.12, ride height, transients.
+Ride height matters, but the only evidence here is a single wing in two dimensions, which does not describe a car.
 
 ## Sources
 

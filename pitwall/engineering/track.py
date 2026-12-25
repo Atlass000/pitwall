@@ -74,6 +74,69 @@ def from_line(name, x, y, z=None, n=MAX_POINTS, sigma_m=0.0, provenance=None) ->
     return Track(name, out, pick(sm[0]), pick(sm[1]), pick(sm[2]), pick(k), length, provenance or {})
 
 
+def _least_in_box(a, b, low, high):
+    """x that minimises |a x + b|^2 with low < x < high, a sparse. Newton steps with a logarithmic barrier."""
+    from scipy.sparse import diags
+    from scipy.sparse.linalg import spsolve
+    h, g = (a.T @ a).tocsc(), a.T @ b
+    x, scale = np.clip(0.0, low + 0.01 * (high - low), high - 0.01 * (high - low)), float(abs(g).max()) or 1.0
+    for t in 10.0 ** np.arange(-1, 7):                     # each round leans less on the barrier
+        for _ in range(12):
+            up, down = 1 / (high - x), 1 / (x - low)
+            move = -spsolve((h * (t / scale) + diags(up ** 2 + down ** 2)).tocsc(), (h @ x + g) * (t / scale) + up - down)
+            room = np.where(move > 0, high - x, low - x)
+            reach = np.min(np.where(move != 0, room / np.where(move != 0, move, 1), np.inf))
+            x = x + min(1.0, 0.95 * reach) * move
+            if abs(move).max() < 1e-6:
+                break
+    return x
+
+
+def racing_line(line: Track, half_width: float, rounds=4) -> Track:
+    """Line of least squared curvature inside +-half_width metres of `line`. An estimate: real drivers brake and vary.
+
+    Moving a point n metres to the left changes curvature by about n'' + k^2 n, so each round is a bounded
+    linear least-squares problem on the line found before.
+    """
+    from scipy.sparse import diags
+    if half_width <= 0:
+        return line
+    n = len(line.s)
+    moved, now = np.zeros(n), line
+    for _ in range(rounds):
+        h = now.ds
+        d2 = diags([1 / h ** 2, 1 / h ** 2, -2 / h ** 2, 1 / h ** 2, 1 / h ** 2], [-(n - 1), -1, 0, 1, n - 1], (n, n))
+        a = (d2 + diags(now.kappa ** 2)).tocsr()
+        step = _least_in_box(a, now.kappa, -half_width - moved - 1e-3, half_width - moved + 1e-3)
+        moved = moved + step
+        tx, ty = (np.roll(c, -1) - np.roll(c, 1) for c in (now.x, now.y))
+        size = np.hypot(tx, ty)
+        now = from_line(line.name, now.x - step * ty / size, now.y + step * tx / size, now.z, n, 0.0)
+    return Track(line.name, now.s, now.x, now.y, now.z, now.kappa, now.length,
+                 dict(line.provenance, line=f"least squared curvature within {half_width:g} m of the outline (estimated)",
+                      furthest_m=round(float(np.abs(moved).max()), 2), min_radius_m=round(float(1 / np.abs(now.kappa).max()), 1)))
+
+
+def outlines() -> dict:
+    from ..circuit import outlines as stored
+    return stored()["circuits"]
+
+
+@lru_cache(maxsize=32)
+def outline(name: str, n=MAX_POINTS, sigma_m=8.0, half_width=3.0) -> Track:
+    """A public circuit outline as a flat line, with an estimated racing line. No measured line or height is used."""
+    shapes = outlines()
+    if name not in shapes:
+        raise InputError(f"unknown circuit {name!r}")
+    o = shapes[name]
+    # The line is found once on a fixed grid, so that a finer simulation step sees the same road.
+    base = from_line(name, o["x"], o["y"], n=MAX_POINTS, sigma_m=sigma_m, provenance=dict(
+        source="f1-circuits outline (MIT), see pitwall/circuits.json", kind="estimated", smoothing_sigma_m=sigma_m,
+        official_length_m=o["official_m"][-1][1], outline_length_m=o["length_m"]))
+    best = racing_line(base, half_width)
+    return best if n == MAX_POINTS else from_line(name, best.x, best.y, n=n, provenance=best.provenance)
+
+
 def circle(radius=100.0, n=360) -> Track:
     a = np.arange(n) * 2 * np.pi / n
     return Track("circle", a * radius, radius * np.cos(a), radius * np.sin(a), 0 * a,
