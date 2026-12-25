@@ -316,6 +316,9 @@ def advise(lap, total, costs, rules, tyre, age, used, sets=1, slow=False, spread
     for j, (cost, plan) in enumerate(ranked):
         d = times[:, j] - times[:, 0]
         out["plans"].append(dict(stops=[dict(lap=int(k), compound=c) for k, c in plan], delta_s=round(cost - ranked[0][0], 2), low_s=round(float(np.percentile(d, 10)), 2), high_s=round(float(np.percentile(d, 90)), 2), quickest_share=round(float(first[:, j].mean()), 3)))
+    out["close_call"] = len(ranked) > 1 and out["plans"][0]["quickest_share"] < .8
+    if out["close_call"]:
+        out["no_window"] = None  # "no stop pays" would claim more than the wear rates can carry
     step = choices(lap, total, costs, rules, tyre, age, used, sets, slow)
     if step and "impossible" not in out:
         best = min(DRY, key=step.get)

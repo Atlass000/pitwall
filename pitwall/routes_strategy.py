@@ -59,7 +59,7 @@ def tyre_state(key, number, lap):
         return None
     now = s.iloc[-1]
     # A later lap_end is a fact of the future. It is used only to skip empty records, which end before they begin.
-    return dict(compound=str(now.compound), age=int(now.tyre_age_at_start) + lap - int(now.lap_start) + 1, used=[str(c) for c in s.compound], sets=len(s))
+    return dict(compound=str(now.compound), age=int(now.tyre_age_at_start) + lap - int(now.lap_start) + 1, used=[str(c) for c in s.compound], sets=len(s), laps_on=lap - int(now.lap_start) + 1)
 
 
 def conditions(key, d, lap):
@@ -92,7 +92,8 @@ def forecast(d, lap, row, car, tyre, slow, season, rd):
         out["next_compound"] = dict(chances={k: round(v, 3) for k, v in chance.items()}, stops_learned_from=n, note="If the team stops around now for dry tyres.")
     except InputError as e:
         out["refused"].append(str(e))
-    out["life"] = dict(tyres.remaining(life_model(season, rd), int(d["X"][lap - 1, car, I["since_stop"]]), row["distance"], left), laps_done=int(d["X"][lap - 1, car, I["since_stop"]]), kind="predicted")
+    on = tyre["laps_on"]  # laps in this race, as in the study
+    out["life"] = dict(tyres.remaining(life_model(season, rd), on, row["distance"], left), laps_done=on, kind="predicted")
     return out
 
 
