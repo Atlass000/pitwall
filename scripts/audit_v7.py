@@ -379,7 +379,241 @@ def compound():
     return dict(stops=dict(claimed=c["stops"], rebuilt=n), log_loss=dict(claimed=c["log_loss"]["counts"], rebuilt=float(np.mean(loss))), right=dict(claimed=c["hit_rate"]["counts"], rebuilt=right / n), other_common=dict(claimed=c["hit_rate"]["other_common"], rebuilt=plain / n))
 
 
-CHECKS = dict(scores=scores, stops=stops, compound=compound)
+# ---------------------------------------------------------------- driver fingerprint
+def lda(X, who):
+    """Linear discriminant directions with Ledoit-Wolf shrinkage of the scatter within a driver."""
+    from scipy.linalg import eigh
+    names = sorted(set(who))
+    who = np.array(who)
+    centre = {n: X[who == n].mean(0) for n in names}
+    S = np.zeros((X.shape[1],) * 2)
+    for n in names:  # shrunk scatter of each driver, weighted by how often he raced
+        Z = X[who == n]
+        sd = Z.std(0)
+        sd = np.where(sd == 0, 1, sd)
+        Z = (Z - Z.mean(0)) / sd
+        N, p = Z.shape
+        C = Z.T @ Z / N
+        mu = np.trace(C) / p
+        delta = ((C - mu * np.eye(p)) ** 2).sum() / p
+        beta = min((((Z ** 2).T @ (Z ** 2)).sum() / N - (C ** 2).sum()) / (p * N), delta)
+        a = beta / delta if delta else 0
+        S += N / len(X) * sd[:, None] * ((1 - a) * C + a * mu * np.eye(p)) * sd
+    total = X.mean(0)
+    B = sum((who == n).mean() * np.outer(centre[n] - total, centre[n] - total) for n in names)
+    v, w = eigh(B, S)
+    return w[:, np.argsort(v)[::-1][:len(names) - 1]]
+
+
+def fingerprint():
+    """Team-mate test of the chosen method and the car's share of pace and qualifying. The table of inputs comes from pitwall.fingerprint, all else is own code.
+
+    Race pace is also worked out from the raw laps, to check that table."""
+    from pitwall.fingerprint import FEATURES, race_table
+    t = race_table().reset_index(drop=True)
+    pair = t.groupby(["order", "team"])
+    two = pair.code.transform("size") == 2
+    F = t[FEATURES].to_numpy(float)
+    M = np.full(F.shape, np.nan)
+    for i in pair.indices.values():
+        if len(i) == 2:
+            M[i[0]], M[i[1]] = F[i[0]] - F[i[1]], F[i[1]] - F[i[0]]
+    code, order, claimed = t.code.to_numpy(), t.order.to_numpy(), json.loads((ROOT / "reports" / "fingerprint_v7.json").read_text())
+
+    def rights(known, asked):
+        K, fill = M[known], np.nan_to_num(np.nanmedian(M[known], 0))
+        Z = np.where(np.isfinite(K), K, fill)
+        mean, sd = Z.mean(0), Z.std(0) + 1e-9
+        scaled = lambda x: np.clip((np.where(np.isfinite(x), x, fill) - mean) / sd, -4, 4)
+        who, n = code[known], pd.Series(code[known]).value_counts()
+        ok = np.isin(who, n[n >= 3].index)
+        W = lda(scaled(K)[ok], who[ok])
+        Z, home = scaled(K) @ W, {}
+        for c in n[n >= 3].index:
+            home[c] = Z[who == c].mean(0)
+        rows = []
+        for (o, team), i in t[asked & two].groupby(["order", "team"]).groups.items():
+            a, b = i
+            if code[a] in home and code[b] in home:
+                za, zb = (scaled(M[[j]]) @ W for j in (a, b))
+                d = lambda z, c: ((z - home[c]) ** 2).sum()
+                right = d(za, code[a]) + d(zb, code[b]) < d(za, code[b]) + d(zb, code[a])
+                rows.append((o, "-".join(sorted((code[a], code[b]))) + team, float(right)))
+        return rows
+    races, out = sorted(set(order)), {}
+    tests = {"Unseen races": [np.isin(order, races[k::10]) for k in range(10)], "Unseen circuits": [(t.circuit == c).to_numpy() for c in sorted(set(t.circuit))]}
+    for name, masks in tests.items():
+        r = pd.DataFrame([x for m in masks for x in rights(~m, m)], columns=["order", "pair", "right"]).query("order >= 202500")
+        g = r.groupby("pair").right.agg(["sum", "size"]).to_numpy()
+        b = g[np.random.default_rng(2).integers(0, len(g), (10000, len(g)))].sum(1)
+        c = claimed["tests"]["LDA, mate"][name]
+        out[name] = dict(claimed=c["mate"], rebuilt=float(r.right.mean()), meetings=len(r), claimed_pairs=c["mate_pairs"], rebuilt_pairs=np.quantile(b[:, 0] / b[:, 1], [.025, .975]).round(3).tolist())
+    late = [dict(o=o, p=p, r=r) for y in (2025, 2026) for o, p, r in rights((order < y * 100), (order // 100 == y))]
+    out["Unseen season"] = dict(claimed=claimed["tests"]["LDA, mate"]["Unseen season"]["mate"], rebuilt=float(np.mean([x["r"] for x in late])), meetings=len(late))
+    # Raw race pace: median of green laps against the median of the cars on the same lap.
+    laps = table("laps").merge(table("races")[["session_key", "season", "round"]].astype({"session_key": "int64"}, errors="ignore"), on="session_key")
+    laps["out"] = laps.is_pit_out_lap.fillna(False).astype(bool)
+    laps = laps.sort_values(["session_key", "driver_number", "lap_number"])
+    laps["last"] = laps.groupby(["session_key", "driver_number"]).out.shift(-1).fillna(False).astype(bool)
+    usual = laps.groupby(["session_key", "driver_number"]).lap_duration.transform("median")
+    ok = laps[~laps.out & ~laps["last"] & (laps.lap_number > 1) & (laps.lap_duration / usual).between(.95, 1.04)].copy()
+    ok["rel"] = 100 * (ok.lap_duration / ok.groupby(["session_key", "lap_number"]).lap_duration.transform("median") - 1)
+    own = ok.groupby(["season", "round", "driver_number"]).rel.median().rename("own").reset_index()
+    both = t.merge(own, on=["season", "round", "driver_number"])
+    out["race pace, own against table"] = dict(correlation=float(both.pace.corr(both.own)), rows=len(both))
+    for name, col, f in (("pace", "pace", t), ("quali", "quali", t), ("pace, own laps", "own", both)):
+        g = f.dropna(subset=[col]).sort_values("code")
+        rows = []
+        for (_, team, a, b), d in ((k + (tuple(v.code)), v) for k, v in g.groupby(["order", "team"]) if len(v) == 2):
+            rows.append((d.season.iloc[0], team, a, b, d[col].mean(), d[col].iloc[0] - d[col].iloc[1]))
+        p = pd.DataFrame(rows, columns=["season", "team", "a", "b", "mid", "gap"])
+        s = p.groupby(["season", "team", "a", "b"]).agg(mid=("mid", "mean"), vm=("mid", "var"), gap=("gap", "mean"), vg=("gap", "var"), n=("gap", "size")).query("n >= 5").reset_index()
+        driver = max((s.gap ** 2 - s.vg / s.n).mean() / 2, 0)
+        mid = s.mid - s.groupby("season").mid.transform("mean")
+        car = (mid ** 2).sum() / (len(s) - s.season.nunique()) - (s.vm / s.n).mean() - driver / 2
+        out["car share of " + name] = dict(claimed=claimed["variance"][col]["car_share"] if col != "own" else claimed["variance"]["pace"]["car_share"], rebuilt=float(car / (car + driver)), pairs=len(s))
+    return out
+
+
+# ---------------------------------------------------------------- points and titles since 1950
+def past(name):
+    return pd.read_parquet(STORE / "history" / f"{name}.parquet")
+
+
+# (races in the first part, best of it, best of the second part) or how many results count. Own list.
+COUNT = {1950: 4, 1951: 4, 1952: 4, 1953: 4, 1954: 5, 1955: 5, 1956: 5, 1957: 5, 1958: 6, 1959: 5, 1960: 6, 1961: 5, 1962: 5, 1963: 6, 1964: 6, 1965: 6, 1966: 5, 1967: (6, 5, 4), 1968: (6, 5, 5), 1969: (6, 5, 4),
+         1970: (7, 6, 5), 1971: (6, 5, 4), 1972: (6, 5, 5), 1973: (8, 7, 6), 1974: (8, 7, 6), 1975: (8, 7, 5), 1976: (8, 7, 7), 1977: (9, 8, 7), 1978: (8, 7, 7), 1979: (7, 4, 4), 1980: (7, 5, 5)}
+
+
+def keep(gains, rounds, year):
+    """Total of [..., race] after dropped results."""
+    rule = COUNT.get(year, 11 if 1981 <= year <= 1990 else None)
+    top = lambda x, n: np.sort(x, -1)[..., ::-1][..., :n].sum(-1)
+    if rule is None:
+        return gains.sum(-1)
+    if isinstance(rule, int):
+        return top(gains, rule)
+    return top(gains[..., rounds <= rule[0]], rule[1]) + top(gains[..., rounds > rule[0]], rule[2])
+
+
+def points():
+    """Season totals of drivers from the race results against the official table, for every season."""
+    r = pd.concat([past("results"), past("sprint")])
+    official, bad, n = past("driver_standings"), [], 0
+    for year, g in r.groupby("year"):
+        w = g.assign(points=g.points.fillna(0)).pivot_table(index="driver_id", columns="round", values="points", aggfunc="sum", fill_value=0.)
+        ours = dict(zip(w.index, keep(w.to_numpy(), w.columns.to_numpy(), year)))
+        for x in official[official.year == year].itertuples():
+            n += 1
+            if abs((x.points if x.points == x.points else 0) - ours.get(x.driver_id, 0)) > .01:
+                bad.append((int(year), x.driver_id, x.points, ours.get(x.driver_id)))
+    named = {f"{y} {d}": float(official[(official.year == y) & (official.driver_id == d)].points.iloc[0]) for y, d in ((1964, "john-surtees"), (1988, "ayrton-senna"), (1988, "alain-prost"), (2008, "lewis-hamilton"))}
+    return dict(entrants=n, wrong=bad, claimed="1683 of 1683", known_totals=named)
+
+
+def title():
+    """The title simulation against the points-gap rule, 1958 to 2003, every season and round. Own features, own fit, own draws."""
+    from scipy.optimize import minimize
+    r = past("results")
+    r = r[r.started].drop_duplicates(["race_id", "driver_id"]).sort_values(["race_id", "position_display_order"]).reset_index(drop=True)
+    q = past("qualifying")
+    best = q[["time_millis", "q1_millis", "q2_millis", "q3_millis"]].min(axis=1)
+    gap = (100 * (best / best.groupby(q.race_id).transform("min") - 1)).groupby([q.race_id, q.driver_id]).min()
+    r["place"] = r.groupby("race_id").cumcount()
+    r["score"] = 1 - r.place / (r.groupby("race_id").driver_id.transform("size") - 1)
+    g = pd.Series(gap.reindex(pd.MultiIndex.from_frame(r[["race_id", "driver_id"]])).to_numpy(), index=r.index)
+    r["q"] = g.fillna(g.groupby(r.race_id).transform("max")).fillna(3).clip(0, 7)
+    r["pts"], r["bad"] = r.points.fillna(0), r.kind.isin(["accident", "mechanical"])
+    r["make"] = r.constructor_id.astype(str) + "/" + r.engine_manufacturer_id.astype(str)
+    log = dict(d={}, p={}, t={}, tp={})
+    mean = lambda k, key, n, other: np.mean(log[k][key][-n:]) if key in log[k] else other
+    rows, year, sums = [], None, {}
+    for (y, _), race in r.groupby(["year", "race_id"]):
+        if y != year:
+            year, sums = y, {}
+        top = max(sums.values(), default=0) or 1
+        for x in race.itertuples():
+            team, pace = mean("t", x.constructor_id, 12, .4), mean("tp", x.constructor_id, 8, 2.5)
+            rows.append([mean("d", x.driver_id, 6, team), team, mean("p", x.driver_id, 5, pace), pace, sums.get(x.driver_id, 0) / top])
+        for x in race.itertuples():
+            for k, key, v in (("d", x.driver_id, x.score), ("t", x.constructor_id, x.score), ("p", x.driver_id, x.q), ("tp", x.constructor_id, x.q)):
+                log[k].setdefault(key, []).append(v)
+            sums[x.driver_id] = sums.get(x.driver_id, 0) + x.pts
+    S = np.array(rows)
+    champion = past("driver_standings").query("position_number == 1").set_index("year").driver_id
+    rng, out = np.random.default_rng(0), []
+    for y in range(1958, 2004):
+        old = (r.year >= y - 8) & (r.year < y)
+        mid, sd = S[old].mean(0), S[old].std(0)
+        races = [(S[i] - mid) / sd for i in r[old].groupby("race_id").indices.values()]
+        idx = r[old].index.to_numpy()
+        races = [(S[idx[i]] - mid) / sd for i in r[old].groupby("race_id").indices.values()]
+
+        def loss(w, races=races):
+            v, d = w @ w, 2 * w
+            for X in races:
+                s = X @ w
+                for k in range(min(6, len(s))):
+                    e = np.exp(s[k:] - s[k:].max())
+                    e /= e.sum()
+                    v -= np.log(e[0]) / (k + 1)
+                    d = d - (X[k] - e @ X[k:]) / (k + 1)
+            return v, d
+        w = minimize(loss, np.zeros(5), jac=True).x
+        now, last = r[r.year == y], int(r[r.year == y]["round"].max())
+        scale = np.array([8, 6, 4, 3, 2.] if y < 1960 else [10 if y > 1990 else 8 if y == 1960 else 9, 6, 4, 3, 2, 1.])
+        all_points = past("results").query("year == @y").assign(p=lambda d: d.points.fillna(0)).pivot_table(index="driver_id", columns="round", values="p", aggfunc="sum", fill_value=0.).reindex(columns=range(1, last + 1), fill_value=0.)
+        one = []
+        for after in range(1, last):
+            seen = r[(r.year < y) | ((r.year == y) & (r["round"] <= after))]
+            run = now[now["round"] <= after].drop_duplicates("driver_id", keep="last")
+            run = run[run["round"] >= after - 3]
+            old_seen = seen[seen.year >= y - 6]
+            so_far = all_points[range(1, after + 1)]
+            top = max(so_far.sum(1).max(), 1)
+            tail = lambda key, col, n, who, other: np.array([old_seen.loc[old_seen[key] == k, col].tail(n).mean() if (old_seen[key] == k).any() else o for k, o in zip(who, other)])
+            m = len(run)
+            team = tail("constructor_id", "score", 12, run.constructor_id, [.4] * m)
+            tp = tail("constructor_id", "q", 8, run.constructor_id, [2.5] * m)
+            X = np.column_stack([tail("driver_id", "score", 6, run.driver_id, team), team, tail("driver_id", "q", 5, run.driver_id, tp), tp, so_far.sum(1).reindex(run.driver_id).fillna(0) / top])
+            fail = seen[seen.year >= y - 1].bad.tail(400).mean()
+            makes, which = np.unique(run.make, return_inverse=True)
+            level = (X - mid) / sd @ w + rng.normal(0, .3, (1000, m)) + rng.normal(0, .6, (1000, len(makes)))[:, which]
+            names = run.driver_id.tolist() + [n for n in so_far.index if n not in set(run.driver_id)]
+            got = np.repeat(so_far.reindex(names).fillna(0).to_numpy()[None], 1000, 0)
+            tie = np.zeros((1000, len(names)))
+            won = past_places(now, after, names)
+            new = np.zeros((1000, len(names), last - after))
+            for j in range(last - after):
+                broke = rng.random((1000, m)) < fail
+                rank = np.argsort(np.argsort(-(np.where(broke, -1e5, level) + rng.gumbel(size=(1000, m))), 1), 1)
+                new[:, :m, j] = np.where(broke, 0, np.append(scale, 0)[np.minimum(rank, len(scale))])
+                tie[:, :m] += (rank == 0) * 1e-3 + (rank == 1) * 1e-6
+            total = keep(np.concatenate([got, new], 2), np.arange(1, last + 1), y) + tie + won + rng.random((1000, len(names))) * 1e-10
+            p_sim = np.bincount(total.argmax(1), minlength=len(names)) / 1000
+            have = keep(got[0], np.arange(1, after + 1), y)
+            left = (last - after) * (scale[0] + (y == 1958 or y == 1959))
+            p_gap = np.exp(25 * (have - have.max()) / left)
+            p_gap /= p_gap.sum()
+            i = names.index(champion[y]) if champion[y] in names else None
+            mix = lambda p, i=i, n=len(names): .995 * (p[i] if i is not None else 0) + .005 / n
+            one.append((-np.log(mix(p_gap)), -np.log(mix(p_sim))))
+        out.append(np.mean(one, 0))
+    out = np.array(out)
+    d = out[:, 1] - out[:, 0]
+    b = d[rng.integers(0, len(d), (20000, len(d)))].mean(1)
+    c = json.loads((ROOT / "reports" / "championship_v7.json").read_text())["driver"]["groups"]["1958 to 2003, never scored before"]
+    return dict(seasons=len(d), gap_rule=dict(claimed=c["Gap rule"]["nll"], rebuilt=float(out[:, 0].mean())), simulation=dict(claimed=c["Simulation"]["nll"], rebuilt=float(out[:, 1].mean())),
+                difference=dict(claimed=c["Simulation"]["against_gap_rule"], rebuilt=float(d.mean()), interval=np.quantile(b, [.025, .975]).tolist(), better=int((d < 0).sum())))
+
+
+def past_places(now, after, names):
+    g = now[now["round"] <= after]
+    count = lambda k: g[g.position_number == k].groupby("driver_id").size().reindex(names).fillna(0).to_numpy()
+    return count(1) * 1e-3 + count(2) * 1e-6 + count(3) * 1e-9
+
+
+CHECKS = dict(scores=scores, stops=stops, compound=compound, fingerprint=fingerprint, points=points, title=title)
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or list(CHECKS):
