@@ -9,7 +9,6 @@ import pandas as pd
 
 from .history import table
 
-ALL = (99,)
 # How many results count. One number: best of the season. Two: best of the first part and best of the second, with the length of the first part before them.
 BEST = {1950: 4, 1951: 4, 1952: 4, 1953: 4, 1954: 5, 1955: 5, 1956: 5, 1957: 5, 1958: 6, 1959: 5, 1960: 6, 1961: 5, 1962: 5, 1963: 6, 1964: 6, 1965: 6, 1966: 5,
         1967: (6, 5, 4), 1968: (6, 5, 5), 1969: (6, 5, 4), 1970: (7, 6, 5), 1971: (6, 5, 4), 1972: (6, 5, 5), 1973: (8, 7, 6), 1974: (8, 7, 6), 1975: (8, 7, 5), 1976: (8, 7, 7),
@@ -78,12 +77,15 @@ def by_race(year, who="driver_id"):
 
 
 def team_results(r, year):
-    """Only the best placed car of a constructor scored until 1978, and by its place alone, so without the point for the fastest lap."""
+    """Only the best placed car of a constructor scored until 1978, and without the point for the fastest lap.
+
+    Its points are taken from the driver and not from the place, because shared cars scored nothing and Formula 2 cars in the same race were passed over.
+    """
     r = r[r.position_number.notna()].sort_values("position_display_order").drop_duplicates(["round", "team"])
-    s = np.append(team_scale(year), np.zeros(60))
-    share = r.groupby("round").points.transform("max") / scale(year)[0]  # half points in a race that was cut short
-    half = share < .75
-    return r.assign(points=s[r.position_number.astype(int) - 1] * np.where(half & (year >= 1975), .5, 1.))
+    pts = r.points.to_numpy(float)
+    if year < 1960:
+        pts = np.minimum(pts, np.append(scale(year), np.zeros(60))[r.position_number.astype(int) - 1])
+    return r.assign(points=np.where(pts == scale(year)[0], team_scale(year)[0], pts))
 
 
 def places(year, who="driver_id", upto=99):
