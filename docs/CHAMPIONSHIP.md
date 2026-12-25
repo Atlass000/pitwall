@@ -20,6 +20,8 @@ The strength model of the simulation learns from the eight seasons before the on
 
 **Scores.** Log loss of the champion's chance is the main measure, Brier beside it. Every method is mixed with 0.5% of an even forecast first, so that one sure and wrong forecast costs much but not infinitely much. The unit is the season: rounds of one season are averaged, and intervals resample seasons. Four stages: rounds in the first, second, third and last quarter. Calibration: ten bins of the chance given, and the slope of outcome on log-odds.
 
+*Added when the code was written, before the scores:* the constructors' title is scored from 1963, because the two tables need five earlier seasons. All methods are scored on the same seasons.
+
 **Which seasons are clean?** The settings were chosen on 2004 to 2013 and scored on 2014 to 2026. 1958 to 2003 have never been scored, although the settings come from later years. The groups are reported apart.
 
 **Rule.** A method is a *candidate* against the rule the app uses if the 95% interval of the difference excludes zero on 1958 to 2003 and the mean has the same sign on 2004 to 2026. The default does not change here.
