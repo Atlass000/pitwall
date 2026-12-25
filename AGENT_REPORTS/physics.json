@@ -1,0 +1,262 @@
+{
+ "agent": "physics",
+ "roles": [
+  "12",
+  "13",
+  "14"
+ ],
+ "tasks": [
+  {
+   "id": "P-1",
+   "title": "Audit of the version 6 lap model",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Each equation, unit and constant checked",
+   "files": [
+    "docs/ENGINEERING_VALIDATION.md"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest tests/test_engineering.py"
+   ],
+   "results": "Closed forms agree. Motor share of braking too high (0.60 against about 0.40)",
+   "limitations": "Lap model left unchanged",
+   "next": "Decide whether to correct the share and republish the lap results"
+  },
+  {
+   "id": "P-2",
+   "title": "Four-wheel limits, load transfer, ellipse, slip",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Each part has a known answer",
+   "files": [
+    "pitwall/engineering/vehicle.py"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest tests/test_engineering.py"
+   ],
+   "results": "All closed-form tests pass",
+   "limitations": "Steady state, no transients, no ride height",
+   "next": "None"
+  },
+  {
+   "id": "P-3",
+   "title": "Full race with carried states",
+   "priority": "P0",
+   "dependencies": [
+    "P-2",
+    "P-4"
+   ],
+   "status": "TESTED",
+   "acceptance": "44, 78, 90, 100, 150 laps inside every limit",
+   "files": [
+    "pitwall/engineering/race.py",
+    "pitwall/engineering/study.py",
+    "reports/engineering_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.engineering.study"
+   ],
+   "tests": [
+    "python -m pytest tests/test_engineering.py"
+   ],
+   "results": "10 of 10 runs pass. 78 laps: 6154.5 s and 6252.6 s",
+   "limitations": "Estimated line, assumed heat constants, not validated against real races",
+   "next": "Real telemetry and height of Monaco"
+  },
+  {
+   "id": "P-4",
+   "title": "Estimated racing line",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Stays inside its width, circle test within 0.3 %",
+   "files": [
+    "pitwall/engineering/track.py"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest tests/test_engineering.py"
+   ],
+   "results": "Lap falls from 91.9 s on the outline to 79.6 s with 3 m each side",
+   "limitations": "Width assumed",
+   "next": "Fit to recorded positions after a download"
+  },
+  {
+   "id": "P-5",
+   "title": "FIA limits at the source",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Issue, date and article for each value",
+   "files": [
+    "pitwall/engineering/energy.py",
+    "docs/ENGINEERING_VALIDATION.md"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest tests/test_engineering.py"
+   ],
+   "results": "Section C Issue 21, Section B Issue 09, 2025 Technical Issue 03, Monaco document 4",
+   "limitations": "Five values could not be checked at the source, listed in the document",
+   "next": "Read the drawings by eye"
+  },
+  {
+   "id": "P-6",
+   "title": "Comparison with real laps",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Errors reported",
+   "files": [
+    "reports/engineering_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.engineering.study measured"
+   ],
+   "tests": [],
+   "results": "Fastest laps +3.9 to +15.2 %. Sideways 3.15 g against 3.80 g",
+   "limitations": "2025 and 2026 are used test seasons. One wet sample of five minutes",
+   "next": "Newer public aerodynamic data"
+  },
+  {
+   "id": "P-7",
+   "title": "CFD repeat and finer mesh",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Same rule, stored records",
+   "files": [
+    "engineering/cfd/refinement.json",
+    "docs/CFD_GUIDE.md"
+   ],
+   "commands": [
+    "python -m pitwall.cfd.study"
+   ],
+   "tests": [
+    "python -m pytest tests/test_cfd.py"
+   ],
+   "results": "Repeat identical. Third mesh -5.3 % and -2.9 %",
+   "limitations": "Two heights only. Drag still falls. One run cut by a restart, then continued",
+   "next": "Heights 0.15 and 0.2"
+  },
+  {
+   "id": "P-8",
+   "title": "Endpoint and page part",
+   "priority": "P0",
+   "dependencies": [
+    "P-3"
+   ],
+   "status": "TESTED",
+   "acceptance": "Bounded cost, label and assumptions in view",
+   "files": [
+    "pitwall/routes_physics.py",
+    "web/src/stint.tsx"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest tests/test_engineering.py"
+   ],
+   "results": "78, 44, 90, 100, 150 laps shown in Chromium with one table row per lap, no errors, no sideways scroll at 390 px",
+   "limitations": "Browser check was run by hand on a test page, not in tests/",
+   "next": "Orchestrator wires StintView"
+  },
+  {
+   "id": "P-9",
+   "title": "CadQuery wing solid",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Volume equals area times span",
+   "files": [
+    "docs/ENGINEERING_VALIDATION.md"
+   ],
+   "commands": [],
+   "tests": [],
+   "results": "Valid, STEP round trip unchanged",
+   "limitations": "Checked by hand, not stored",
+   "next": "None"
+  },
+  {
+   "id": "P-10",
+   "title": "OpenFOAM wing in three dimensions",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "A solved case with records",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "Not installed. Too costly for two shared cores",
+   "next": "apt install openfoam on a larger machine"
+  },
+  {
+   "id": "P-11",
+   "title": "SolidWorks, ANSYS Fluent, MATLAB, Simulink",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "BLOCKED",
+   "acceptance": "",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "Commercial, no licence",
+   "next": "Open choices are listed in the document"
+  },
+  {
+   "id": "P-12",
+   "title": "Ride height, gears, torque and ramp limits",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "No car-level data on ride height. No gear data in the project",
+   "next": "Add when a source exists"
+  }
+ ],
+ "blockers": [
+  {
+   "what": "Commercial tools",
+   "evidence": "Not installed, licence needed",
+   "tried": "Open tools instead",
+   "resume": "Install with a licence"
+  },
+  {
+   "what": "Measured line and height of Monaco",
+   "evidence": "No positions for Monaco in the store. Provider hosts are blocked here",
+   "tried": "Public outline with an assumed width",
+   "resume": "python -m pitwall.collector --telemetry on the owner's computer"
+  }
+ ],
+ "decisions": [
+  {
+   "decision": "Usable width of 3 m each side",
+   "reason": "10 m street, 2 m car, 1 m margin. Chosen before comparing with real laps",
+   "alternatives": "4.5 m fits the fastest laps better, but that would be tuning"
+  },
+  {
+   "decision": "Published pre-2014 aerodynamics kept",
+   "reason": "No newer public source was found",
+   "alternatives": "Raise downforce until lap times fit: tuning"
+  },
+  {
+   "decision": "Lap model unchanged",
+   "reason": "Its numbers are published",
+   "alternatives": "Correct the braking share"
+  },
+  {
+   "decision": "Finer meshes in their own file",
+   "reason": "The page and its test expect two meshes at all heights",
+   "alternatives": "Mix them into results.json"
+  }
+ ]
+}
