@@ -154,7 +154,7 @@ def score():
 
 
 def sensitivity():
-    """What moves when one parameter moves, average over eight dry circuits, the same luck. No real race is scored here."""
+    """What moves when one parameter moves, average over seven races of 2024, the same luck. No real race is scored here."""
     F, p = facts.archive(), full.fit(facts.archive()[:DEV], *settings())
     pick = [i for i in range(DEV) if F[i]["season"] == 2024 and F[i]["cars"] == 20][::3]
     changes = {"as fitted": {}, "pace error doubled": dict(pace_sd=p.pace_sd * 2), "pace error halved": dict(pace_sd=p.pace_sd / 2), "lap noise doubled": dict(lap_sd=p.lap_sd * 2), "wear doubled": dict(wear=p.wear * 2), "passing odds doubled": dict(passing=(p.passing[0] + np.log(2), p.passing[1])),
