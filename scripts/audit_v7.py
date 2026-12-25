@@ -723,7 +723,44 @@ def whole(shift=5):
     return out
 
 
-CHECKS = dict(scores=scores, stops=stops, compound=compound, fingerprint=fingerprint, points=points, title=title, energy=energy, simulator=simulator, whole=whole)
+# ---------------------------------------------------------------- tyre sets and lap times shown before they happened
+def early():
+    """2025 and 2026, every car at every lap: does the plan page name a tyre set before its out lap had begun, or use a lap time that was not finished?"""
+    laps, stints, races, results = table("laps"), table("stints"), table("races").dropna(subset=["session_key"]), table("results")
+    car_laps = sets = unfinished = pace_off = 0
+    worst, example = 0., []
+    for r in races[races.season >= 2025].itertuples():
+        mine = laps[laps.session_key == r.session_key]
+        end, dur, out = ends_of(mine)
+        zero = mine.date_start.min()
+        begin = {(a, b): (t - zero).total_seconds() for a, b, t in zip(mine.driver_number, mine.lap_number, mine.date_start) if pd.notna(t)}
+        ran = int(results[(results.season == r.season) & (results["round"] == r.round)].laps.max())
+        records = {c: g.sort_values("stint_number") for c, g in stints[stints.session_key == r.session_key].groupby("driver_number")}
+        for k in range(2, ran):
+            cut = min(e[k] for e in end.values() if k in e) + 30
+            for car, e in end.items():
+                done = max((a for a, t in e.items() if t <= cut), default=0)
+                if done < k - 2 and cut - e.get(done, 0) > 250 or not done or car not in records:
+                    continue
+                car_laps += 1
+                shown = records[car][records[car].lap_start <= k]
+                if len(shown) > 1:
+                    first = int(shown.lap_start.iloc[-1])
+                    real = next((q for q in (first, first + 1, first - 1) if q in out[car]), first)
+                    if begin.get((car, real), 0) > cut:
+                        sets += 1
+                        example.append((r.season, r.round, k, car, first, str(shown.compound.iloc[-1])))
+                later = [q for q in range(max(done + 1, 2), k + 1) if q in dur[car] and dur[car][q] == dur[car][q]]
+                if later:
+                    unfinished += 1
+                    v = lambda top, car=car: np.nanmedian([dur[car][q] for q in range(2, top + 1) if q in dur[car] and q not in out[car]] or [np.nan])
+                    if done >= 3:
+                        worst = max(worst, abs(v(k) - v(done)))
+                        pace_off += abs(v(k) - v(done)) > .05
+    return dict(car_laps=car_laps, set_named_too_early=sets, lap_time_from_the_future=unfinished, pace_moved_by_more_than_50_ms=pace_off, largest_move_s=worst, examples=example[:6])
+
+
+CHECKS = dict(scores=scores, stops=stops, compound=compound, fingerprint=fingerprint, points=points, title=title, energy=energy, simulator=simulator, whole=whole, early=early)
 
 
 if __name__ == "__main__":
