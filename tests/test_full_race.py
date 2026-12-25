@@ -198,3 +198,22 @@ def test_parameters_ignore_later_races():
 def test_published_lengths():
     r = json.loads((REPORTS / "twin_v7.json").read_text())["lengths"]
     assert all(x["shortest"] == x["longest"] == x["laps"] for x in r["no_limit"]) and {78, 150} <= {x["laps"] for x in r["no_limit"]}
+
+
+def test_the_endpoint_answers_from_the_grid_alone():
+    from fastapi.testclient import TestClient
+
+    from pitwall import api, routes_sim
+    if not api.DB.exists():
+        pytest.skip("needs the private archive")
+    c = TestClient(api.app)
+    r = c.get("/api/v1/simulator/whole/2025/8?stops=26,52&code=VER").json()
+    assert r["laps"] == 78 and r["kind"] == "simulated" and len(r["cars"]) == 20 and len(r["plans"]) == 2
+    assert sum(x["win"] for x in r["cars"]) == pytest.approx(1) and r["race"]["laps"]["high"] == 78
+    assert {x["kind"] for x in r["parameters"]} == {"measured", "estimated", "assumed"}
+    wet = c.get("/api/v1/simulator/whole/2025/8?weather=1:dry,20:wet&stop_after=60").json()
+    assert wet["race"]["laps"]["middle"] == 60
+    for bad in ("weather=99:wet", "weather=1:snow", "stop_after=78", "stops=78&code=VER", "stops=20", "code=ZZZ"):
+        assert c.get(f"/api/v1/simulator/whole/2025/8?{bad}").status_code == 422
+    assert c.get("/api/v1/simulator/2025/8?lap=60&code=VER").status_code == 200  # the older question still works
+    assert routes_sim.WHOLE == 2000
