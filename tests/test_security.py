@@ -32,8 +32,11 @@ def web():
 
 
 def tracked():
-    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=False).stdout.split("\0")  # noqa: S607
-    files = [ROOT / f for f in out if f] or [f for f in ROOT.rglob("*") if f.is_file() and not {".venv", "node_modules", "local", ".git", "release"} & set(f.relative_to(ROOT).parts)]
+    """The published files: what Git tracks, or in an unpacked release what its list names. Not what Python or a test left beside them."""
+    names = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=False).stdout.split("\0")  # noqa: S607
+    if not any(names) and (ROOT / "RELEASE_MANIFEST.json").exists():
+        names = list(json.loads((ROOT / "RELEASE_MANIFEST.json").read_text(encoding="utf8"))["files"])
+    files = [ROOT / f for f in names if f] or [f for f in ROOT.rglob("*") if f.is_file() and not {".venv", "node_modules", "local", ".git", "release", "__pycache__"} & set(f.relative_to(ROOT).parts)]
     return [f for f in files if f.is_file()]
 
 
