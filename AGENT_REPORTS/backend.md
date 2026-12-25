@@ -10,7 +10,7 @@ Branch `v7-backend`, with `v7` merged in. Not graded by me: an independent audit
 | Speed, single requests | Race page warm 492 to 3 ms, cold 1.7 to 0.6 s. Strategy 314 to 45 ms |
 | Memory after all pages | 970 to 473 MB. PyTorch is no longer loaded by the server |
 | Load test, 10,000 requests | **107 of 118 limits held, 11 missed.** No request failed |
-| Tests | @TESTS@ |
+| Tests | 562 passed, 2 skipped on the merged branch, 128 of the tests are mine. The 36 V4 tests pass too |
 | Package versions | The lowest and the newest allowed set pass my server tests |
 
 ## Missed limits
