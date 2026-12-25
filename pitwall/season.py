@@ -87,11 +87,12 @@ def season_model(before=2025):
     return order, float(dnf)
 
 
-def simulate(season, after, draws=4000, seed=9, drift=.35, out=(), remaining=None, bonus=None):
+def simulate(season, after, draws=4000, seed=9, drift=.35, out=(), remaining=None, bonus=None, gains=None):
     """Title chances after a round. Only results up to that round are read.
 
     Strength = recent form through a Plackett-Luce model, plus a season-long random error (drift).
     'out' lists drivers assumed to miss every remaining race. 'bonus' adds points, for example a penalty.
+    'gains' holds one simulated race as points per draw for each code, see sim/title.py.
     """
     results = load("results")
     past = results[(results.season == season) & (results["round"] <= after)]
@@ -119,6 +120,8 @@ def simulate(season, after, draws=4000, seed=9, drift=.35, out=(), remaining=Non
     rng = np.random.default_rng(seed)
     m = len(field)
     total = np.repeat(points[None], draws, 0).astype(float)
+    if gains is not None:
+        total += np.column_stack([gains.get(c, np.zeros(draws)) for c in field.code])
     level = s + rng.normal(0, drift, (draws, m))
     for _ in range(left):
         fail = rng.random((draws, m)) < dnf

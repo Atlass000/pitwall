@@ -113,13 +113,13 @@ def one(d, laps, results, neutral, losses):
     for q in {a + j for a, _, _ in cautions for j in (0, 1)}:
         if q < distance:
             react += [(int(ages[q, c]) / distance, bool(chosen[q + 1, c])) for c in range(m) if seen[q, c]]
-    # How fast the field closes up behind a safety car: gap to the leader after a slow lap against the lap before.
+    # Behind a safety car the gaps hold for two laps and then collapse. What is left of a gap after four laps, cars that did not stop.
     bunch = []
     for a, n, kind in cautions:
-        for q in range(a + 1, a + min(n, 3)):
-            if n >= 3 and kind in (None, "SC") and q < T:
-                was, now = X[q - 2, :, I["gap"]], X[q - 1, :, I["gap"]]
-                bunch += (now / np.maximum(was, 1))[alive[q - 1] & (was > 15) & (was < 80) & ~chosen[q] & ~chosen[q + 1]].tolist()
+        if n >= 4 and kind in (None, "SC") and 4 <= a and a + 2 < T:
+            was, now = X[a - 2, :, I["gap"]], X[a + 2, :, I["gap"]]
+            ok = alive[a + 2] & (was > 15) & (was < 80) & (X[a + 2, :, I["stops"]] == X[a - 2, :, I["stops"]])
+            bunch += (now / np.maximum(was, 1))[ok].tolist()
     first_lap = X[0, :, I["gap"]].astype(float) if d["cut"][0] < 600 else np.full(m, np.nan)
     pos = np.where(alive, X[..., I["pos"]], 99)
     return dict(season=d["season"], round=d["round"], circuit=d["circuit"], distance=distance, scheduled=d["total"], cars=m, grid=grid, final=d["final"], form=d["form"], pace=pace, typical=typical, wear=wear, bunch=bunch,
