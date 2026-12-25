@@ -144,7 +144,7 @@ class OneMedian(NoGain):
 
 
 class Line(NoGain):
-    names = ("wait",)
+    names: tuple[str, ...] = ("wait",)
 
     def fit(self, p):
         from sklearn.linear_model import HuberRegressor

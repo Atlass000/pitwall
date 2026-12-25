@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { ChartsView } from './charts'
 import { CircuitView } from './circuit'
 import { ChampionshipView, DriversView, TelemetryView } from './drivers'
+import { FingerprintView } from './fingerprint'
 import { ForecastsView, HistoryView } from './history'
 import { CoverageView } from './coverage'
 import { DataView, EngineeringView, ModelsView } from './lab'
@@ -21,8 +22,8 @@ import { StrategyView, TyresView } from './strategy'
 import { State, useApi } from './ui'
 import { WingView } from './wing'
 
-const VIEWS = { race: 'Race replay', charts: 'Charts by lap', multi: 'Multiview', circuit: 'Circuit in 3D', strategy: 'Strategy', plan: 'Pit plan', simulator: 'What if', championship: 'Championship', history: 'History since 1950', drivers: 'Drivers and teams', tyres: 'Tyres and pit stops', telemetry: 'Telemetry', engineering: 'Lap simulation', stint: 'Race simulation', wing: 'Wing and airflow', models: 'Live win forecast', phases: 'Forecast by stage', forecasts: 'Before the start', statistics: 'Statistics', research: 'Research', data: 'Data', coverage: 'Data coverage' } as const
-const AREAS: [string, View[]][] = [['Race', ['race', 'charts', 'multi', 'circuit', 'strategy', 'plan', 'simulator']], ['Season', ['championship', 'history']], ['Drivers and tyres', ['drivers', 'tyres', 'telemetry']], ['Engineering', ['engineering', 'stint', 'wing']], ['Evidence', ['models', 'phases', 'forecasts', 'statistics', 'research', 'data', 'coverage']]]
+const VIEWS = { race: 'Race replay', charts: 'Charts by lap', multi: 'Multiview', circuit: 'Circuit in 3D', strategy: 'Strategy', plan: 'Pit plan', simulator: 'What if', championship: 'Championship', history: 'History since 1950', drivers: 'Drivers and teams', fingerprint: 'Driver fingerprint', tyres: 'Tyres and pit stops', telemetry: 'Telemetry', engineering: 'Lap simulation', stint: 'Race simulation', wing: 'Wing and airflow', models: 'Live win forecast', phases: 'Forecast by stage', forecasts: 'Before the start', statistics: 'Statistics', research: 'Research', data: 'Data', coverage: 'Data coverage' } as const
+const AREAS: [string, View[]][] = [['Race', ['race', 'charts', 'multi', 'circuit', 'strategy', 'plan', 'simulator']], ['Season', ['championship', 'history']], ['Drivers and tyres', ['drivers', 'fingerprint', 'tyres', 'telemetry']], ['Engineering', ['engineering', 'stint', 'wing']], ['Evidence', ['models', 'phases', 'forecasts', 'statistics', 'research', 'data', 'coverage']]]
 type View = keyof typeof VIEWS
 const known = (page: string): View => (page in VIEWS ? (page as View) : 'race')
 const bare = !location.hash
@@ -60,7 +61,7 @@ function App() {
       {view === 'tyres' && <TyresView />}{view === 'drivers' && <DriversView />}{view === 'telemetry' && <TelemetryView />}{view === 'championship' && <ChampionshipView key={`${season?.season}/${season?.after}`} start={season} />}
       {view === 'history' && <HistoryView />}{view === 'forecasts' && <ForecastsView />}{view === 'statistics' && <StatisticsView />}{view === 'research' && <ResearchView />}
       {view === 'wing' && <WingView />}{view === 'engineering' && <EngineeringView />}{view === 'models' && <ModelsView />}{view === 'data' && <DataView />}
-      {view === 'phases' && <PhasesView />}{view === 'coverage' && <CoverageView />}{view === 'stint' && <StintView />}
+      {view === 'phases' && <PhasesView />}{view === 'coverage' && <CoverageView />}{view === 'stint' && <StintView />}{view === 'fingerprint' && <FingerprintView />}
     </main>
     <footer className="note"><span className="tag measured">measured</span> comes from archived timing. <span className="tag estimated">estimated</span> is fitted to it. <span className="tag predicted">predicted</span> comes from a model tested on races it never saw. <span className="tag simulated">simulated</span> depends on stated assumptions. Independent project, not affiliated with Formula 1. <a href="/demo/Dashboard.html">Open the original simulated demo</a></footer>
   </>

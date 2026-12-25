@@ -306,7 +306,7 @@ def study(data, parts=("folds", "ablation", "score")):
             models[f"V6 {name}"] = [dict(q, win=temper(q["win"], d["alive"], frozen["temperature"][name])) for d in later for q in [model.predict(d)]]
             out["folds"][f"V6 {name}"]["final"] = dict(size=size(model), latency=latency(model, long))
         models["V6 Blend"] = [blend(ps) for ps in zip(*(models[m] for m in BLEND))]
-        wet, known, street = *wet_races(), street_races()
+        (wet, known), street = wet_races(), street_races()
         out["seasons"] = {}
         for season in (2025, 2026):
             pick = [i for i, d in enumerate(later) if d["season"] == season]
