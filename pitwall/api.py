@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as AnyHTTPException
 
-from . import __version__, research, routes_cfd, routes_circuit, routes_history, routes_sim, strategy
+from . import __version__, research, routes_cfd, routes_circuit, routes_data, routes_history, routes_sim, strategy
 from . import season as season_mod
 from . import state as race_state
 from .checks import Code, Codes, Round, Season, refused, refused_body, refused_socket
@@ -397,43 +397,6 @@ def championship(season: Season, after: int = Query(ge=1), out: str = Query("", 
     return cached_season(season, after, tuple(gone))
 
 
-@shared(1)
-def telemetry_index():
-    r = query("""SELECT DISTINCT c.session_key, r.season, r."round", r.race, x.code, c.driver_number FROM car_data c JOIN races r ON r.session_key = c.session_key
-                 JOIN results x ON x.season = r.season AND x."round" = r."round" AND x.driver_number = c.driver_number ORDER BY 1, 5""")
-    laps = query("SELECT session_key, driver_number, lap_number, date_start, date_start + to_milliseconds(CAST(lap_duration * 1000 AS BIGINT)) AS finish, lap_duration FROM laps WHERE lap_duration IS NOT NULL")
-    span = query("SELECT session_key, driver_number, min(date) lo, max(date) hi FROM car_data GROUP BY ALL")
-    m = laps.merge(span, on=["session_key", "driver_number"])
-    m = m[(m.date_start >= m.lo) & (m.finish <= m.hi)]
-    return r.merge(m[["session_key", "driver_number", "lap_number", "date_start", "finish", "lap_duration"]], on=["session_key", "driver_number"])
-
-
-@api.get("/telemetry")
-@remembered(1)
-def telemetry_list():
-    return records(telemetry_index()[["season", "round", "race", "code", "lap_number", "lap_duration"]])
-
-
-@api.get("/telemetry/{season}/{rd}/{code}/{lap}")
-def telemetry(season: Season, rd: Round, code: Code, lap: int):
-    t = telemetry_index()
-    t = t[(t.season == season) & (t["round"] == rd) & (t.code == code) & (t.lap_number == lap)]
-    if t.empty:
-        raise HTTPException(404, "No complete telemetry lap for that selection")
-    r = t.iloc[0]
-    c = query("SELECT date, speed, throttle, brake, n_gear gear, rpm FROM car_data WHERE session_key = ? AND driver_number = ? AND date BETWEEN ? AND ? ORDER BY date", int(r.session_key), int(r.driver_number), r.date_start, r.finish)
-    g = query("SELECT date, x, y FROM location WHERE session_key = ? AND driver_number = ? AND date BETWEEN ? AND ? ORDER BY date", int(r.session_key), int(r.driver_number), r.date_start, r.finish)
-    s = (c.date - r.date_start).dt.total_seconds().to_numpy()
-    v = c.speed.to_numpy(float) / 3.6
-    # Start at the line, not at the first sample, which arrives up to 0.3 s later.
-    metres = s[0] * v[0] + np.concatenate([[0], np.cumsum(np.diff(s) * (v[1:] + v[:-1]) / 2)])
-    length = float(metres[-1] + (r.lap_duration - s[-1]) * v[-1])
-    gs = (g.date - r.date_start).dt.total_seconds().to_numpy()
-    return dict(code=code, lap=lap, lap_time=float(r.lap_duration), length=round(length, 1), t=s.round(3).tolist(), distance=metres.round(1).tolist(), **{k: json.loads(c[k].to_json(orient="values")) for k in ("speed", "throttle", "brake", "gear", "rpm")},
-                x=(np.interp(s, gs, g.x) / 10).round(1).tolist(), y=(np.interp(s, gs, g.y) / 10).round(1).tolist(), kind="measured", distance_kind="estimated from speed",
-                note="Roughly 4 samples per second. Distance is integrated from speed. Track position is interpolated from GPS samples.")
-
-
 @api.get("/models")
 @remembered(1)
 def models():
@@ -491,6 +454,7 @@ app.include_router(live_router)
 app.include_router(ops_router)
 app.include_router(routes_cfd.router)
 app.include_router(routes_circuit.router)
+app.include_router(routes_data.router)
 app.include_router(routes_history.router)
 app.include_router(routes_sim.router)
 # Requests pick an entry here. They never form a path.

@@ -56,7 +56,7 @@ def race(rd, laps, cars, story, seed=0):
     order = sorted(range(cars), key=lambda c: (c in out_after, -done[c], crossings[c, done[c]]))
     points = (25, 18, 15, 12, 10, 8, 6, 4, 2, 1)
     results = [dict(season=2026, round=rd, race=f"SYNTHETIC {laps} laps, {story}", date=str(zero.date()), circuit="synthetic", position=k + 1, driver_number=c + 1, code="S" + chr(65 + c // 26) + chr(65 + c % 26), driver=f"Synthetic {c + 1}", driver_id=f"s{c}",
-                    constructor=f"Team {c // 2 + 1}", constructor_id=f"t{c // 2}", grid=c + 1, laps=done[c], status="Retired" if c in out_after else "Finished" if done[c] == run else "Lapped", points=float(points[k]) if k < 10 and c not in out_after else 0., classified=c not in out_after) for k, c in enumerate(order)]
+                    constructor=f"Team {c // 2 + 1}", constructor_id=f"t{c // 2}", grid=c + 1, laps=done[c], race_time_ms=float("nan"), status="Retired" if c in out_after else "Finished" if done[c] == run else "Lapped", points=float(points[k]) if k < 10 and c not in out_after else 0., classified=c not in out_after) for k, c in enumerate(order)]
     lead = np.nanmin(crossings, 0)
     say = lambda s, category, text, flag=None: dict(session_key=key, date=zero + pd.Timedelta(seconds=float(s)), driver_number=None, lap_number=None, category=category, flag=flag, scope=None, sector=None, message=text)
     messages = [say(0, "SessionStatus", "SESSION STARTED"), say(lead[29] + 5, "SafetyCar", "SAFETY CAR DEPLOYED"), say(lead[32] + 5, "SafetyCar", "SAFETY CAR IN THIS LAP")]
@@ -65,7 +65,8 @@ def race(rd, laps, cars, story, seed=0):
     messages.append(say(lead[run], "Flag", "CHEQUERED FLAG", "CHEQUERED"))
     weather = [dict(session_key=key, date=zero + pd.Timedelta(minutes=m), air_temperature=20., track_temperature=30., humidity=50., rainfall=0, wind_speed=2.) for m in range(0, int(lead[run] / 60), 5)]
     drivers = [dict(session_key=key, driver_number=c + 1, team_colour=f"{(c * 40503) % 0xFFFFFF:06x}") for c in range(cars)]
-    return dict(laps=rows, results=results, stints=stints, pit=pits, race_control=messages, weather=weather, drivers=drivers,
+    session = dict(session_key=key, session_type="Race", session_name="Race", date_start=zero, date_end=(zero + pd.Timedelta(hours=3)).isoformat(), meeting_key=key, location="Nowhere", year=2026, is_cancelled=False)
+    return dict(sessions=[session], laps=rows, results=results, stints=stints, pit=pits, race_control=messages, weather=weather, drivers=drivers,
                 races=[dict(season=2026, round=rd, race=results[0]["race"], date=results[0]["date"], circuit="synthetic", session_key=key, planned=planned)])
 
 
@@ -83,9 +84,9 @@ def main(folder, cases=CASES):
     tables = {k: pd.DataFrame(v) for k, v in tables.items()}
     tables["neutral"] = neutral_windows(tables["race_control"])
     empty = {"position": ["session_key", "date", "driver_number", "position"], "intervals": ["session_key", "date", "driver_number", "interval", "gap_to_leader"],
-             "car_data": ["session_key", "date", "driver_number", "speed", "throttle", "brake", "n_gear", "rpm"], "location": ["session_key", "date", "driver_number", "x", "y", "z"], "standings": ["season"], "manifest": ["source", "endpoint", "url", "sha256", "bytes", "retrieved_utc", "records"]}
+             "car_data": ["session_key", "date", "driver_number", "speed", "throttle", "brake", "n_gear", "rpm"], "location": ["session_key", "date", "driver_number", "x", "y", "z"], "standings": ["kind", "season", "through_round", "entrant", "position", "points", "wins"], "manifest": ["source", "endpoint", "url", "sha256", "bytes", "retrieved_utc", "records"]}
     for name, columns in empty.items():
-        tables[name] = pd.DataFrame({c: pd.Series(dtype="datetime64[ns, UTC]" if c == "date" else "float64") for c in columns})
+        tables[name] = pd.DataFrame({c: pd.Series(dtype="datetime64[ns, UTC]" if c == "date" else "object" if c in ("source", "endpoint", "url", "sha256", "retrieved_utc", "kind", "entrant") else "float64") for c in columns})
     for name, frame in tables.items():
         frame.to_parquet(folder / "tables" / f"{name}.parquet", index=False)
     (folder / "pitwall.duckdb").unlink(missing_ok=True)
