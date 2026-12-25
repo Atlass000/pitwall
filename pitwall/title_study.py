@@ -69,8 +69,11 @@ def simulate(year, after, draws=1000, drift=SETTINGS["drift"], team_drift=SETTIN
     d = data()
     seen = d[(d.year < year) & (d.year >= year - 6) | ((d.year == year) & (d["round"] <= after))].sort_values("race_id")
     field, state, (names, rounds, gains) = standing(year, after, seen)
-    m = strength_model(year)
-    s = (state - m.mean) / m.std @ m.w
+    if year < FIRST:  # only the points and what is within reach are used from these seasons, for the two tables
+        s = np.zeros(len(field))
+    else:
+        m = strength_model(year)
+        s = (state - m.mean) / m.std @ m.w
     last = int(rules.tables()["races"].query("year == @year")["round"].max())
     events = coming(year, after, last)
     fail = seen[seen.year >= year - 1].dnf.tail(400).mean()
