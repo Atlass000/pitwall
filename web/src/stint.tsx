@@ -9,7 +9,7 @@ type Run = {
   shares_mj: Record<string, number>; speed: Record<string, number[]>; distance: number[]; checks: { ok: boolean }; limits: { soc_mj: number; recharge_mj: number; curve: string; active_aero: boolean }
   line: { length_m: number; official_length_m: number; line?: string }; car: Input[]; car_note: string; body: Input[]; limitations: string[]
 }
-const LOST: Record<string, string> = { drag: 'Air drag', discs_front: 'Front brake discs', discs_rear: 'Rear brake discs', mguk_wheel: 'Recovered by the motor while braking', cornering: 'Tyres sliding sideways', tyre_slip: 'Tyres slipping forwards', rolling: 'Rolling resistance', driveline: 'Gearbox and shafts' }
+const LOST: Record<string, string> = { drag: 'Air drag', discs_front: 'Front brake discs', discs_rear: 'Rear brake discs', mguk_wheel: 'Recovered by the motor while braking', cornering: 'Tyres sliding sideways', tyre_slip: 'Tyres slipping along the road', rolling: 'Rolling resistance', driveline: 'Gearbox and shafts' }
 const clock = (s: number) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 /** A whole race of the engineering model, lap by lap. Nothing here is measured. */
