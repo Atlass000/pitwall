@@ -5,8 +5,10 @@ The simulator of a race may use the records of earlier races only, see `full.fit
 from functools import lru_cache
 
 import numpy as np
+from scipy.stats import theilslopes
 
 from ..features import FEATURES, dataset
+from ..tyres import aged, percent, straight
 
 I = {n: i for i, n in enumerate(FEATURES)}
 NEAR = 1.5     # seconds: close enough to try a pass
@@ -43,7 +45,7 @@ def overtakes(pos, pits, slow, running):
     return count
 
 
-def one(d, laps, results, neutral):
+def one(d, laps, results, neutral, losses):
     """Every measurement of one race. `d` is a record of features.dataset."""
     X, alive, T, m = d["X"], d["alive"], len(d["X"]), len(d["final"])
     cars = {c: i for i, c in enumerate(d["numbers"])}
@@ -73,9 +75,15 @@ def one(d, laps, results, neutral):
             pace[clean.sum(0) < MIN_LAPS] = np.nan
             noise = rel - by_lap - pace
             slow_ratio = np.nanmedian(time[slow]) / typical if slow.any() else np.nan
-            y = by_lap[:, 0]
-            good = np.isfinite(y)
-            trend = np.polyfit(np.flatnonzero(good), y[good], 1)[0] if good.sum() > 20 else np.nan
+    # Fuel and track: how the field gets quicker from lap to lap, once the average tyre age is taken out.
+    age, ages = np.zeros(m, int), np.zeros((distance + 2, m))
+    for q in range(1, distance + 1):
+        age = np.where(out[q], 0, age + (q > 1))
+        ages[q] = age
+    wear = straight(percent(aged(laps[ok]))) if clean.sum() > 300 else np.nan
+    y = by_lap[:, 0] - (wear if np.isfinite(wear) else .05) * np.where(seen, ages, 0).sum(1) / np.maximum(seen.sum(1), 1)
+    good = np.isfinite(y)
+    trend = float(theilslopes(y[good], np.flatnonzero(good))[0]) if good.sum() > 20 else np.nan
     grid = np.argsort(np.argsort(d["grid"] + np.arange(m) * 1e-3))
     # Cautions with their kind, where race control was archived. A kind is the most serious one during the slow laps.
     cautions = []
@@ -102,18 +110,22 @@ def one(d, laps, results, neutral):
     plans = [[(float((q - 1) / distance), bool(slow[q - 1] or slow[q])) for q in np.flatnonzero(chosen[:, c])] for c in range(m) if c not in gone]
     # Stops under caution: cars that could have stopped on the first two slow laps, by tyre age.
     react = []
-    age = np.zeros(m, int)
-    first = {a + j for a, _, _ in cautions for j in (0, 1)}
-    for q in range(1, distance):
-        age = np.where(out[q], 1, age + 1)
-        if q in first:
-            react += [(int(age[c]) / distance, bool(chosen[q + 1, c])) for c in range(m) if seen[q, c]]
+    for q in {a + j for a, _, _ in cautions for j in (0, 1)}:
+        if q < distance:
+            react += [(int(ages[q, c]) / distance, bool(chosen[q + 1, c])) for c in range(m) if seen[q, c]]
+    # How fast the field closes up behind a safety car: gap to the leader after a slow lap against the lap before.
+    bunch = []
+    for a, n, kind in cautions:
+        for q in range(a + 1, a + min(n, 3)):
+            if n >= 3 and kind in (None, "SC") and q < T:
+                was, now = X[q - 2, :, I["gap"]], X[q - 1, :, I["gap"]]
+                bunch += (now / np.maximum(was, 1))[alive[q - 1] & (was > 15) & (was < 80) & ~chosen[q] & ~chosen[q + 1]].tolist()
     first_lap = X[0, :, I["gap"]].astype(float) if d["cut"][0] < 600 else np.full(m, np.nan)
     pos = np.where(alive, X[..., I["pos"]], 99)
-    return dict(season=d["season"], round=d["round"], circuit=d["circuit"], distance=distance, scheduled=d["total"], cars=m, grid=grid, final=d["final"], form=d["form"], pace=pace, typical=typical,
+    return dict(season=d["season"], round=d["round"], circuit=d["circuit"], distance=distance, scheduled=d["total"], cars=m, grid=grid, final=d["final"], form=d["form"], pace=pace, typical=typical, wear=wear, bunch=bunch,
                 noise=noise[np.isfinite(noise)][::7], trend=trend, slow_ratio=slow_ratio, slow=slow[1:distance + 1], cautions=cautions, known_kinds=neutral is not None, retired=gone,
                 car_laps=int(results.laps.sum()), pass_x=np.array(px), pass_y=np.array(py, bool), plans=plans, react=react, first_gap=np.where(alive[0], first_lap, np.nan),
-                stops=chosen.sum(0), overtakes=overtakes(pos, chosen[2:T + 2], slow[1:T + 1], alive), total_s=float(results.race_time_ms.min() / 1e3), margin=margin(results))
+                stops=chosen.sum(0), overtakes=overtakes(pos, chosen[2:T + 2], slow[1:T + 1], alive), losses=losses, total_s=float(results.race_time_ms.min() / 1e3), margin=margin(results))
 
 
 def margin(results):
@@ -127,11 +139,12 @@ def archive():
     from ..etl import load
     from ..strategy import knowledge
     laps = dict(tuple(knowledge()["laps"].groupby("session_key")))
+    stops = {k: (g.loss.to_numpy(), g.caution.to_numpy(bool)) for k, g in knowledge()["stops"].groupby("session_key")}
     neutral, results = dict(tuple(load("neutral").groupby("session_key"))), load("results")
     messages = set(load("race_control").session_key)
     out = []
     for d in dataset(rule="v7", at_start=True):
         r = results[(results.season == d["season"]) & (results["round"] == d["round"]) & ~results.status.isin(["Did not start", "Withdrew"])].sort_values("driver_number", ignore_index=True)
         key = d["session_key"]
-        out.append(one(d, laps[key], r, neutral.get(key, load("neutral").iloc[:0]) if key in messages else None) | dict(race=d["race"], codes=d["codes"], teams=d["teams"], session_key=key))
+        out.append(one(d, laps[key], r, neutral.get(key, load("neutral").iloc[:0]) if key in messages else None, stops.get(key, (np.zeros(0), np.zeros(0, bool)))) | dict(race=d["race"], codes=d["codes"], teams=d["teams"], session_key=key))
     return out
