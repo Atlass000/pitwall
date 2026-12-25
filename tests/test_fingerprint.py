@@ -87,10 +87,10 @@ def test_pure_car_gives_a_coin_and_pure_driver_is_found():
     for t, low, high in ((car, .4, .6), (who, .97, 1)):
         cars, pairs = fs.run(t, fp.views(t)["field"].to_numpy(float), "Unseen races", fs.Scale)
         assert low <= pairs.right.mean() <= high
-    v = fs.variance(car, ["pace", "spread"], draws=20)
-    assert all(x["car_share"] > .9 for x in v.values())
-    v = fs.variance(season_of(np.random.default_rng(3), 2, 2, teams=40, races=10), ["pace"], draws=20)
-    assert v["pace"]["car_share"] == pytest.approx(.5, abs=.15)
+    # One input says little: with 40 teams the drawn variances themselves scatter by a third. So the middle of all 18 is checked.
+    middle = lambda t: np.median([v["car_share"] for v in fs.variance(t, fp.FEATURES, draws=2).values()])
+    assert middle(car) > .95 and middle(who) < .4
+    assert middle(season_of(np.random.default_rng(3), 2, 2, teams=40, races=10)) == pytest.approx(.5, abs=.07)
 
 
 @pytest.mark.parametrize("name", ["Nearest mean", "PCA 3", "LDA", "Autoencoder", "Siamese"])
