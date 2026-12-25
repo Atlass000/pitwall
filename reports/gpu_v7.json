@@ -1,0 +1,132 @@
+{
+ "created_utc": "2026-12-24T20:55:12.153608+00:00",
+ "machine": {
+  "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 2,
+  "threads": 1,
+  "ram_mb": 8023,
+  "disk_free_gb": 32.1,
+  "python": "3.13.18",
+  "torch": "2.16.0+cu132",
+  "cuda_build": "13.2",
+  "cuda": false,
+  "driver": null,
+  "why_no_cuda": "PyTorch has CUDA, but no NVIDIA card answers. nvidia-smi was not found either, so there is no card or no driver."
+ },
+ "data": "random numbers in the shape of 16 races of 78 laps and 22 cars",
+ "procedure": "first step of each setting not timed, then three passes; inference after five laps of warm-up; median and 95th percentile",
+ "cpu": {
+  "status": "measured",
+  "hidden": 32,
+  "laps": 78,
+  "cars": 22,
+  "training": [
+   {
+    "races_per_step": 1,
+    "micro_batch": 1,
+    "ms_per_race": 79.85474,
+    "seconds_per_pass_of_46_races": 3.67332,
+    "weights_changed": true
+   },
+   {
+    "races_per_step": 4,
+    "micro_batch": 4,
+    "ms_per_race": 32.50564,
+    "seconds_per_pass_of_46_races": 1.49526,
+    "weights_changed": true
+   },
+   {
+    "races_per_step": 16,
+    "micro_batch": 16,
+    "ms_per_race": 25.28264,
+    "seconds_per_pass_of_46_races": 1.163,
+    "weights_changed": true
+   }
+  ],
+  "lengths": [
+   {
+    "laps": 78,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.06806,
+    "peak_ram_mb": 964,
+    "peak_vram_mb": null
+   },
+   {
+    "laps": 90,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.07279,
+    "peak_ram_mb": 964,
+    "peak_vram_mb": null
+   },
+   {
+    "laps": 100,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.0639,
+    "peak_ram_mb": 964,
+    "peak_vram_mb": null
+   },
+   {
+    "laps": 150,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.09268,
+    "peak_ram_mb": 964,
+    "peak_vram_mb": null
+   },
+   {
+    "laps": 300,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.16826,
+    "peak_ram_mb": 964,
+    "peak_vram_mb": null
+   },
+   {
+    "laps": 600,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.36379,
+    "peak_ram_mb": 964,
+    "peak_vram_mb": null
+   },
+   {
+    "laps": 1200,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.86128,
+    "peak_ram_mb": 964,
+    "peak_vram_mb": null
+   },
+   {
+    "laps": 2400,
+    "result": "ok",
+    "seconds_forward_backward_update": 2.33456,
+    "peak_ram_mb": 1107,
+    "peak_vram_mb": null
+   }
+  ],
+  "peak_ram_mb": 963,
+  "peak_vram_mb": null,
+  "inference": {
+   "ms_per_lap_median": 0.41276,
+   "ms_per_lap_p95": 4.59857,
+   "ms_whole_race_lap_by_lap": 68.03973,
+   "ms_whole_race_at_once": 13.2585,
+   "networks": 1
+  },
+  "live_path": {
+   "ms_per_lap_median": 7.20781,
+   "ms_per_lap_p95": 11.47643,
+   "ms_whole_race": 543.3278,
+   "networks": 3
+  },
+  "longest_race_tried": 2400
+ },
+ "gpu": {
+  "status": "BLOCKED",
+  "evidence": {
+   "torch_cuda_is_available": false,
+   "cuda_build": "13.2",
+   "nvidia_smi": null,
+   "reason": "PyTorch has CUDA, but no NVIDIA card answers. nvidia-smi was not found either, so there is no card or no driver."
+  },
+  "resume": "On a computer with an NVIDIA card: python -m pitwall.train --check, then python -m pitwall.train --benchmark"
+ }
+}

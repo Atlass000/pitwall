@@ -1,0 +1,312 @@
+{
+ "agent": "ml",
+ "roles": [
+  "04",
+  "05",
+  "06",
+  "07"
+ ],
+ "tasks": [
+  {
+   "id": "ML-01",
+   "title": "Reproduce the V6 race scores",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Stored and retrained scores equal reports/race_model.json",
+   "files": [
+    "pitwall/predict.py"
+   ],
+   "commands": [
+    "python -m pitwall.predict with PITWALL_MODELS and PITWALL_REPORTS set to a scratch folder"
+   ],
+   "tests": [
+    "tests/test_platform.py::test_saved_model_reproduces_reported_score"
+   ],
+   "results": "Stored models: no difference. Retrained: largest difference 7.2e-07",
+   "limitations": "",
+   "next": ""
+  },
+  {
+   "id": "ML-02",
+   "title": "Length audit of every sequence model",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Table with limit, evidence, action",
+   "files": [
+    "docs/MODEL_COMPARISON_REPORT.md",
+    "pitwall/predict.py"
+   ],
+   "commands": [],
+   "tests": [
+    "tests/test_sequence.py"
+   ],
+   "results": "One fix: tables by place crashed above 30 cars. V4 limits documented",
+   "limitations": "A lap missing for every car still ends the snapshots in features.frames; V4 stays at 44 laps",
+   "next": "Decide with the data owner how a lost lap should be shown"
+  },
+  {
+   "id": "ML-03",
+   "title": "Streaming, batches, masks, saved state",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Equal to the full pass within 1e-5",
+   "files": [
+    "pitwall/sequence.py"
+   ],
+   "commands": [
+    "python -m pytest tests/test_sequence.py"
+   ],
+   "tests": [
+    "tests/test_sequence.py"
+   ],
+   "results": "Identical on this machine for four Monaco races and synthetic 90, 100, 150 laps with 20, 22, 26 cars",
+   "limitations": "Not connected to a live feed; TCN and Transformer have no running state",
+   "next": ""
+  },
+  {
+   "id": "ML-04",
+   "title": "Hidden state and gradients",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Norms, influence, clipping reported",
+   "files": [
+    "pitwall/memory.py",
+    "reports/memory_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.memory"
+   ],
+   "tests": [],
+   "results": "No exploding. Median half-life 9 laps. Clipping makes no measurable difference",
+   "limitations": "",
+   "next": ""
+  },
+  {
+   "id": "ML-05",
+   "title": "Benchmark by stage of the race",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "All checkpoints, race intervals, no snapshot at the flag",
+   "files": [
+    "pitwall/phases.py",
+    "reports/phases_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.phases report"
+   ],
+   "tests": [
+    "tests/test_models_page.py"
+   ],
+   "results": "Network worse than the baseline on the last forecast: +0.110 (2025), +0.231 (2026)",
+   "limitations": "2025 and 2026 are development",
+   "next": ""
+  },
+  {
+   "id": "ML-06",
+   "title": "Late-race calibration",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Chosen on 2024 folds, scored once on 2025 and 2026",
+   "files": [
+    "pitwall/phases.py"
+   ],
+   "commands": [
+    "python -m pitwall.phases report"
+   ],
+   "tests": [],
+   "results": "Underconfidence confirmed (77% said, 96% won in 2025). Mix with the baseline not offered: interval -0.116 to +0.024",
+   "limitations": "The default keeps the weakness",
+   "next": "Test C2 on 2027"
+  },
+  {
+   "id": "ML-07",
+   "title": "Rule for running cars, as an option",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "No scorer at chance zero, V6 inputs unchanged",
+   "files": [
+    "pitwall/features.py"
+   ],
+   "commands": [
+    "python -m pitwall.phases folds"
+   ],
+   "tests": [
+    "tests/test_leakage.py"
+   ],
+   "results": "Passed its rule: 4 top-ten finishers at zero become 0. Default inputs identical bit for bit",
+   "limitations": "Not used by the app",
+   "next": "Orchestrator decides; new forecasts would need a new version number in config.FORECASTS"
+  },
+  {
+   "id": "ML-08",
+   "title": "Model comparison with a rule written first",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Equal budgets, nested choice, failed models kept",
+   "files": [
+    "pitwall/compare.py",
+    "reports/model_comparison_v7.json",
+    "docs/PROTOCOL_V7_MODELS.md"
+   ],
+   "commands": [
+    "python -m pitwall.compare report"
+   ],
+   "tests": [],
+   "results": "14 families, none passes. No model file added",
+   "limitations": "Times measured on a busy machine",
+   "next": "Score graph attention once on 2027"
+  },
+  {
+   "id": "ML-09",
+   "title": "Training entry point for the owner's PC",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Processor path, resume equal to uninterrupted",
+   "files": [
+    "pitwall/train.py"
+   ],
+   "commands": [
+    "python -m pitwall.train --check",
+    "python -m pitwall.train --benchmark"
+   ],
+   "tests": [
+    "tests/test_train.py"
+   ],
+   "results": "Resume identical bit for bit. Longest race tried 2400 laps",
+   "limitations": "Windows branch and card path never run",
+   "next": "See ML-10"
+  },
+  {
+   "id": "ML-10",
+   "title": "Training and inference on the RTX 4060",
+   "priority": "P0",
+   "dependencies": [
+    "ML-09"
+   ],
+   "status": "BLOCKED",
+   "acceptance": "Real forward, backward, update and inference on CUDA",
+   "files": [
+    "reports/gpu_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.train --benchmark"
+   ],
+   "tests": [
+    "tests/test_train.py"
+   ],
+   "results": "",
+   "limitations": "No NVIDIA card here",
+   "next": "Run on the owner's PC"
+  },
+  {
+   "id": "ML-11",
+   "title": "Leakage tests",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Inputs and forecasts up to the cut do not change",
+   "files": [
+    "tests/test_leakage.py",
+    "docs/DATA_LEAKAGE_AUDIT.md"
+   ],
+   "commands": [
+    "python -m pytest tests/test_leakage.py",
+    "python tests/test_leakage.py"
+   ],
+   "tests": [
+    "tests/test_leakage.py"
+   ],
+   "results": "37 of 5,506 snapshots of V6 depend on a later row, largest win change 0.063. New rule: 0",
+   "limitations": "V6 default keeps the fault",
+   "next": "Independent audit"
+  },
+  {
+   "id": "ML-12",
+   "title": "Page part and endpoint",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Shows the stage benchmark on desktop and phone",
+   "files": [
+    "web/src/phases.tsx",
+    "pitwall/routes_models.py"
+   ],
+   "commands": [
+    "cd web && npm run check"
+   ],
+   "tests": [
+    "tests/test_models_page.py"
+   ],
+   "results": "Checked in Chromium at 1440 and 390 px in a scratch copy, no console errors",
+   "limitations": "Not wired into the app",
+   "next": "Wire as described in ml.md"
+  },
+  {
+   "id": "ML-13",
+   "title": "Extra models: Temporal Fusion Transformer, unlabelled telemetry, Bayesian search",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "Left out by the plan. Reasons in docs/PROTOCOL_V7_MODELS.md",
+   "next": ""
+  },
+  {
+   "id": "ML-14",
+   "title": "Reliability by weather and circuit within a stage",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "Log loss by weather, circuit and era exists. Splitting stages further leaves too few races",
+   "next": ""
+  }
+ ],
+ "blockers": [
+  {
+   "what": "CUDA training and inference",
+   "evidence": "torch.cuda.is_available() is False, nvidia-smi not found, reports/gpu_v7.json",
+   "tried": "python -m pitwall.train --check and --benchmark",
+   "resume": "On the owner's PC: --check, install the CUDA build of PyTorch if it is missing, then --benchmark and pytest tests/test_train.py"
+  }
+ ],
+ "decisions": [
+  {
+   "decision": "V6 network stays the default, no option added",
+   "reason": "No family passed the rule written before the runs",
+   "alternatives": "Graph attention looks better on 2025 and 2026, but choosing it would select on test data"
+  },
+  {
+   "decision": "Late-race calibration not offered",
+   "reason": "Interval includes zero on the 2024 folds",
+   "alternatives": "C2 mix, better over the last ten laps in both later seasons"
+  },
+  {
+   "decision": "V6 inputs keep their small look-ahead",
+   "reason": "The frozen model was fitted on them and scores must stay reproducible",
+   "alternatives": "features.dataset(rule='v7')"
+  },
+  {
+   "decision": "V4 length limits documented, not changed",
+   "reason": "Stored weights and the demo depend on them",
+   "alternatives": "Retrain the synthetic demo"
+  }
+ ]
+}
