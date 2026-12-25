@@ -217,3 +217,23 @@ def test_the_endpoint_answers_from_the_grid_alone():
         assert c.get(f"/api/v1/simulator/whole/2025/8?{bad}").status_code == 422
     assert c.get("/api/v1/simulator/2025/8?lap=60&code=VER").status_code == 200  # the older question still works
     assert routes_sim.WHOLE == 2000
+
+
+def test_a_better_result_helps_the_title():
+    from pitwall import api
+    if not api.DB.exists():
+        pytest.skip("needs the private archive")
+    r = json.loads((REPORTS / "twin_v7.json").read_text())["title"]
+    for season in r:
+        for d in season["drivers"]:
+            t = [c["title"] for c in d["cases"] if c["title"] is not None]
+            assert all(a >= b - .02 for a, b in zip(t, t[1:])) and sum(c["chance"] for c in d["cases"]) == pytest.approx(1)
+
+
+def test_a_simulated_race_enters_the_season():
+    from pitwall import api, season
+    if not api.DB.exists():
+        pytest.skip("needs the private archive")
+    plain = {d["code"]: d["title"] for d in season.simulate(2025, 17, draws=500, remaining=6)["drivers"]}
+    pushed = {d["code"]: d["title"] for d in season.simulate(2025, 17, draws=500, remaining=6, gains={"VER": np.full(500, 200.)})["drivers"]}
+    assert pushed["VER"] > plain["VER"] + .5

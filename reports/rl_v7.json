@@ -1,0 +1,48 @@
+{
+ "kind": "simulated",
+ "warning": "Results inside a simulator. They are not evidence of gains in real races.",
+ "audit": {
+  "pit_agent": {
+   "stops": 2.6260714285714286,
+   "share_under_caution": 0.11159196909207258,
+   "share_on_tyres_under_5_laps": 0.020096468319691228,
+   "share_in_last_6_laps": 0.13365557581196277,
+   "laps_under_caution": 0.046797467510694725
+  },
+  "v4_double_dqn": {
+   "stops": 2.033203125,
+   "stops_on_last_lap": 0,
+   "dry_races": 288,
+   "dry_races_with_one_compound": 79
+  }
+ },
+ "training": {
+  "DQN": {
+   "0": {
+    "seconds": 110,
+    "weights": 6726,
+    "places_gained": [
+     -5.93,
+     -4.3,
+     -5.16,
+     -3.4,
+     -3.84,
+     -1.81,
+     -1.52,
+     -1.03,
+     -0.48,
+     -0.3
+    ]
+   }
+  }
+ },
+ "training_setup": {
+  "races": 19200,
+  "laps_from_real_races": 50119,
+  "layers": [
+   64,
+   64
+  ],
+  "seeds": 5
+ }
+}
