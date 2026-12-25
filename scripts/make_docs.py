@@ -81,6 +81,20 @@ def dictionary():
     (ROOT / "docs/DATA_DICTIONARY.md").write_text("\n".join(out), encoding="utf8")
 
 
+def energy_rules():
+    """The two tables of regulation limits in docs/ENERGY_SYSTEMS.md. The text around them is written by hand."""
+    from pitwall.engineering.energy import SOURCES
+    file = ROOT / "docs/ENERGY_SYSTEMS.md"
+    text = file.read_text(encoding="utf8")
+    for era, title in (("2026", "### 2026"), ("2025", "### 2014-2025")):
+        start = text.index("| Limit |", text.index(title))
+        end = text.index("\n\n", start)
+        rows = [f"| {r['limit']} | {r['value']} | [{r['article']}]({r['url']}) | {r['status']} | {r.get('note', '')} |" for r in SOURCES if r["era"] == era]
+        text = text[:start] + "\n".join(["| Limit | Value | Article | Status | Note |", "|---|---|---|---|---|", *rows]) + text[end:]
+    file.write_text(text, encoding="utf8")
+
+
 if __name__ == "__main__":
     report()
     dictionary()
+    energy_rules()
