@@ -22,7 +22,7 @@ def consequences(year, rd, race, codes, top=5, seed=3):
         return {d["code"]: d["title"] for d in r["drivers"]}
     everything = chance(np.ones(race.n, bool))
     known = [c for c in codes if c in everything]
-    leaders = sorted(known, key=lambda c: -everything[c])[:top]
+    leaders = sorted((c for c in known if everything[c] > 0), key=lambda c: -everything[c])[:top]
     out = []
     for c in leaders:
         i = codes.index(c)
