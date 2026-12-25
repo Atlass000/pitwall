@@ -15,7 +15,8 @@ REPORTS = Path(os.getenv("PITWALL_REPORTS", ROOT / "reports"))
 THREADS = int(os.getenv("PITWALL_THREADS", str(min(8, os.cpu_count() or 1))))
 
 
-FORECASTS = "7"  # raise it when the published lap-by-lap forecasts change, so that SETUP.cmd rebuilds an older copy
+RULE = "v7"  # how a snapshot is taken for the pages, see features.frames. The weights were fitted with "v6"
+FORECASTS = "8"  # raise it when the published lap-by-lap forecasts change, so that SETUP.cmd rebuilds an older copy
 
 
 def forecasts_current():
@@ -36,10 +37,14 @@ SAFE = {
     "numpy._core.numeric": {"_frombuffer"},
     "lightgbm.basic": {"Booster"},
     "lightgbm.sklearn": {"LGBMClassifier", "LGBMRegressor"},
+    "pitwall.horizon": {"Direct"},
     "pitwall.pits": {"PitTable"},
     "pitwall.predict": {"CLogit", "GBM", "GRUNet", "Grid", "Leader", "basis_full", "basis_rankgap"},
     "pitwall.sim.agent": {"Agent"},
     "pitwall.sim.race": {"Parameters"},
+    "pitwall.undercut": {"Line"},
+    "sklearn.linear_model._huber": {"HuberRegressor"},
+    "sklearn.preprocessing._label": {"LabelEncoder"},
 }
 MAX_MODEL = 100_000_000  # bytes. The largest file today has 0.9 MB
 

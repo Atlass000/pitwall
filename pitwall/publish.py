@@ -5,7 +5,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from .config import FORECASTS, REPORTS, STORE, forecasts_current, load_model
+from .config import FORECASTS, REPORTS, RULE, STORE, forecasts_current, load_model
 from .features import dataset
 from .pits import PitModel, PitTable, pit_scores, study_v6
 from .pits import study as pit_study
@@ -49,7 +49,8 @@ def live_rows(races, bundle=None, stopping=None):
 
 
 def main():
-    data = dataset()
+    data = dataset()  # the inputs the models were fitted with. Scores and fits stay on them
+    shown = {(d["season"], d["round"]): d for d in dataset(rule=RULE)}  # the snapshots that the pages use
     bundle = load_model("race_frozen.pkl")
     name = bundle["chosen"]
     dev = [d for d in data if d["season"] <= 2024]
@@ -65,14 +66,14 @@ def main():
             nested[m] += [race_scores(p, d)["nll"] for p, d in zip(apply_temperature(preds[m], held, temps[m]), held)]
             seen[m] += [(p["win"], d) for p, d in zip(preds[m], held)]
         pit_dev += [pit_scores(d, pit.predict(d), preds["GRU"][i]["pit"]) for i, d in enumerate(held)]
-        out += [rows(d, preds[name][i], temps[name], preds["RankGap"][i], temps["RankGap"], stopping.predict(d), f"{name}, trained on the {train} races before this block")
-                for i, d in enumerate(held)]
+        for d in (shown[h["season"], h["round"]] for h in held):
+            out.append(rows(d, fit[name].predict(d), temps[name], fit["RankGap"].predict(d), temps["RankGap"], stopping.predict(d), f"{name}, trained on the {train} races before this block"))
     report = {m: dict(nll=float(np.mean(v)), vs_baseline=paired(v, nested["RankGap"])) for m, v in nested.items()}
     a = np.array(pit_dev)
     report["pit"] = dict(gru=float(a[:, 0].mean()), table=float(a[:, 1].mean()), gru_vs_table=paired(a[:, 0], a[:, 1]))
     (REPORTS / "nested_2024.json").write_text(json.dumps(report, indent=1))
     pit, stopping = PitTable().fit(dev), PitModel().fit(dev)
-    out.append(live_rows([d for d in data if d["season"] >= 2025], bundle, stopping))
+    out.append(live_rows([d for d in shown.values() if d["season"] >= 2025], bundle, stopping))
     frame = pd.concat(out, ignore_index=True)
     (STORE / "published").mkdir(parents=True, exist_ok=True)
     frame.to_parquet(STORE / "published" / "forecasts.parquet", compression="zstd", index=False)

@@ -20,7 +20,7 @@ from . import __version__, research, routes_cfd, routes_circuit, routes_data, ro
 from . import season as season_mod
 from . import state as race_state
 from .checks import Code, Codes, Round, Season, refused, refused_body, refused_socket
-from .config import MODELS, REPORTS, ROOT, STORE, InputError, forecasts_current, load_model
+from .config import MODELS, REPORTS, ROOT, RULE, STORE, InputError, forecasts_current, load_model
 from .engineering import BOUNDS
 from .features import FEATURES, form_table, frames, race_arrays, scheduled
 from .limits import brief, costly, remembered, shared
@@ -121,7 +121,7 @@ def race_frames(season, rd):
     entries = results[(results.season == season) & (results["round"] == rd) & ~results.status.isin(["Did not start", "Withdrew"])]
     form = form_table(results)
     total = scheduled(e.circuit, e.get("planned"))
-    d = frames(entries, laps, e.circuit, form[form.order == season * 100 + rd], total=total)
+    d = frames(entries, laps, e.circuit, form[form.order == season * 100 + rd], total=total, rule=RULE)
     d["start"] = laps.date_start.min()
     d["timeline"] = race_timeline(int(e.session_key), laps, d, int(e.distance), total)
     for name in ("X", "order", "alive", "cut", "pit_next"):  # the snapshot at the flag is a result, not a forecast
@@ -133,7 +133,7 @@ def race_frames(season, rd):
 
 def race_timeline(key, laps, d, completed, total):
     """States and distances of one archived race, in seconds from lights out."""
-    end, _, _ = race_arrays(laps, d["numbers"])
+    end, _, _ = race_arrays(laps, d["numbers"], either=True)
     first = np.nanmin(np.where(np.isfinite(end), end, np.inf), 0)[1:completed + 1]
     first = first[np.isfinite(first)]
     since = lambda s: (pd.to_datetime(s, utc=True) - d["start"]).dt.total_seconds()

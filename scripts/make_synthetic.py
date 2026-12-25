@@ -71,6 +71,7 @@ def race(rd, laps, cars, story, seed=0):
 
 
 def main(folder, cases=CASES):
+    from pitwall.config import RULE
     from pitwall.etl import neutral_windows
     from pitwall.features import dataset
     from pitwall.publish import live_rows
@@ -94,7 +95,7 @@ def main(folder, cases=CASES):
         for file in sorted((folder / "tables").glob("*.parquet")):
             con.execute(f'CREATE TABLE "{file.stem}" AS SELECT * FROM read_parquet(?)', [str(file)])
     (folder / "quality.json").write_text('{"synthetic": true, "rows": {}, "issues": [], "coverage": []}')
-    live_rows(dataset(folder)).to_parquet(folder / "published" / "forecasts.parquet", index=False)
+    live_rows(dataset(folder, rule=RULE)).to_parquet(folder / "published" / "forecasts.parquet", index=False)
     (folder / "SYNTHETIC.txt").write_text("Random numbers made by scripts/make_synthetic.py. Not Formula 1 data.\n")
     print(f"{len(cases)} synthetic races in {folder}")
 
