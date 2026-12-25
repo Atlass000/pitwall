@@ -123,7 +123,7 @@ def simulate(year, after, draws=1000, drift=SETTINGS["drift"], team_drift=SETTIN
 def champions(year):
     t = rules.tables()
     pick = lambda name, col: str(t[name][(t[name].year == year) & (t[name].position_number == 1)][col].iloc[0])
-    return dict(driver=pick("driver_standings", "driver_id"), team=pick("constructor_standings", "team"))
+    return dict(driver=pick("driver_standings", "driver_id"), team=pick("constructor_standings", "team") if year >= 1958 else None)
 
 
 BINS = np.array([1e-9, .05, .1, .2, .3, .5, .75, 1.])
