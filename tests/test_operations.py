@@ -496,6 +496,7 @@ def test_tasks_need_setup_and_keep_a_log(desk, monkeypatch, capsys):
 
 def test_questions_and_exit_codes_pass_through(home):
     """The data tasks ask before a download. The question must reach the reader, and the answer the program."""
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)  # a shell that starts the tests in the background turns Ctrl+C off for all programs below it
     module = home / "pitwall" / "train.py"
     keep = module.read_bytes() if module.exists() else None
     module.write_text("import sys\nprint('Eğitim', flush=True)\nx = input('Continue? ')\nprint('got', x)\nsys.exit(7 if x == 'evet' else 0)\n", encoding="utf8")
@@ -515,6 +516,7 @@ def test_questions_and_exit_codes_pass_through(home):
             code, rest = ends(p)
             assert code == 130 and "Run it again to go on" in rest and "Yeniden çalıştırınca" in rest
     finally:
+        signal.signal(signal.SIGINT, before)
         module.unlink()
         if keep:
             module.write_bytes(keep)
