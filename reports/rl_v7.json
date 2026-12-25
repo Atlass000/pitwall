@@ -826,6 +826,150 @@
      "races_better": 0,
      "races": 41
     }
+   },
+   "stops 5 s dearer than told": {
+    "Dynamic programming, reacts": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "races_better": 0,
+     "races": 41
+    },
+    "Dynamic programming, fixed": {
+     "mean": 0.20097560975609766,
+     "low": 0.1586991869918699,
+     "high": 0.246829268292683,
+     "races_better": 3,
+     "races": 41
+    },
+    "Rule by hand": {
+     "mean": 0.223739837398374,
+     "low": 0.11771544715447158,
+     "high": 0.34471544715447144,
+     "races_better": 11,
+     "races": 41
+    },
+    "PPO": {
+     "mean": 0.45160975609756104,
+     "low": 0.3456569105691059,
+     "high": 0.5588699186991871,
+     "races_better": 4,
+     "races": 41
+    },
+    "One stop at half distance": {
+     "mean": 0.5479674796747968,
+     "low": 0.3473170731707317,
+     "high": 0.8569186991869921,
+     "races_better": 1,
+     "races": 41
+    },
+    "DQN": {
+     "mean": 0.9018211382113821,
+     "low": 0.7942430894308945,
+     "high": 1.018640650406504,
+     "races_better": 0,
+     "races": 41
+    },
+    "Dueling DQN": {
+     "mean": 0.9739512195121952,
+     "low": 0.8219471544715448,
+     "high": 1.1499203252032522,
+     "races_better": 0,
+     "races": 41
+    },
+    "Double DQN": {
+     "mean": 1.063121951219512,
+     "low": 0.9301130081300814,
+     "high": 1.2143756097560972,
+     "races_better": 0,
+     "races": 41
+    },
+    "Imitation": {
+     "mean": 2.5366178861788615,
+     "low": 2.3997024390243897,
+     "high": 2.6850121951219514,
+     "races_better": 0,
+     "races": 41
+    },
+    "Offline": {
+     "mean": 4.316227642276423,
+     "low": 3.987116260162601,
+     "high": 4.641953658536585,
+     "races_better": 0,
+     "races": 41
+    }
+   },
+   "wear levels off": {
+    "PPO": {
+     "mean": -0.009528455284552923,
+     "low": -0.11466829268292703,
+     "high": 0.0882934959349592,
+     "races_better": 24,
+     "races": 41
+    },
+    "Dynamic programming, reacts": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "races_better": 0,
+     "races": 41
+    },
+    "Rule by hand": {
+     "mean": 0.07349593495934949,
+     "low": -0.01707317073170733,
+     "high": 0.1712235772357724,
+     "races_better": 17,
+     "races": 41
+    },
+    "Dynamic programming, fixed": {
+     "mean": 0.21398373983739832,
+     "low": 0.16569105691056915,
+     "high": 0.2632520325203252,
+     "races_better": 2,
+     "races": 41
+    },
+    "DQN": {
+     "mean": 0.32380487804878066,
+     "low": 0.22763902439024453,
+     "high": 0.4239365853658537,
+     "races_better": 4,
+     "races": 41
+    },
+    "One stop at half distance": {
+     "mean": 0.4921951219512195,
+     "low": 0.31804878048780505,
+     "high": 0.7593577235772357,
+     "races_better": 1,
+     "races": 41
+    },
+    "Dueling DQN": {
+     "mean": 0.5375284552845526,
+     "low": 0.4160325203252032,
+     "high": 0.6738878048780484,
+     "races_better": 2,
+     "races": 41
+    },
+    "Double DQN": {
+     "mean": 0.5759349593495937,
+     "low": 0.4590886178861791,
+     "high": 0.700065853658537,
+     "races_better": 2,
+     "races": 41
+    },
+    "Offline": {
+     "mean": 1.7675772357723578,
+     "low": 1.5752821138211388,
+     "high": 1.9735634146341465,
+     "races_better": 0,
+     "races": 41
+    },
+    "Imitation": {
+     "mean": 2.3262764227642276,
+     "low": 2.2064390243902436,
+     "high": 2.448619512195122,
+     "races_better": 0,
+     "races": 41
+    }
    }
   }
  }

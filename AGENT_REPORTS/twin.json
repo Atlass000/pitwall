@@ -89,9 +89,11 @@
    "commands": [
     "python -m pitwall.sim.full_study title"
    ],
-   "tests": [],
+   "tests": [
+    "python -m pytest -q tests/test_full_race.py"
+   ],
    "results": "Two examples in the report",
-   "limitations": "Not scored against history. No endpoint, no automated test of its own",
+   "limitations": "Two examples, not scored against history. No endpoint",
    "next": "Endpoint if the page needs it"
   },
   {
@@ -112,8 +114,108 @@
     "python -m pytest -q tests/test_full_race.py"
    ],
    "results": "Endpoint tested. TypeScript check passes",
-   "limitations": "TwinView is not wired and not seen in a browser",
+   "limitations": "TwinView is not wired in main.tsx. Looked at once at 1300 and 390 pixels with a temporary build, no browser errors, no automated browser test",
    "next": "Wire TwinView"
+  },
+  {
+   "id": "T-6",
+   "title": "Pit-stop environment, Gymnasium compatible",
+   "priority": "P0",
+   "dependencies": [
+    "T-1"
+   ],
+   "status": "TESTED",
+   "acceptance": "Legal masks, event rules, real service times, right endings, no look ahead",
+   "files": [
+    "pitwall/sim/env.py",
+    "pyproject.toml"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest -q tests/test_pit_env.py"
+   ],
+   "results": "15 tests pass, among them flag, retirement, shortened race and truncation",
+   "limitations": "gymnasium is an optional extra. Rain is possible but was not trained",
+   "next": ""
+  },
+  {
+   "id": "T-7",
+   "title": "Audit of the V6 agent and the V4 Double DQN",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Say what was right and wrong, with counts",
+   "files": [
+    "docs/REINFORCEMENT_LEARNING.md",
+    "reports/rl_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.sim.rl audit"
+   ],
+   "tests": [],
+   "results": "V6 agent: 2.6 stops, 13% in the last six laps. V4: 79 of 288 dry races on one compound",
+   "limitations": "",
+   "next": ""
+  },
+  {
+   "id": "T-8",
+   "title": "DQN, Double, Dueling, PPO, imitation, offline Q-learning",
+   "priority": "P0",
+   "dependencies": [
+    "T-6"
+   ],
+   "status": "TESTED",
+   "acceptance": "Five seeds each, plan committed before training",
+   "files": [
+    "pitwall/sim/rl.py"
+   ],
+   "commands": [
+    "python -m pitwall.sim.rl train"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_rl.py"
+   ],
+   "results": "Trained on 2023 and 2024 grids. Weights only in local/rl",
+   "limitations": "One set of settings, one pilot on training races. A better tuned learner may do better",
+   "next": ""
+  },
+  {
+   "id": "T-9",
+   "title": "Comparison with planners, rules, teams and Monte Carlo search",
+   "priority": "P0",
+   "dependencies": [
+    "T-8"
+   ],
+   "status": "TESTED",
+   "acceptance": "41 held-out races, paired luck, race intervals",
+   "files": [
+    "reports/rl_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.sim.rl compare stress"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_rl.py"
+   ],
+   "results": "No learner beats dynamic programming. PPO +0.46 places (+0.39 to +0.54), Q-learning about +0.85, imitation +1.77, offline +3.74",
+   "limitations": "Simulated only. With wear that levels off, PPO and dynamic programming are level",
+   "next": "Give the planner a wear curve"
+  },
+  {
+   "id": "T-10",
+   "title": "Several learning agents",
+   "priority": "P2",
+   "dependencies": [
+    "T-9"
+   ],
+   "status": "NOT_STARTED",
+   "acceptance": "Only if justified",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "Not justified: one learner is behind an exact plan, and passing is one of the failed checks of the simulator",
+   "next": "Repair passing first"
   }
  ],
  "blockers": [],
@@ -138,6 +240,20 @@
    "reason": "It would add assumed heat and wear numbers and no measured information",
    "alternatives": [
     "Lap time from pitwall/engineering"
+   ]
+  },
+  {
+   "decision": "No learned policy in the app",
+   "reason": "None beats dynamic programming",
+   "alternatives": [
+    "Show PPO for comparison"
+   ]
+  },
+  {
+   "decision": "gymnasium as extra `rl`",
+   "reason": "The app does not need it",
+   "alternatives": [
+    "Runtime dependency"
    ]
   }
  ]

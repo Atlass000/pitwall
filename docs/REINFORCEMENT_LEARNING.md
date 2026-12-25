@@ -22,6 +22,8 @@ Code: `pitwall/sim/env.py` (the environment), `pitwall/sim/rl.py` (methods and c
 
 The plan above was committed before the first training run. One pilot on training races only came between the plan and the comparison: 300 against 900 training groups, one seed, scored on 24 other draws of the training grids. Rule for it, written before the second half was known: each family (Q-learning, PPO) keeps the length with the better average place.
 
+Before that pilot there was a first trial with 100 groups, also on training grids, to see that the code learns. After it the planned 400 groups became 300, only to save time.
+
 Everything below came after the scores.
 
 ## Result
@@ -76,14 +78,25 @@ One race per event with one car, 150 draws, in a simulator that was changed with
 
 | Policy | Passing half as easy | Stops 5 s dearer | Wear levels off |
 |---|---|---|---|
-STRESS
+| Dynamic programming, fixed | +0.20 (+0.15 to +0.26) | +0.20 (+0.16 to +0.25) | +0.21 (+0.17 to +0.26) |
+| Rule by hand | +0.21 (+0.11 to +0.32) | +0.22 (+0.12 to +0.34) | +0.07 (-0.02 to +0.17) |
+| PPO | +0.45 (+0.35 to +0.55) | +0.45 (+0.35 to +0.56) | -0.01 (-0.11 to +0.09) |
+| One stop at half distance | +0.55 (+0.35 to +0.85) | +0.55 (+0.35 to +0.86) | +0.49 (+0.32 to +0.76) |
+| Dueling DQN | +0.85 (+0.72 to +1.00) | +0.97 (+0.82 to +1.15) | +0.54 (+0.42 to +0.67) |
+| DQN | +0.86 (+0.75 to +0.98) | +0.90 (+0.79 to +1.02) | +0.32 (+0.23 to +0.42) |
+| Double DQN | +0.94 (+0.82 to +1.07) | +1.06 (+0.93 to +1.21) | +0.58 (+0.46 to +0.70) |
+| Imitation | +2.33 (+2.20 to +2.48) | +2.54 (+2.40 to +2.69) | +2.33 (+2.21 to +2.45) |
+| Offline | +4.38 (+4.04 to +4.71) | +4.32 (+3.99 to +4.64) | +1.77 (+1.58 to +1.97) |
+
+- **When wear levels off, which is what `docs/TYRES.md` measures, PPO and dynamic programming finish level.** The planner believes in a straight line, so this is probably a weakness of the planner's cost model and not a discovery by PPO, which was told and trained on the same straight line. The hand-written rule is nearly level too.
+- Harder passing and dearer stops change little. No learned policy lives from one of these three settings: none is ahead in the main comparison, and none falls far back.
 
 ## Audit of the older learners
 
 **The pit agent of version 6** (`agent.py`). Right: final places as reward, the two-compound rule, the same luck for all strategies, a published defeat. Wrong:
 
-- It learned the value of "stay out" from races in which it later stopped at random, about once in 50 laps. So the value of staying contains the cost of bad later stops. In the simulator it makes 2.6 stops, one stop would do.
-- 13% of its stops fall in the last six laps, mostly the forced one. It was forced in only three laps before the end, when the rule could have pushed it earlier.
+- It learned the value of "stay out" from races in which it later stopped at random, about once in 50 laps. So the value of staying contains the cost of bad later stops. In the simulator it makes 2.6 stops, while a single stop at mid-race finishes better.
+- 13% of its stops fall in the last six laps. The rule forced it in only three laps before the end, which is the worst moment to pay for a stop.
 - It knew neither tyre wear, the cost of a stop nor how many rivals had stopped, and its rivals stopped at random moments.
 
 **The Double DQN of version 4** (`double_dqn.py`). Right: the choice by one network and the value by the other, no value after the last lap, the present weather only. Wrong:
@@ -94,7 +107,7 @@ STRESS
 
 ## Offline learning and several agents
 
-**Offline.** 46 real races give enough laps but few decisions: about 3 in 100 laps end with a stop, and none shows what another choice would have brought. The method prices choices that teams rarely made. So it learned that stopping is rare and puts it off. More laps of the same kind would not repair this.
+**Offline.** 46 real races give enough laps but few decisions: about 4 in 100 laps end with a stop, and none shows what another choice would have brought. The method prices choices that teams rarely made. So it learned that stopping is rare and puts it off. More laps of the same kind would not repair this.
 
 **Several learning agents: not done.** With one learner still far behind a plan that can be computed exactly, 20 learners would only add noise. It would become useful once passing and defending are modelled well enough that the answer of a rival matters, and today overtakes are one of the failed checks in `docs/SIMULATOR.md`.
 
