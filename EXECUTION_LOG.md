@@ -11,3 +11,4 @@ Times are UTC+3, 24 December 2026. The newest entry is last.
 7. Forecasts published again. `reports/nested_2024.json` and both pit reports came out identical to version 6.
 8. 348 tests pass with the private data, 1 skipped. 36 original tests pass. Browser scenario passes for four Monaco races and four synthetic races.
 9. Four agents started: data, machine learning, pages, platform.
+10. 25 December: a usage limit and two restarts of the workspace stopped the agents during the night. No committed work was lost. One SU2 run and one load test were cut off and are repeated. Agents resumed at 10:25.
