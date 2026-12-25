@@ -40,14 +40,14 @@ function Result({ d }: { d: Run }) {
   const lost = Object.entries(d.shares_mj).sort((a, b) => b[1] - a[1]), all = lost.reduce((s, x) => s + x[1], 0)
   const laps = Object.keys(d.speed).map(Number).sort((a, b) => a - b), length = d.distance[d.distance.length - 1]
   // Lap 1 starts from rest and a stop adds time. Both would flatten the rest of the curve.
-  const pace: Series = { name: 'Lap time', color: COLOURS[0], points: d.lap.map((l, j) => [l, l === 1 || d.stops.includes(l) ? null : c.time_s[j]]) }
+  const pace: Series = { name: 'Lap time', color: COLOURS[0], points: d.lap.map((l, j) => [l, l === 1 || d.stops.includes(l) || d.stops.includes(l - 1) ? null : c.time_s[j]]) }
   return <>
     <Panel title={d.finished ? `${d.planned} laps of ${venue(d.circuit)} in ${clock(d.total_s)}` : `${d.why}. ${last + 1} of ${d.planned} laps were finished`} kind="simulated" note={`One generic car alone on an estimated line. ${d.limitations[0]} ${d.limitations[4]}`}>
       <div className="facts"><div><b>{lapTime(d.fastest_s)}</b><span>fastest lap</span></div><div><b>{d.fuel_start_kg.toFixed(0)} kg</b><span>fuel at the start</span></div><div><b>{c.fuel_kg[last].toFixed(1)} kg</b><span>fuel left</span></div><div><b>{Math.max(...c.disc_front_max_c).toFixed(0)} °C</b><span>hottest front discs</span></div><div><b>{Math.min(...c.soc_min_mj).toFixed(1)} to {Math.max(...c.soc_max_mj).toFixed(1)} MJ</b><span>battery charge used, limit {d.limits.soc_mj} MJ</span></div></div>
       {!d.checks.ok && <p style={{ color: 'var(--alert)' }}>This run broke one of its own checks on energy, charge, grip or temperature. Do not use it.</p>}
     </Panel>
     <div className="cols">
-      {last > 0 && chart('Lap time, s', [pace], 1, `Fuel burn makes the car faster and tyre wear makes it slower. The first lap${d.stops.length ? ' and the lap with the stop are' : ' is'} left out of the line.`)}
+      {last > 0 && chart('Lap time, s', [pace], 1, `Fuel burn makes the car faster and tyre wear makes it slower. The first lap${d.stops.length ? ' and the laps into and out of the stop are' : ' is'} left out of the line.`)}
       {chart('Fuel, kg', [line('Fuel at the end of the lap', 'fuel_kg', 0)], 0, 'The tank is filled for the distance plus 1 kg. The driver never saves fuel.', true)}
       {chart('Electric energy per lap, MJ', [line('Used', 'deployed_mj', 0), line('Recharged', 'recharge_mj', 1), flat('Recharge limit', d.limits.recharge_mj)], 1, d.limits.curve === 'rev1' ? 'The special 2026 power curve for Monaco is applied: full power to 200 km/h, none from 300 km/h.' : d.limits.active_aero ? 'The wings open on straights of three seconds or more. The real zones are not in this project.' : 'The motor obeys the power limit of the chosen rules.', true)}
       {chart('Battery charge, MJ', [line('Highest in the lap', 'soc_max_mj', 0), line('At the line', 'soc_end_mj', 1), line('Lowest in the lap', 'soc_min_mj', 2)], 1, `The rules allow a swing of ${d.limits.soc_mj} MJ. The run may not leave it.`, true)}

@@ -81,7 +81,7 @@ CAR_NOTE = "Empty car: 800 kg (2025, Art. 4.1); 724 kg + 46 kg of tyres (2026, C
 LIMITATIONS = [
     "One car on an empty track: no traffic, safety car, driver errors, lift and coast or pace management.",
     "The line is estimated from a public outline and an assumed usable width. That width moves the lap by seconds.",
-    "Flat road. The real Monaco climbs about 40 m, which is not in this project's data.",
+    "Flat road. The real Monaco climbs and falls, but its heights are not in this project's data.",
     "No gears, so torque limits, shift losses and the engine curve are missing.",
     "Tyre, brake and battery temperatures come from assumed heat capacities and cooling. Trust their direction, not their value.",
     "The car data are from before 2014 (2025 car) or scaled from FIA percentages (2026 car). They describe no team.",
