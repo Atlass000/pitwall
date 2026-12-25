@@ -179,12 +179,15 @@ def test_plan_endpoint_on_real_laps(client):
     assert get(2025, 8, 78, "NOR").status_code == 422 and get(2025, 8, 40, "XXX").status_code == 404
     assert "wet-weather" in get(2025, 1, 20, "NOR").json()["advice"]["refused"] and "no tyre records" in get(2024, 8, 40, "LEC").json()["advice"]["refused"]
 
+    red = get(2026, 13, 3, "NOR").json()["advice"]  # the race is stopped here, so the plans start on the free set
+    assert red["red_flag"]["compound"] == "HARD" and red["red_flag"]["gain_s"] > 0 and red["plans"][0]["stops"][0]["lap"] > 20
+
 
 @real
-def test_the_future_cannot_change_the_plan(client, monkeypatch):
+@pytest.mark.parametrize("season, rd, lap, code", ((2026, 9, 14, "ANT"), (2025, 8, 40, "NOR"), (2026, 11, 40, "RUS")))
+def test_the_future_cannot_change_the_plan(client, monkeypatch, season, rd, lap, code):
     """Rewrite every lap, message, weather record and stint after the cut. The whole answer must stay the same."""
     from pitwall import api, routes_strategy
-    season, rd, lap, code = 2026, 9, 14, "ANT"
     routes_strategy.build.cache_clear()
     before, plain = routes_strategy.build(season, rd, lap, code), api.query
     d = api.race_frames(season, rd)

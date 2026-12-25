@@ -173,6 +173,8 @@ def advice(d, lap, row, car, tyre, slow, season, rd, wet_cars, rain):
     given = dict(lap=lap, total=total, costs=costs, rules=rules, tyre=tyre["compound"], age=tyre["age"], used=tyre["used"], sets=tyre["sets"])
     red = row["state"] in STOPPED
     change = planner.free_change(**given) if red and left > 0 else None
+    if change and change["compound"]:  # everything after the restart starts from the free set
+        given |= dict(tyre=change["compound"], age=0, used=[*tyre["used"], change["compound"]], sets=tyre["sets"] + 1)
     n = q["races"]
     out = dict(refused=None, **planner.advise(**given, slow=slow, spread=np.maximum(np.minimum(q["se"], [.02, .5, .5, .05, .05, .05]) * np.sqrt(n / (n + planner.WORTH)), [.002, .1, .1, .01, .01, .01])), red_flag=change)
     out["plans"] = out["plans"][:4]

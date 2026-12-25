@@ -20,6 +20,7 @@ const More = ({ title, rows }: { title: string; rows: string[] }) => <details><s
 function headline(a: Answer) {
   const { advice: v, code } = a
   if (v.refused) return 'No advice for this moment'
+  if (v.red_flag?.compound) return `Advice for ${code}: fit ${low(v.red_flag.compound)} tyres while the race is stopped`
   if (v.impossible) return `${code} can no longer meet the tyre rules`
   if (!v.step) return 'No stop is possible any more'
   if (v.step.stop) return `Advice for ${code}: stop next lap for ${low(v.step.compound!)} tyres`
@@ -49,12 +50,12 @@ function Should({ a }: { a: Answer }) {
   const v = a.advice, plans = (v.plans ?? []).slice(0, 3), w = v.window ?? [], near = w.filter((x) => x.loss_s <= 1)
   return <Panel title={headline(a)} kind="simulated">
     {v.refused ? <p>{v.refused}</p> : <>
-      {v.no_window && <p>{v.no_window}</p>}{v.impossible && <p>{v.impossible}</p>}
+      {v.no_window && <p>{v.red_flag?.compound ? 'After that: ' : ''}{v.no_window}</p>}{v.impossible && <p>{v.impossible}</p>}
       {v.step && !v.no_window && <p>{v.step.forced ? 'The tyre rules leave no other choice.' : v.step.stop ? `Waiting a lap longer costs ${v.step.better_by_s.toFixed(1)} s on average.` : `Stopping next lap would cost ${v.step.better_by_s.toFixed(1)} s more on average.`}</p>}
       {v.close_call && <p>The best plans are close. Uncertain tyre wear could turn the order around.</p>}
       {near.length > 0 && !v.no_window && <p>Useful window: lap {between(near[0].lap, near.at(-1)!.lap)}, within one second of the best.</p>}
       {(v.if_caution?.length ?? 0) > 0 && <p>If a safety car comes, stop {v.if_caution!.map((c) => `on lap ${between(c.first, c.last)} for ${low(c.compound)}`).join(', or ')}.</p>}
-      {v.red_flag && <p>The race is stopped. Changing tyres now costs no time. {v.red_flag.compound ? `Best choice: ${low(v.red_flag.compound)}${v.red_flag.gain_s != null ? `, ${v.red_flag.gain_s.toFixed(1)} s better than keeping the set` : ''}.` : 'Keeping this set is still best.'}</p>}
+      {v.red_flag && <p>The race is stopped. Changing tyres now costs no time. {v.red_flag.compound ? `Best choice: ${low(v.red_flag.compound)}${v.red_flag.gain_s != null ? `, ${v.red_flag.gain_s.toFixed(1)} s better than keeping the set` : ''}. The plans below start on that set.` : 'Keeping this set is still best.'}</p>}
       {v.rules?.special && <p>Special rule of this race: {v.rules.sets > 1 ? `at least ${v.rules.sets} sets of tyres.` : `no set may run more than ${v.rules.longest_life} laps.`} The archive confirms it.</p>}
       {v.warnings?.map((x) => <p key={x} style={{ color: 'var(--alert)' }}>{x}</p>)}
       <div className="scroll"><table><thead><tr><th>Plan fixed now</th><th>Extra time</th><th>80% range</th><th>Quickest in</th><th>Average finish</th></tr></thead><tbody>

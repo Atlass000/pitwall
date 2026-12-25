@@ -89,7 +89,7 @@ Development scores against the chained table. PR-AUC is the area under precision
 Staying out longer (overcut) is the same table with the sign turned: on average it loses. 40% of cars that started from behind were ahead after both stops. These are only pairs in which the other car answered within eight laps, so they are not a random sample.
 
 - A line in the laps until the answer beats "no gain" on the folds (-1.0 s, -1.6 to -0.5) and in 2025 (-0.8, -1.4 to -0.3). **In 2026 the gain is not certain**: -0.5 (-1.0 to +0.1). A single pair is still missed by 3 to 6 s.
-- The chance of being ahead afterwards beats the base rate in 2025 and **not in 2026** (Brier 0.214 against 0.217). It is still too high by about 0.15 for unlikely passes.
+- The chance of being ahead afterwards beats the base rate in 2025 and **not in 2026** (Brier 0.214 against 0.217). For unlikely passes it is still too high, by 0.15 on the folds and 0.2 in 2026.
 - **Double stack: no model beat "no extra cost"** on 88 cases, so none is used. Pit lane records of 2025 and 2026 do show a cost: the second car stood or queued 1.9 s longer in the median when it came in within 8 s (34 cases), and 0.1 s when it came later.
 - **Place after a stop** is missed by 0.7 places in 2026 and 1.0 in 2025, against 3.1 and 5.0 for "keeps its place".
 - **Traffic after a stop: failed.** The projected chance was worse than a fixed share in 2026 (Brier 0.221 against 0.188), so the page does not show it.
