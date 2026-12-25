@@ -32,6 +32,14 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 | D-4 ETL for whole races of telemetry | data | 16 of 16 tables equal. 78 laps x 20 cars: 6 s, 305 MB | Synthetic samples | Repeat with a real race |
 | D-5 Coverage and telemetry endpoints | data | Null inside a gap, 404 with a reason, complete laps as in version 6 | Distance across a gap is an estimate | Frontend uses /telemetry/{season}/{round} |
 | D-6 Coverage page | data | Opened in Chromium with a real and a synthetic store | Not wired. Only Chromium | Orchestrator wires it |
+| DRV-1 Lap and sector fingerprint per driver and race | drivers | 1,736 rows, 31 drivers, 91 of 93 races, 85,581 clean laps | No caution windows for 2023 and 2024, only the slow field. Wet laps: 3 races | Repeat when the missing records arrive |
+| DRV-2 Identification on unseen races, circuits, season and after a team change | drivers | Team-mate test 66.9% [58.0, 76.1], 66.4% [57.1, 75.7], 61.3% [52.9, 71.0], 60.3% [43.4, 79.3]. Signal beside the car: yes. Belongs to the driver: not shown | Eight pairs after a team change. 2025 and 2026 are used seasons | Score on 2027 with the two candidates named in the document |
+| DRV-3 How much of the fingerprint is the car | drivers | Car share 91% race pace, 92% qualifying, 97% defending, 100% passing. Team named in 31.5%, driver in 18.0% | Ten of nineteen inputs cannot be split | More seasons |
+| DRV-4 Exploratory look at 40 telemetry laps | drivers | 23 of 34 measures repeat within a car. Same car 3.4 km/h apart, others 4.9 to 5.0 | One race, 2 or 3 laps per car. Says nothing about driving style | Whole races of telemetry |
+| DRV-5 Endpoint and page part | drivers | Checked in Chromium at 1440 and 390 px in a temporary build | Not wired into the app | The orchestrator wires FingerprintView |
+| CHA-1 Points rules of every season against official totals | drivers | Drivers 1,683 of 1,683. Constructors 714 of 721, the rest are points taken away by decisions | Rules from general knowledge, supported by the agreement | None |
+| CHA-2 Title forecasts, drivers and constructors, 1958 to 2026 | drivers | Simulation minus gap rule: drivers -0.489 [-0.743, -0.268], constructors -0.266 [-0.451, -0.118] on the seasons never scored before | Settings come from 2004 to 2013. Calendars before 2020 as run | Decide whether the simulation becomes the default for drivers |
+| CHA-3 Errors in season.py | drivers | Planned calendar, ties by wins, fastest-lap point, cancelled sprints. Brier 0.086 to 0.084, 0.704 to 0.708, 0.230 to 0.225 | Still Grand Prix points only | None |
 | F-1 Timeline with zoom and one shared clock | frontend | 75 steps passed | Chromium only | Independent audit |
 | F-2 Multiview with saved layouts | frontend | 21 steps passed | Layouts are kept in this browser only | Independent audit |
 | F-3 Charts by lap and 3D circuit | frontend | All steps passed | Car places on the circuit are estimated from gaps. No measured positions exist | Independent audit |
@@ -93,6 +101,7 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 |---|---|---|---|---|
 | BE-13 PostgreSQL, login, tracker | backend | Decided against, see decisions | One user, read-only, one computer |  |
 | D-8 ETL tables for Q1 to Q3 and sprint results | data |  | No archived answer to take the form from. Not in the task's priorities | Add Jolpica qualifying and sprint to the plan |
+| DRV-6 UMAP and HDBSCAN pictures | drivers |  | Left out: about 20 drivers, and two PCA parts already hold only a quarter of the variation | None |
 | ML-13 Extra models: Temporal Fusion Transformer, unlabelled telemetry, Bayesian search | ml |  | Left out by the plan. Reasons in docs/PROTOCOL_V7_MODELS.md |  |
 | ML-14 Reliability by weather and circuit within a stage | ml |  | Log loss by weather, circuit and era exists. Splitting stages further leaves too few races |  |
 | P-10 OpenFOAM wing in three dimensions | physics |  | Not installed. Too costly for two shared cores | apt install openfoam on a larger machine |

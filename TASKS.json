@@ -593,6 +593,248 @@
   },
   {
    "version": 7,
+   "agent": "drivers",
+   "roles": [
+    "09",
+    "10"
+   ],
+   "id": "DRV-1",
+   "title": "Lap and sector fingerprint per driver and race",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Rule for laps written first, passes separated from stops, one row per car and race",
+   "files": [
+    "pitwall/fingerprint.py"
+   ],
+   "commands": [
+    "python -m pitwall.fingerprint_study"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_fingerprint.py"
+   ],
+   "results": "1,736 rows, 31 drivers, 91 of 93 races, 85,581 clean laps",
+   "limitations": "No caution windows for 2023 and 2024, only the slow field. Wet laps: 3 races",
+   "next": "Repeat when the missing records arrive"
+  },
+  {
+   "version": 7,
+   "agent": "drivers",
+   "roles": [
+    "09",
+    "10"
+   ],
+   "id": "DRV-2",
+   "title": "Identification on unseen races, circuits, season and after a team change",
+   "priority": "P0",
+   "dependencies": [
+    "DRV-1"
+   ],
+   "status": "TESTED",
+   "acceptance": "Criteria committed before scoring, choice on 2023 and 2024, intervals over races and pairs",
+   "files": [
+    "pitwall/fingerprint_study.py",
+    "reports/fingerprint_v7.json",
+    "docs/DRIVER_FINGERPRINT.md"
+   ],
+   "commands": [
+    "python -m pitwall.fingerprint_study"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_fingerprint.py"
+   ],
+   "results": "Team-mate test 66.9% [58.0, 76.1], 66.4% [57.1, 75.7], 61.3% [52.9, 71.0], 60.3% [43.4, 79.3]. Signal beside the car: yes. Belongs to the driver: not shown",
+   "limitations": "Eight pairs after a team change. 2025 and 2026 are used seasons",
+   "next": "Score on 2027 with the two candidates named in the document"
+  },
+  {
+   "version": 7,
+   "agent": "drivers",
+   "roles": [
+    "09",
+    "10"
+   ],
+   "id": "DRV-3",
+   "title": "How much of the fingerprint is the car",
+   "priority": "P0",
+   "dependencies": [
+    "DRV-1"
+   ],
+   "status": "TESTED",
+   "acceptance": "Variance split with intervals, team against driver recognition",
+   "files": [
+    "pitwall/fingerprint_study.py"
+   ],
+   "commands": [
+    "python -m pitwall.fingerprint_study"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_fingerprint.py"
+   ],
+   "results": "Car share 91% race pace, 92% qualifying, 97% defending, 100% passing. Team named in 31.5%, driver in 18.0%",
+   "limitations": "Ten of nineteen inputs cannot be split",
+   "next": "More seasons"
+  },
+  {
+   "version": 7,
+   "agent": "drivers",
+   "roles": [
+    "09",
+    "10"
+   ],
+   "id": "DRV-4",
+   "title": "Exploratory look at 40 telemetry laps",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Aligned by distance, sample size beside every number, no samples committed",
+   "files": [
+    "pitwall/telemetry_look.py",
+    "reports/telemetry_look_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.telemetry_look"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_fingerprint.py"
+   ],
+   "results": "23 of 34 measures repeat within a car. Same car 3.4 km/h apart, others 4.9 to 5.0",
+   "limitations": "One race, 2 or 3 laps per car. Says nothing about driving style",
+   "next": "Whole races of telemetry"
+  },
+  {
+   "version": 7,
+   "agent": "drivers",
+   "roles": [
+    "09",
+    "10"
+   ],
+   "id": "DRV-5",
+   "title": "Endpoint and page part",
+   "priority": "P0",
+   "dependencies": [
+    "DRV-2",
+    "DRV-3",
+    "DRV-4"
+   ],
+   "status": "TESTED",
+   "acceptance": "Labels, sample sizes, intervals and the warning are shown",
+   "files": [
+    "pitwall/routes_fingerprint.py",
+    "web/src/fingerprint.tsx"
+   ],
+   "commands": [
+    "npm run check"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_fingerprint.py"
+   ],
+   "results": "Checked in Chromium at 1440 and 390 px in a temporary build",
+   "limitations": "Not wired into the app",
+   "next": "The orchestrator wires FingerprintView"
+  },
+  {
+   "version": 7,
+   "agent": "drivers",
+   "roles": [
+    "09",
+    "10"
+   ],
+   "id": "DRV-6",
+   "title": "UMAP and HDBSCAN pictures",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "Pictures only, never evidence",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "Left out: about 20 drivers, and two PCA parts already hold only a quarter of the variation",
+   "next": "None"
+  },
+  {
+   "version": 7,
+   "agent": "drivers",
+   "roles": [
+    "09",
+    "10"
+   ],
+   "id": "CHA-1",
+   "title": "Points rules of every season against official totals",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Every total rebuilt or the difference explained",
+   "files": [
+    "pitwall/points.py"
+   ],
+   "commands": [
+    "python -m pitwall.title_study"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_season.py"
+   ],
+   "results": "Drivers 1,683 of 1,683. Constructors 714 of 721, the rest are points taken away by decisions",
+   "limitations": "Rules from general knowledge, supported by the agreement",
+   "next": "None"
+  },
+  {
+   "version": 7,
+   "agent": "drivers",
+   "roles": [
+    "09",
+    "10"
+   ],
+   "id": "CHA-2",
+   "title": "Title forecasts, drivers and constructors, 1958 to 2026",
+   "priority": "P0",
+   "dependencies": [
+    "CHA-1"
+   ],
+   "status": "TESTED",
+   "acceptance": "Walk forward, log loss, calibration, four stages, simple baselines, intervals over seasons",
+   "files": [
+    "pitwall/title_study.py",
+    "reports/championship_v7.json",
+    "docs/CHAMPIONSHIP.md"
+   ],
+   "commands": [
+    "python -m pitwall.title_study"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_season.py"
+   ],
+   "results": "Simulation minus gap rule: drivers -0.489 [-0.743, -0.268], constructors -0.266 [-0.451, -0.118] on the seasons never scored before",
+   "limitations": "Settings come from 2004 to 2013. Calendars before 2020 as run",
+   "next": "Decide whether the simulation becomes the default for drivers"
+  },
+  {
+   "version": 7,
+   "agent": "drivers",
+   "roles": [
+    "09",
+    "10"
+   ],
+   "id": "CHA-3",
+   "title": "Errors in season.py",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Each error has a test",
+   "files": [
+    "pitwall/season.py"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest -q tests/test_season.py"
+   ],
+   "results": "Planned calendar, ties by wins, fastest-lap point, cancelled sprints. Brier 0.086 to 0.084, 0.704 to 0.708, 0.230 to 0.225",
+   "limitations": "Still Grand Prix points only",
+   "next": "None"
+  },
+  {
+   "version": 7,
    "agent": "frontend",
    "roles": [
     "18",
