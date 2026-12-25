@@ -1,0 +1,118 @@
+[
+ {
+  "created_utc": "2026-12-24T20:28:06+00:00",
+  "code": "5f2883364435",
+  "load": "4.4 before, 8.4 after",
+  "held": "113 of 118",
+  "missed": {
+   "lap file p50": [
+    0.253,
+    0.1
+   ],
+   "laps p50": [
+    0.131,
+    0.1
+   ],
+   "page files p50": [
+    0.138,
+    0.1
+   ],
+   "title cold": [
+    10.101,
+    10.0
+   ],
+   "failed requests": [
+    1601,
+    0
+   ]
+  },
+  "status": {
+   "429": 1601,
+   "200": 5896,
+   "422": 3
+  },
+  "note": "Not usable. The time budget refused 1,601 of 7,500 requests with status 429. The budget was raised from 120 to 300 s for readers and is off in this test since then"
+ },
+ {
+  "created_utc": "2026-12-24T20:59:16+00:00",
+  "code": "61c852133fd5",
+  "load": "up to 11 during the run",
+  "held": "101 of 118",
+  "missed": {
+   "circuit cars p95": [
+    0.624,
+    0.5
+   ],
+   "explain p50": [
+    0.664,
+    0.25
+   ],
+   "explain p95": [
+    1.747,
+    1.0
+   ],
+   "explain p99": [
+    2.532,
+    2.0
+   ],
+   "lap file p50": [
+    0.551,
+    0.1
+   ],
+   "lap file p95": [
+    0.912,
+    0.5
+   ],
+   "lap model p50": [
+    16.402,
+    2.0
+   ],
+   "lap model p95": [
+    30.117,
+    5.0
+   ],
+   "lap model p99": [
+    31.164,
+    10.0
+   ],
+   "laps p50": [
+    0.264,
+    0.1
+   ],
+   "laps p95": [
+    0.51,
+    0.5
+   ],
+   "page files p50": [
+    0.104,
+    0.1
+   ],
+   "races p50": [
+    0.117,
+    0.1
+   ],
+   "simulator p50": [
+    16.859,
+    2.0
+   ],
+   "simulator p95": [
+    30.731,
+    5.0
+   ],
+   "simulator p99": [
+    39.961,
+    10.0
+   ],
+   "failed requests": [
+    1,
+    0
+   ]
+  },
+  "status": {
+   "200": 7482,
+   "422": 17,
+   "503": 1
+  },
+  "note": "One simulation was refused after waiting 30 s. Tests of the same project ran at the same time"
+ }
+]

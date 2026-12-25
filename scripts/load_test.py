@@ -251,16 +251,19 @@ def report(r):
            f"- Machine: {r['machine']['cpu']}, {r['machine']['memory_gb']} GB, {r['machine']['system']}. Other programs used it at the same time: load {r['machine']['load_before']} before and {r['machine']['load_after']} after. A laptop of today is faster.",
            f"- {r['requests']['measured']} measured requests from {r['readers']} readers at a time, after {r['requests']['warm_up']} to warm up. {r['requests']['after']} more followed to watch the memory. Seeds 1, 2 and 3. {r['requests_per_second']:.0f} requests a second.",
            f"- Start to first answer: {r['start_seconds']:.1f} s. Memory: {r['memory_mb']['start']:.0f} MB at the start, {r['memory_mb']['peak']:.0f} at the peak, {r['memory_mb']['after_measurement']:.0f} after the measurement and {r['memory_mb']['end']:.0f} at the end.",
-           "- The six readers never pause, so this is the server at its limit and not a normal evening. The time budget per address is switched off for the test. A first run with the budget on refused 1,601 of 7,500 requests with status 429, so its times for calculations were worthless and were thrown away. The limits were not changed.",
-           "- The title page now reads stored features. In the first run its cold start missed the limit (10.1 s against 10 s), because it built them from 30 years of results.",
-           f"- Failed requests: {r['failed']}. Answers by status: {', '.join(f'{k}: {v}' for k, v in sorted(r['status'].items()))}. Status 409 is a correct answer, for example when no tyre record exists.",
+           "- The six readers never pause, so this is the server at its limit and not a normal evening. Simulations and lap models share one lane on two cores, so one of 1 to 2 seconds waits for those of the others. The time budget per address is switched off for the test.",
+           f"- Failed requests: {r['failed']}. Answers by status: {', '.join(f'{k}: {v}' for k, v in sorted(r['status'].items()))}. Status 422 is a correct answer, for example when no legal plan fits any more.",
            *([f"- {r['replays']['readers']} WebSocket replays at the same time: messages came {s(max(r['replays']['late_p50'], 0))} late in the middle and {s(max(r['replays']['late_p95'], 0))} at P95."] if r["replays"] else []), "",
            "Warm: the same server under the full mix. Cold: the first question to a server that has just started.", "",
-           "| Request | Asked | P50 | P95 | P99 | Limit for P95 | Cold | Limit for cold |", "|---|---|---|---|---|---|---|---|"]
+           "| Request | Asked | P50 | P95 | P99 | Limits for P50, P95, P99 | Cold | Limit for cold |", "|---|---|---|---|---|---|---|---|"]
     for name, m in sorted(r["warm"].items(), key=lambda kv: -kv[1]["p95"]):
         limit, c = LIMITS[MIX[name][0]], r["cold"].get(name)
         mark = lambda v, lim: s(v) + ("" if v <= lim else " **over**")
-        out.append(f"| {name} | {m['count']} | {s(m['p50'])} | {mark(m['p95'], limit['p95'])} | {mark(m['p99'], limit['p99'])} | {s(limit['p95'])} | {mark(c['seconds'], limit['cold']) if c else '–'} | {s(limit['cold'])} |")
+        out.append(f"| {name} | {m['count']} | {mark(m['p50'], limit['p50'])} | {mark(m['p95'], limit['p95'])} | {mark(m['p99'], limit['p99'])} | {s(limit['p50'])}, {s(limit['p95'])}, {s(limit['p99'])} | {mark(c['seconds'], limit['cold']) if c else '–'} | {s(limit['cold'])} |")
+    file = REPORTS / "performance_v7_earlier.json"
+    if file.exists():
+        out += ["", "**Earlier full runs.** The limits were written before the first one and never changed.", "", "| Run | Load of the machine | Limits held | What happened |", "|---|---|---|---|"]
+        out += [f"| {x['created_utc'][:16].replace('T', ' ')} UTC | {x['load']} | {x['held']} | {x['note']} |" for x in json.loads(file.read_text(encoding="utf8"))]
     return "\n".join(out) + "\n"
 
 
