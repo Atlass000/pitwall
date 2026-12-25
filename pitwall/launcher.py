@@ -299,6 +299,24 @@ def module(name: str, *flags: str, writes: bool = False) -> Callable[[list[str]]
     return task
 
 
+def train(args: list[str]) -> int:
+    """Goes on with an interrupted training. --fresh begins again. The result is an experiment in local/train, the dashboard keeps its own model."""
+    if "--fresh" in args or {"--check", "--benchmark"} & set(args):
+        more = [a for a in args if a != "--fresh"]
+    else:
+        more = ["--resume", *args]
+    with alone("train"):
+        return module("train")(more)
+
+
+def bench(args: list[str]) -> int:
+    codes = [script("load_test.py")(args)]
+    if (ROOT / "pitwall" / "train.py").exists():
+        say("Şimdi işlemci ve varsa ekran kartı ölçülüyor.", "Now measuring the processor and, if there is one, the graphics card.")
+        codes.append(module("train", "--benchmark")([]))
+    return int(any(codes))
+
+
 def test(args: list[str]) -> int:
     py = python()
     codes = [run([py, "-m", "pytest", "-q", *args]), run([py, "-m", "unittest", "-q"])]
@@ -335,7 +353,7 @@ def backup(args: list[str]) -> int:
 TASKS: dict[str, tuple[Callable[[list[str]], int], str]] = dict(
     setup=(setup, "SETUP"), start=(start, "START"), stop=(stop, "STOP"), check=(check, "SYSTEM_CHECK"),
     update=(module("collector", "--run", writes=True), "UPDATE_DATA"), telemetry=(module("collector", "--telemetry", writes=True), "DOWNLOAD_TELEMETRY"), verify=(module("collector", "--verify"), "VERIFY_DATA"),
-    train=(module("train", writes=True), "TRAIN_MODELS"), test=(test, "RUN_TESTS"), endurance=(endurance, "RUN_ENDURANCE_TESTS"), bench=(script("load_test.py"), "RUN_BENCHMARKS"),
+    train=(train, "TRAIN_MODELS"), test=(test, "RUN_TESTS"), endurance=(endurance, "RUN_ENDURANCE_TESTS"), bench=(bench, "RUN_BENCHMARKS"),
     backup=(backup, "BACKUP"), release=(script("make_release.py"), "EXPORT_RELEASE"))
 
 

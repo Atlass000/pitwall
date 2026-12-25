@@ -1,5 +1,11 @@
 services:
   pitwall:
     build: .
-    ports: ["127.0.0.1:8765:8765"]
+    ports: ["127.0.0.1:8765:8765"] # this computer only. The app has no login
     volumes: ["./local:/app/local:ro"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    pids_limit: 200

@@ -17,4 +17,5 @@ RUN useradd --system pitwall
 USER pitwall
 ENV PITWALL_HOST=0.0.0.0
 EXPOSE 8765
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s CMD ["python", "-c", "import sys; from pitwall import system; sys.exit(not system.health(8765))"]
 CMD ["python", "-m", "pitwall.api"]
