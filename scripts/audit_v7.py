@@ -193,7 +193,193 @@ def scores():
     return out
 
 
-CHECKS = dict(scores=scores)
+# ---------------------------------------------------------------- stop within the next laps
+AHEAD = (1, 2, 3, 5, 10)
+
+
+def stop_inputs(X, alive, teams, total):
+    """The 17 inputs of the stop model, from the snapshots above."""
+    T, m, _ = X.shape
+    out = np.zeros((T, m, 17))
+    for t in range(T):
+        fresh = [alive[t, i] and X[t, i, 11] > (X[t - 2, i, 11] if t >= 2 else 0) for i in range(m)]
+        line = sorted(range(m), key=lambda i: X[t, i, 0] if alive[t, i] else 99)
+        for q, i in enumerate(line):
+            x = X[t, i]
+            mate = next((j for j in range(m) if j != i and teams[j] == teams[i]), None)
+            out[t, i] = [x[13], x[6], x[13] / total, x[3], x[2], sum(fresh) / max(alive[t].sum(), 1), x[5], x[8], x[19], max(x[19] - X[t - 1, i, 19], 0) if t else x[19],
+                         q > 0 and fresh[line[q - 1]], q + 1 < m and fresh[line[q + 1]], mate is not None and fresh[mate], x[11], x[11] == 0, x[12], x[0]]
+    return out
+
+
+def stop_truth(X, entries, laps, distance):
+    """[lap, car, 10]: does the car stop at the end of its j-th next lap? NaN when a retirement hides it."""
+    end, _, out = ends_of(laps[laps.driver_number.isin(entries.driver_number)])
+    broken = (entries.status.isin(["Retired", "Accident", "Undertray"]) | (entries.status.eq("Lapped") & ~entries.classified)).tolist()
+    y = np.full((distance - 1, len(entries), 10), np.nan)
+    for k in range(1, distance):
+        cut = min(e[k] for e in end.values() if k in e) + 30
+        for i, c in enumerate(entries.driver_number):
+            e = end.get(c, {})
+            done, final = max((a for a, t in e.items() if t <= cut), default=0), max(e, default=0)
+            for j in range(1, 11):
+                stop = done + j + 1 in out.get(c, ())
+                y[k - 1, i, j - 1] = 1. if stop else 0. if done + j < final or not broken[i] else np.nan
+    return y
+
+
+def within(y, n):
+    part = y[..., :n]
+    return np.where((part == 1).any(-1), 1., np.where(np.isnan(part).any(-1), np.nan, 0.))
+
+
+def everything():
+    """Own snapshots of all 93 races, in order."""
+    results, laps, races = table("results"), table("laps"), table("races").dropna(subset=["session_key"])
+    for r in races.sort_values(["season", "round"]).itertuples():
+        e = starters(results, r.season, r.round)
+        mine, n = laps[laps.session_key == r.session_key], int(e.laps.max())
+        X, alive = snapshots(e, mine, r.circuit, form_before(results, r.season, r.round), n)
+        yield dict(season=r.season, round=r.round, X=X, alive=alive, e=e, y=stop_truth(X, e, mine, n), total=PLANNED[r.circuit])
+
+
+def cells(X):
+    return np.minimum(X[..., 13] // 5, 8).astype(int), np.minimum(X[..., 5] * 5, 4).astype(int), X[..., 19].astype(int)
+
+
+def stops():
+    """Log loss of the stored stop model against a table of tyre age, race share and caution, chained lap by lap."""
+    from pitwall.config import load_model
+    model = load_model("stop_horizon.pkl")
+    races = list(everything())
+    past = [d for d in races if d["season"] <= 2024]
+    first = []
+    for d in past:  # one lap ahead, for cars whose next lap was timed
+        y = d["y"][..., 0].copy()
+        d["one"] = y
+        first.append(np.nanmean(np.where(d["alive"], y, np.nan)))
+    n, hit = np.full((9, 5, 2), 40.), np.full((9, 5, 2), 40 * np.mean(first))
+    for d in past:
+        ok = np.isfinite(d["one"]) & d["alive"]
+        for a, b, c, v in zip(*(q[ok] for q in cells(d["X"])), d["one"][ok]):
+            n[a, b, c] += 1
+            hit[a, b, c] += v
+    rate = hit / n
+    claimed, out = json.loads((ROOT / "reports" / "strategy_v7.json").read_text())["forecast"], {}
+    for season in (2025, 2026):
+        mine, base = {h: [] for h in AHEAD}, {h: [] for h in AHEAD}
+        for d in (d for d in races if d["season"] == season):
+            X, room = d["X"], np.maximum(d["X"][:, 0, 6] - 1, 0)
+            x = stop_inputs(X, d["alive"], d["e"].constructor.tolist(), d["total"])
+            p = np.stack([m.predict_proba(x.reshape(-1, 17))[:, 1].reshape(x.shape[:2]) for m in model.models], -1)
+            stay, chain = np.ones(X.shape[:2]), []
+            for j in range(10):
+                z = X.copy()
+                z[..., 13] += j
+                z[..., 5] = np.minimum(z[..., 5] + j / d["total"], 1)
+                stay = stay * (1 - rate[cells(z)] * (j + 1 <= room)[:, None])
+                chain.append(1 - stay)
+            use = d["alive"] & (room > 0)[:, None]
+            for h, col in zip(AHEAD, range(5)):
+                y = within(d["y"], h)
+                ok = use & np.isfinite(y)
+                for box, q in ((mine, p[..., :col + 1].max(-1)), (base, chain[h - 1])):
+                    q = np.clip(q[ok], 1e-4, 1 - 1e-4)
+                    box[h].append(float(-(y[ok] * np.log(q) + (1 - y[ok]) * np.log(1 - q)).mean()))
+        out[season] = {h: dict(claimed=claimed[str(season)]["quality"][str(h)]["log_loss"], rebuilt=float(np.mean(mine[h])), table_claimed=claimed[str(season)]["quality"][str(h)]["table"], table_rebuilt=float(np.mean(base[h]))) for h in AHEAD}
+    return out
+
+
+# ---------------------------------------------------------------- the next compound
+DRY = ["SOFT", "MEDIUM", "HARD"]
+
+
+def cautions():
+    """(session, kind, start, end) from the messages alone."""
+    rows = []
+    for key, g in table("race_control").sort_values("date").groupby("session_key"):
+        on = {}
+
+        def shut(kind, t, on=on, key=key):
+            if kind in on:
+                rows.append((key, kind, on.pop(kind), t))
+        for m in g.itertuples():
+            text = str(m.message).upper()
+            if m.category == "SafetyCar":
+                kind = "VSC" if "VSC" in text or "VIRTUAL" in text else "SC"
+                if "DEPLOYED" in text:
+                    if kind == "SC":
+                        shut("VSC", m.date)
+                    on.setdefault(kind, m.date)
+                elif "ENDING" in text or "IN THIS LAP" in text:
+                    shut(kind, m.date)
+            elif m.flag == "RED" or text.startswith("RED FLAG"):
+                shut("SC", m.date)
+                shut("VSC", m.date)
+                on.setdefault("RED", m.date)
+            elif "RED" in on and (text == "SESSION STARTED" or m.flag == "GREEN"):
+                shut("RED", m.date)
+            elif m.flag == "CHEQUERED":
+                for kind in list(on):
+                    shut(kind, m.date)
+        for kind in list(on):
+            shut(kind, g.date.max())
+    return rows
+
+
+def compound():
+    """Which dry set comes next: counts by present set, need of a second compound and share of the race left. 2026, from earlier races only."""
+    results, races = table("results"), table("races").dropna(subset=["session_key"])
+    stints, laps, windows = table("stints"), table("laps"), cautions()
+    lap = {(a, b, c): (t, d) for a, b, c, t, d in zip(laps.session_key, laps.driver_number, laps.lap_number, laps.date_start, laps.lap_duration)}
+    rows = []
+    for r in races.sort_values(["season", "round"]).itertuples():
+        field = results[(results.season == r.season) & (results["round"] == r.round)].set_index("driver_number")
+        red = [(a, b) for k, kind, a, b in windows if k == r.session_key and kind == "RED"]
+        for car, g in stints[(stints.session_key == r.session_key) & (stints.lap_end >= stints.lap_start)].sort_values("stint_number").groupby("driver_number"):
+            if car not in field.index or not field.laps[car]:
+                continue
+            sets = []
+            for s in g.itertuples():
+                old = sets[-1] if sets else None
+                if old and s.compound == old["c"] and s.tyre_age_at_start > 0 and s.tyre_age_at_start == old["age"] + old["raw"] - old["from"] + 1:
+                    old.update(raw=s.lap_end, age=s.tyre_age_at_start, **{"from": s.lap_start})
+                else:
+                    sets.append(dict(c=s.compound, start=s.lap_start, raw=s.lap_end, age=s.tyre_age_at_start, **{"from": s.lap_start}))
+            for a, b in zip(sets, sets[1:]):
+                last = min(a["raw"], field.laps[car])
+                if a["c"] not in DRY or b["c"] not in DRY or last < a["start"]:
+                    continue
+                t, d = lap.get((r.session_key, car, last), (pd.NaT, np.nan))
+                stop = t + pd.Timedelta(seconds=(d if d == d else 120) + 20)
+                if any(t < e and stop > s for s, e in red):
+                    continue
+                used = set(g.compound[g.lap_start <= last])
+                left = (PLANNED[r.circuit] - last) / PLANNED[r.circuit]
+                rows.append((r.season * 100 + r.round, DRY.index(a["c"]), DRY.index(b["c"]), len(used & set(DRY)) < 2 and used <= set(DRY), sum(left >= v for v in (.25, .45, .65))))
+    f = np.array(rows, int)
+    loss, right, plain = [], 0, 0
+    for race in sorted({r for r in f[:, 0] if r > 202600}):
+        past, now = f[f[:, 0] < race], f[f[:, 0] == race]
+        common = np.bincount(past[:, 2], minlength=3) + 1.
+        again = ((past[:, 1] == past[:, 2]).sum() + 1) / (len(past) + 3)
+        one = []
+        for _, a, b, must, share in now:
+            q = np.where(np.arange(3) == a, 0, common)
+            q = q / q.sum() * (1 - again)
+            q[a] = again
+            c = np.bincount(past[(past[:, 1] == a) & (past[:, 3] == must) & (past[:, 4] == share), 2], minlength=3)
+            p = (c + 12 * q) / (c.sum() + 12)
+            one.append(-np.log(p[b]))
+            right += p.argmax() == b
+            plain += q.argmax() == b
+        loss.append(np.mean(one))
+    n = int((f[:, 0] > 202600).sum())
+    c = json.loads((ROOT / "reports" / "strategy_v7.json").read_text())["compound"]["2026"]
+    return dict(stops=dict(claimed=c["stops"], rebuilt=n), log_loss=dict(claimed=c["log_loss"]["counts"], rebuilt=float(np.mean(loss))), right=dict(claimed=c["hit_rate"]["counts"], rebuilt=right / n), other_common=dict(claimed=c["hit_rate"]["other_common"], rebuilt=plain / n))
+
+
+CHECKS = dict(scores=scores, stops=stops, compound=compound)
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or list(CHECKS):
