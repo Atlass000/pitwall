@@ -12,3 +12,9 @@ Times are UTC+3, 24 December 2026. The newest entry is last.
 8. 348 tests pass with the private data, 1 skipped. 36 original tests pass. Browser scenario passes for four Monaco races and four synthetic races.
 9. Four agents started: data, machine learning, pages, platform.
 10. 25 December: a usage limit and two restarts of the workspace stopped the agents during the night. No committed work was lost. One SU2 run and one load test were cut off and are repeated. Agents resumed at 10:25.
+11. 25 December: strategy, physics, data, machine learning and platform work merged. The agent for the pages was stopped by the user before its report. Its commits were complete, its tests were run again here.
+12. 25 December, 11:18 to 22:47: work stood still, usage limit. Two agents (simulator with learning agents, driver fingerprint with championship) went on after it.
+13. 25 December, 23:15: an independent auditor started, who had written none of the code. 26 December, 01:35: report with one high finding, the look-ahead on the strategy pages. Fixed the same night, the auditor's tests stay in the suite.
+14. 26 December: store rebuilt beside the old one. 15 of 16 tables equal, three cells of `classified` changed as intended. Published forecasts identical.
+15. 26 December: 833 tests pass with the private data, 2 skipped. 36 original tests and 31 page tests pass. All browser tests and the load test repeated on the final build.
+16. 26 December: installation from the release archive into an empty folder with spaces and Turkish letters. It showed two tests that depended on this workspace. Both were corrected.

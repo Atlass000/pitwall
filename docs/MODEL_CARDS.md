@@ -40,7 +40,7 @@ Ridge regression of clean-lap pace on driver and car-season. Drivers who never c
 2025 and 2026 are used seasons, so scores on them are development work.
 
 ### Stop within 1 to 10 laps (`stop_horizon.pkl`)
-Boosted trees, one model per horizon, from the same inputs as the next-lap pit model. Trained on 2023 and 2024. Mean log loss 0.314 against 0.331 for a tyre-age table on the folds. It forecasts what teams do and is no advice. It sees no weather. Details: [STRATEGY_V7.md](STRATEGY_V7.md).
+Boosted trees, one model per horizon, from the same inputs as the next-lap pit model. Trained on 2023 and 2024. Mean log loss 0.314 against 0.331 for a tyre-age table on the folds. In 2025 and 2026 the gain at five laps is 0.007 and 0.011, and both intervals include zero. It forecasts what teams do and is no advice. It sees no weather. Details: [STRATEGY_V7.md](STRATEGY_V7.md).
 
 ### Gain of stopping first (`first_stop.pkl`)
 A robust line in the laps between two stops, from 2023 and 2024. Mean error 6.1 s on the folds, 3.4 s in 2025 and 4.5 s in 2026. For 2026 the interval against "no gain" includes zero.

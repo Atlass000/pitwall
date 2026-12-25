@@ -22,7 +22,7 @@ The gain is not all due to the network. A linear model with the same inputs did 
 | Question | Answer |
 |---|---|
 | Does one of 14 other model types beat the network? | No. The network stays. It is too careful near the flag: one lap from the end it loses to position and gap ([comparison](docs/MODEL_COMPARISON_REPORT.md)) |
-| Can a stop be forecast? | Yes, better than a tyre-age table: 0.314 against 0.331 on the 2023 and 2024 folds ([strategy](docs/STRATEGY_V7.md)) |
+| Can a stop be forecast? | A little better than a tyre-age table: 0.314 against 0.331 on the 2023 and 2024 folds. In 2025 and 2026 the gain is smaller and the interval at five laps includes zero ([strategy](docs/STRATEGY_V7.md)) |
 | Does the pit advice beat the teams? | In a calculation, by 5.1 s in 2026 (10.2 s better to 0.1 s worse). It is not shown to beat one stop at half distance |
 | Is there a driver fingerprint? | Team-mates can be told apart in 67% of unseen races. That the pattern moves with a driver to another car is not shown, and most of it is the car ([study](docs/DRIVER_FINGERPRINT.md)) |
 | Is the race simulator better than looking at the grid? | Not measurably in 2025 or 2026 ([simulator](docs/SIMULATOR.md)) |
