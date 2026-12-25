@@ -13,7 +13,7 @@ type Answer = { code: string; lap: number; total: number; laps_to_go: number; po
   evidence: Record<'forecast' | 'advice' | 'neighbours', string[]>; limits: string[] }
 
 const low = (c: string) => c.toLowerCase()
-const describe = (s: Stop[]) => (s.length ? s.map((x) => `lap ${x.lap}, ${low(x.compound)}`).join('; then ') : 'No more stops')
+const describe = (s: Stop[]) => (s.length ? s.map((x) => `lap ${x.lap} ${low(x.compound)}`).join(', ') : 'No more stops')
 const between = (a: number, b: number) => (a === b ? `${a}` : `${a} to ${b}`)
 const More = ({ title, rows }: { title: string; rows: string[] }) => <details><summary>{title}</summary><ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: '.9rem' }}>{rows.map((r) => <li key={r}>{r}</li>)}</ul></details>
 
@@ -46,7 +46,7 @@ export function PlanView({ races, sel, pick }: { races: RaceItem[]; sel: Sel; pi
 
 /** The advice: what the car should do. */
 function Should({ a }: { a: Answer }) {
-  const v = a.advice, plans = v.plans ?? [], w = v.window ?? [], near = w.filter((x) => x.loss_s <= 1)
+  const v = a.advice, plans = (v.plans ?? []).slice(0, 3), w = v.window ?? [], near = w.filter((x) => x.loss_s <= 1)
   return <Panel title={headline(a)} kind="simulated">
     {v.refused ? <p>{v.refused}</p> : <>
       {v.no_window && <p>{v.no_window}</p>}{v.impossible && <p>{v.impossible}</p>}
@@ -57,8 +57,8 @@ function Should({ a }: { a: Answer }) {
       {v.red_flag && <p>The race is stopped. Changing tyres now costs no time. {v.red_flag.compound ? `Best choice: ${low(v.red_flag.compound)}${v.red_flag.gain_s != null ? `, ${v.red_flag.gain_s.toFixed(1)} s better than keeping the set` : ''}.` : 'Keeping this set is still best.'}</p>}
       {v.rules?.special && <p>Special rule of this race: {v.rules.sets > 1 ? `at least ${v.rules.sets} sets of tyres.` : `no set may run more than ${v.rules.longest_life} laps.`} The archive confirms it.</p>}
       {v.warnings?.map((x) => <p key={x} style={{ color: 'var(--alert)' }}>{x}</p>)}
-      <div className="scroll"><table><thead><tr><th>Plan fixed now</th><th>Extra time</th><th>80% range</th><th>Quickest in</th><th>Average finish</th><th>80% range</th></tr></thead><tbody>
-        {plans.map((p, k) => <tr key={k}><td>{describe(p.stops)}</td><td>{k ? `${signed(p.delta_s, 1)} s` : 'best'}</td><td>{k ? `${signed(p.low_s, 1)} to ${signed(p.high_s, 1)} s` : '–'}</td><td>{pct(p.quickest_share)} of runs</td><td>{p.place.toFixed(1)}</td><td>{between(p.place_low, p.place_high)}</td></tr>)}</tbody></table></div>
+      <div className="scroll"><table><thead><tr><th>Plan fixed now</th><th>Extra time</th><th>80% range</th><th>Quickest in</th><th>Average finish</th></tr></thead><tbody>
+        {plans.map((p, k) => <tr key={k}><td>{describe(p.stops)}</td><td>{k ? `${signed(p.delta_s, 1)} s` : 'best'}</td><td>{k ? `${signed(p.low_s, 1)} to ${signed(p.high_s, 1)} s` : '–'}</td><td>{pct(p.quickest_share)}</td><td>{p.place.toFixed(1)} <span className="soft">({between(p.place_low, p.place_high)})</span></td></tr>)}</tbody></table></div>
       {w.length > 2 && plans[0].stops.length > 0 && <Lines series={[{ name: 'Time lost', color: 'var(--simulated)', points: w.map((x) => [x.lap, x.loss_s]) }]} x={[w[0].lap, w.at(-1)!.lap]} height={170} xLabel="First stop on lap" format={(x) => x.toFixed(0) + ' s'} label="Time lost by moving the first stop" zero />}
       {v.inputs && <p className="note">Estimated from {v.inputs.races_learned_from} earlier races: a stop costs {v.inputs.pit_loss_s.toFixed(1)} s, or {v.inputs.pit_loss_caution_s.toFixed(1)} s under caution. Wear per lap: {Object.entries(v.inputs.wear_s_per_lap).map(([c, s]) => `${low(c)} ${s.toFixed(3)} s`).join(', ')}. Fuel and track together: {signed(v.inputs.fuel_and_track_s_per_lap, 3)} s per lap. Fuel load is never observed.</p>}</>}
     <More title="How good is this advice?" rows={a.evidence.advice} />
@@ -81,7 +81,7 @@ function Will({ a }: { a: Answer }) {
 function Out({ a }: { a: Answer }) {
   const p = a.pit
   return <Panel title="After a stop next lap" kind={p.refused ? undefined : 'estimated'} note={p.refused ? undefined : 'From the gaps at this moment. Whether the car then gets stuck in traffic could not be forecast better than by a fixed share, so it is not shown.'}>
-    {p.refused ? <p>{p.refused}</p> : <div className="facts"><div><b>{p.loss_s.toFixed(1)} s</b><span>cost of the stop{p.under_caution ? ' under caution' : ''}, mostly {p.low_s.toFixed(0)} to {p.high_s.toFixed(0)}</span></div><div><b>P{a.position}</b><span>now</span></div><div><b>P{p.place_after}</b><span>on return, mostly {between(p.best, p.worst)}</span></div></div>}
+    {p.refused ? <p>{p.refused}</p> : <div className="facts"><div><b>{p.loss_s.toFixed(1)} s</b><span>cost of the stop{p.under_caution ? ' under caution' : ''}, mostly {p.low_s.toFixed(0)} to {p.high_s.toFixed(0)}</span></div><div><b>P{a.position}</b><span>now, measured</span></div><div><b>P{p.place_after}</b><span>on return, mostly {between(p.best, p.worst)}</span></div></div>}
   </Panel>
 }
 
