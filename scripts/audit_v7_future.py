@@ -75,7 +75,8 @@ def world(source, target, season, rd, lap):
     res.loc[ran, "status"], res.loc[ran, "classified"], res.loc[ran, "race_time_ms"] = "Finished", True, np.nan
     later = lambda f: (f.season > season) | ((f.season == season) & (f["round"] > rd))
     dropped = set(races[later(races)].session_key.dropna().astype(int))
-    t["results"] = res[~later(res)]  # the calendar stays: it was known
+    t["results"] = res[~later(res)]
+    races.loc[later(races), "session_key"] = pd.NA  # the calendar stays, because it was known
     for name in t:
         if name not in ("sessions", "races") and "session_key" in t[name]:
             t[name] = t[name][~t[name].session_key.isin(dropped)]
