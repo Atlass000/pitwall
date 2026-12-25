@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Numbers, Panel, Pick, Scroll, State, pct, signed, useApi, useWidth, type Kind } from './ui'
 
 type Score = { mate: number; mate_races: [number, number]; mate_pairs: [number, number]; meetings: number; pairs: number; top1: number; top1_races: [number, number]; chance: number; races: number }
-type Share = { car_share: number | null; low: number; high: number; pairs: number; meetings: number }
+type Share = { repeats: number; car_share: number | null; low: number; high: number; pairs: number; meetings: number }
 type All = {
   kind: Kind; status: string; warning: string; seasons: number[]; meaning: Record<string, string>; features: Record<'pace' | 'style' | 'car', string[]>
   data: { rows: number; races: number; drivers: number; used_laps: number }
@@ -77,17 +77,19 @@ function Dots({ all, a, b, view, names, meaning }: { all: Driver[]; a: Driver; b
 function Alike({ d, code, pick }: { d: Year; code: string; pick: (c: string) => void }) {
   const { codes, distance: m, groups } = d.likeness, k = codes.indexOf(code), most = Math.max(...m.flat())
   const near = k < 0 ? [] : codes.map((c, i) => ({ c, v: m[k][i] })).filter((x) => x.c !== code).sort((p, q) => p.v - q.v).slice(0, 3)
-  return <Panel title="Who looks alike" kind="estimated" note={`Average difference of the inputs, in units of the usual scatter from race to race. A light field means alike. Team-mates mirror each other here, so they are never close. ${groups.k} groups were tried: ${groups.stability < 0.5 ? 'they fall apart when the races are drawn again, so none are shown' : 'they hold when the races are drawn again'} (agreement ${groups.stability.toFixed(2)} of 1).`}>
+  return <Panel title="Who looks alike" kind="estimated" note={`Average difference of the inputs, in units of the usual scatter from race to race. A light field means alike. Team-mates mirror each other here, so they are never close. The best split has ${groups.k} groups, ${groups.stability < 0.5 ? 'but it falls apart when the races are drawn again, so it is not shown' : 'and it holds when the races are drawn again'} (agreement ${groups.stability.toFixed(2)} of 1).`}>
     {near.length > 0 && <p>Closest to {code}: {near.map((x) => `${x.c} (${x.v.toFixed(2)})`).join(', ')}.</p>}
     <Scroll><table aria-label="Difference between drivers" style={{ fontSize: '.72rem' }}><thead><tr><th />{codes.map((c) => <th key={c} style={{ padding: 2, textAlign: 'center' }}>{c}</th>)}</tr></thead><tbody>
       {codes.map((r, i) => <tr key={r} className={r === code ? 'on' : ''}><td style={{ padding: 2 }}><button className="code" onClick={() => pick(r)} aria-label={`Show ${r}`}>{r}</button></td>{codes.map((c, j) => <td key={c} title={`${r} and ${c}: ${m[i][j].toFixed(2)}`} style={{ padding: 2, textAlign: 'center', background: i === j ? undefined : `color-mix(in srgb, var(--estimated) ${Math.round(55 * (1 - m[i][j] / most))}%, var(--ground))` }}>{i === j ? '' : m[i][j].toFixed(1)}</td>)}</tr>)}</tbody></table></Scroll></Panel>
 }
 
 function CarShare({ d }: { d: All }) {
-  const rows = Object.entries(d.variance).filter(([, v]) => v.car_share != null).sort(([, a], [, b]) => b.car_share! - a.car_share!)
-  return <Panel title="How much of each number is the car" kind={d.kind} note="What team-mates share, as a part of everything that repeats from race to race. The rest divides team-mates. 95% intervals draw the pairs of team-mates again. A wide interval means that the data cannot tell.">
-    <Scroll><table><thead><tr><th>Input</th><th className="l">Car</th><th>Share</th><th>95% interval</th><th>Pairs</th></tr></thead><tbody>{rows.map(([n, v]) => <tr key={n} title={d.meaning[n]}><td>{NAME[n] ?? n}</td>
-      <td className="l" style={{ minWidth: 120 }}><svg width="120" height="12" aria-hidden="true"><rect width="120" height="12" fill="var(--ground)" /><rect width={120 * v.car_share!} height="12" fill="var(--estimated)" /></svg></td><td>{pct(v.car_share!)}</td><td>{range([v.low, v.high])}</td><td>{v.pairs}</td></tr>)}</tbody></table></Scroll></Panel>
+  const all = Object.entries(d.variance).filter(([, v]) => v.car_share != null).sort(([, a], [, b]) => b.car_share! - a.car_share!)
+  const told = ([, v]: [string, Share]) => v.high - v.low < 0.5 && v.repeats >= 0.02, rows = all.filter(told), open = all.filter((x) => !told(x))
+  return <Panel title="How much of each number is the car" kind={d.kind} note="Car: what team-mates share, as a part of everything that repeats from race to race. The rest divides team-mates. Repeats: how much of the variation comes back at all. What is left is the luck of a race. 95% intervals draw the pairs of team-mates again.">
+    <Scroll><table><thead><tr><th>Input</th><th className="l">Car</th><th>Share</th><th>95% interval</th><th>Repeats</th><th>Pairs</th></tr></thead><tbody>{rows.map(([n, v]) => <tr key={n} title={d.meaning[n]}><td>{NAME[n] ?? n}</td>
+      <td className="l" style={{ minWidth: 120 }}><svg width="120" height="12" aria-hidden="true"><rect width="120" height="12" fill="var(--ground)" /><rect width={120 * v.car_share!} height="12" fill="var(--estimated)" /></svg></td><td>{pct(v.car_share!)}</td><td>{range([v.low, v.high])}</td><td>{pct(v.repeats)}</td><td>{v.pairs}</td></tr>)}</tbody></table></Scroll>
+    {open.length > 0 && <p className="soft">The data cannot tell for: {open.map(([n]) => (NAME[n] ?? n).toLowerCase()).join(', ')}.</p>}</Panel>
 }
 
 const MEASURE: Record<string, [string, string]> = { brake_before: ['Brake on before the corner', 'm'], full_after: ['Full throttle after it', 'm'], slowest: ['Slowest speed', 'km/h'], gear: ['Lowest gear', ''], rpm: ['Lowest engine speed', 'rpm'] }

@@ -266,7 +266,7 @@ def variance(t, columns, draws=400, seed=6):
             a, b, _ = parts(q)
             if a + b:
                 share.append(a / (a + b))
-        out[c] = dict(car=car, driver=driver, race_to_race=noise, car_share=car / (car + driver) if car + driver else None, low=float(np.percentile(share, 2.5)), high=float(np.percentile(share, 97.5)), pairs=len(blocks), meetings=len(p))
+        out[c] = dict(car=car, driver=driver, race_to_race=noise, repeats=(car + driver) / (car + driver + noise), car_share=car / (car + driver) if car + driver else None, low=float(np.percentile(share, 2.5)), high=float(np.percentile(share, 97.5)), pairs=len(blocks), meetings=len(p))
     return out
 
 
