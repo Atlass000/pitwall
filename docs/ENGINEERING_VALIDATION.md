@@ -42,8 +42,8 @@ The long runs test the arithmetic. No real car carries 173 kg of fuel. Memory st
   The independent checks are the limits below and the closed-form tests.
 - **Limits.** Grip use stays under 1.004 and brake use under 1.002 of what the tyres allow. Engine and motor stay within
   100 W of their limits. Recharge and charge never leave the rules.
-- **At Monaco the battery is never short.** It fills up on every lap, so recharging is refused, and a clever plan gains
-  nothing over using the motor whenever possible (0.002 s over a 2025 race).
+- **At Monaco the battery is never short.** It fills up on every lap, so recharging is refused, and the optimised plan
+  gains nothing. Using the motor whenever possible is 0.01 s (2025) and 0.21 s (2026) quicker over the race.
 - **No drift.** With weightless fuel and lasting tyres, lap 150 differs from lap 50 by less than 0.0000001 s.
 - **Heat** settles within about five laps. 2025: tyres 77 to 112 C, front discs up to 689 C. 2026: rear discs only 150 to
   300 C, because the motor does much of their work. The values rest on assumed cooling.

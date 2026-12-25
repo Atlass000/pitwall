@@ -90,3 +90,15 @@ def test_wing_pressure_adds_up_to_the_reported_lift(stored):
         dx, mid = np.diff(np.r_[x, x[0]]), (cp + np.roll(cp, -1)) / 2
         lift = abs(np.sum(mid * dx))
         assert lift == pytest.approx(abs(c["cl"]), rel=.02), c["id"]
+
+
+def test_finer_meshes_near_the_road(stored):
+    """Two extra meshes. They must meet the same rule, agree with their own pressures, and change less than the step before."""
+    extra = json.loads((OUT / "refinement.json").read_text())
+    old = {(c["height"], c["scale"]): c for c in stored["cases"] if c["kind"] == "ground"}
+    assert extra["repeat"]["cl"] == pytest.approx(old[.06, 1.4]["cl"], rel=1e-6)
+    for c in extra["cases"]:
+        assert c["mesh"]["ok"] and c["residual_drop_orders"] >= solver.MIN_DROP and max(c["drift"].values()) <= solver.MAX_DRIFT
+        assert c["pressure_lift"] == pytest.approx(abs(c["cl"]), rel=.02)
+        coarse, fine = (old[c["height"], s]["cl"] for s in (1.4, 1.))
+        assert abs(c["cl"] / fine - 1) < abs(fine / coarse - 1) / 2
