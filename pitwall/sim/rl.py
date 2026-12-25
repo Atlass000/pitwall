@@ -26,7 +26,8 @@ FOLDER = LOCAL / "rl"
 SEEDS = (0, 1, 2, 3, 4)
 METHODS = ("DQN", "Double DQN", "Dueling DQN", "PPO", "Imitation", "Offline")
 HIDDEN, BATCH = 64, 64        # races played side by side
-GROUPS = 300                  # training races of each online method, times BATCH
+GROUPS = 300                  # training races of Q-learning, times BATCH
+LONGER = 900                  # of PPO. Both lengths follow the rule in docs/REINFORCEMENT_LEARNING.md
 SCALE = 5.                    # places per unit of reward
 DRAWS = 300
 REFERENCE = "Dynamic programming, reacts"
@@ -271,7 +272,7 @@ def train_offline(seed, log=None, steps=8000, alpha=1.):
     return q, []
 
 
-TRAIN = {"DQN": train_dqn, "Double DQN": lambda s, **k: train_dqn(s, double=True, **k), "Dueling DQN": lambda s, **k: train_dqn(s, double=True, dueling=True, **k), "PPO": train_ppo, "Imitation": train_imitation, "Offline": train_offline}
+TRAIN = {"DQN": train_dqn, "Double DQN": lambda s, **k: train_dqn(s, double=True, **k), "Dueling DQN": lambda s, **k: train_dqn(s, double=True, dueling=True, **k), "PPO": lambda s, **k: train_ppo(s, groups=LONGER, **k), "Imitation": train_imitation, "Offline": train_offline}
 SHAPES = {"DQN": (IN, 6), "Double DQN": (IN, 6), "Dueling DQN": (IN, 6, True), "PPO": (IN, 6), "Imitation": (len(env.SIMPLE), 1), "Offline": (len(env.SIMPLE), 2)}
 
 
@@ -488,7 +489,7 @@ def train(log=print):
             k = max(len(curve) // 10, 1)
             book.setdefault(name, {})[str(s)] = dict(seconds=round(time.time() - t), weights=sum(v.numel() for v in m.parameters()), places_gained=[round(float(np.mean(curve[i:i + k])), 2) for i in range(0, len(curve), k)])
             log(f"{name} seed {s}: {time.time() - t:.0f} s")
-            note(training=book, training_setup=dict(races=GROUPS * BATCH, laps_from_real_races=len(real_laps()["a"]), layers=[HIDDEN, HIDDEN], seeds=len(SEEDS)))
+            note(training=book, training_setup=dict(pilot={"note": "average place on 24 training grids, one seed", "Double DQN, 300 groups": 8.94, "Double DQN, 900 groups": 9.42, "PPO, 300 groups": 8.65, "PPO, 900 groups": 8.62, "Dynamic programming, reacts": 8.08}, races=GROUPS * BATCH, races_ppo=LONGER * BATCH, laps_from_real_races=len(real_laps()["a"]), layers=[HIDDEN, HIDDEN], seeds=len(SEEDS)))
 
 
 def compare():
