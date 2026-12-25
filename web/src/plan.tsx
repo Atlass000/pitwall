@@ -1,6 +1,8 @@
 import { Lines, Panel, Pick, State, Tyre, pct, signed, useApi } from './ui'
 import { lapRange, within } from './laps'
-import { Clock, RacePicker, type RaceData, type RaceItem, type Sel } from './race'
+import { Clock, RacePicker, useRace } from './clock'
+import type { RaceItem } from './data'
+import { clock, useClock } from './store'
 
 type Stop = { lap: number; compound: string }
 type Plan = { stops: Stop[]; delta_s: number; low_s: number; high_s: number; quickest_share: number; place: number; place_low: number; place_high: number }
@@ -27,17 +29,17 @@ function headline(a: Answer) {
   return v.no_window ? `Advice for ${code}: stay out to the flag` : `Advice for ${code}: stay out for now`
 }
 
-export function PlanView({ races, sel, pick }: { races: RaceItem[]; sel: Sel; pick: (p: Partial<Sel>) => void }) {
-  const race = useApi<RaceData>(`/races/${sel.season}/${sel.round}`), d = race.data
+export function PlanView({ races }: { races: RaceItem[] }) {
+  const { sel, playing } = useClock(), { d, r, error: failed, again } = useRace(sel)
   const range: [number, number] = d ? lapRange(d.timeline, 'forecast') : [1, 1], lap = within(sel.lap, range)
   const live = d ? d.codes.filter((_, j) => d.alive[lap - 1][j]).sort((a, b) => d.order[lap - 1][d.codes.indexOf(a)] - d.order[lap - 1][d.codes.indexOf(b)]) : []
   const code = live.includes(sel.code) ? sel.code : live[0]
-  const { data: a, error } = useApi<Answer>(d && code ? `/plan/${sel.season}/${sel.round}?lap=${lap}&code=${code}` : null)
+  const { data: a, error } = useApi<Answer>(d && code && !playing ? `/plan/${sel.season}/${sel.round}?lap=${lap}&code=${code}` : null, undefined, { wait: 200, slot: 'plan' })
   return <>
-    <div className="bar"><RacePicker races={races} sel={sel} pick={pick} />{d && <Pick label="Driver" value={code} options={live.map((c) => [c, c])} onChange={(v) => pick({ code: v })} />}</div>
-    {!d ? <State error={race.error} what="Loading the race" /> : <>
-      <section className="panel"><Clock d={d} lap={lap} range={range} pick={pick} /></section>
-      {!a ? <State error={error} what="Working out the plan" /> : <>
+    <div className="bar"><RacePicker races={races} sel={sel} />{d && <Pick label="Driver" value={code} options={live.map((c) => [c, c])} onChange={(v) => clock.pick({ code: v })} />}</div>
+    {!d ? <State error={failed} what="Loading the race" again={again} /> : <>
+      <Clock key={`${sel.season}/${sel.round}`} d={d} r={r} range={range} car={d.codes.indexOf(code)} />
+      {playing ? <Panel title="The plan" kind="simulated"><p className="note">The replay is running. Pause it to work out the plan from this lap.</p></Panel> : !a ? <State error={error} what="Working out the plan" /> : <>
         <div className="cols"><Should a={a} /><Will a={a} /></div>
         <div className="cols"><Out a={a} /><Near a={a} /></div>
         <Panel title="What this leaves out"><ul style={{ margin: 0, paddingLeft: 18 }}>{a.limits.map((x) => <li key={x}>{x}</li>)}</ul></Panel></>}

@@ -106,13 +106,14 @@
     "version": 1,
     "sha256": "238f2e5f72d66c36648a5c982259f578f8b05ac16e50d99041713afc84d1a4bf",
     "bytes": 1160275,
-    "created_utc": null,
+    "created_utc": "2026-12-24T20:54:21+00:00",
     "data": "races of 2023 and 2024",
     "scores": {
      "log loss 2025, stop on the next lap": 0.1342,
      "log loss 2026, stop on the next lap": 0.1473
     },
-    "note": "In use before the registry."
+    "note": "Chance of a stop within 1 to 10 laps. docs/STRATEGY_V7.md",
+    "code": "da52ac4"
    }
   ],
   "switches": [
@@ -130,13 +131,14 @@
     "version": 1,
     "sha256": "0fc4442c4aa2af6b0dec53ab222d01ce062b0b3f4082676af1407be16cf22249",
     "bytes": 20806,
-    "created_utc": null,
+    "created_utc": "2026-12-24T20:54:21+00:00",
     "data": "stops of 2023 and 2024",
     "scores": {
      "error in seconds 2025": 3.433,
      "error in seconds 2026": 4.495
     },
-    "note": "In use before the registry."
+    "note": "Seconds gained by stopping first. docs/STRATEGY_V7.md",
+    "code": "da52ac4"
    }
   ],
   "switches": [

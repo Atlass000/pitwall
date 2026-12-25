@@ -3,6 +3,7 @@
 python tests/browser_monaco.py [output folder] [season] [chromium|firefox|webkit] [round of another race, for example a synthetic one]
 """
 import json
+import os
 import re
 import sys
 import time
@@ -11,7 +12,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-URL = "http://127.0.0.1:8765/"
+URL = os.getenv("PITWALL_URL", "http://127.0.0.1:8765/")
 SIZES = ((1920, 1080), (1536, 864), (1440, 900), (1366, 768), (1024, 768), (768, 1024), (390, 844))
 
 
@@ -113,7 +114,7 @@ def main(out="monaco", season="2025", engine="chromium", rd=None):
             page.goto(f"{URL}#circuit/{season}/{rd}/{laps - 2}/")
             page.reload()
             page.wait_for_selector("canvas")
-            page.get_by_label("Playing speed").select_option("3")
+            page.get_by_label("Playing speed").select_option(label="3 s a lap")
             page.get_by_role("button", name="Play", exact=True).click()
             on_lap(laps)
             page.wait_for_timeout(500)
