@@ -26,6 +26,7 @@
 - "Python bulunamadı": Python'u kurun, dosyayı yeniden açın.
 - "Pitwall açık": Veri işlemlerinden önce `STOP.cmd` çalıştırın.
 - Windows "bilgisayarınızı korudu" derse: Dosyayı güvendiğiniz bir yerden aldıysanız "Ek bilgi" ve "Yine de çalıştır" seçin.
+- Çıkış kodları: 0 tamam, 1 hata, 2 onaylanmadı veya yanlış seçenek, 3 erken durdu (yeniden çalıştırın), 130 siz durdurdunuz.
 - Bütün kayıtlar `local\logs` klasöründedir. Yardım isterken son dosyayı gönderin.
 
 ## English
@@ -38,7 +39,7 @@
 4. Double-click `START.cmd`. The browser opens http://127.0.0.1:8765/
 5. Run `STOP.cmd` or close the START window to end it.
 
-The table above lists the other files. `UPDATE_DATA` and `DOWNLOAD_TELEMETRY` show the size and ask first. `TRAIN_MODELS` trains an experiment and never replaces the dashboard's model. `BACKUP.cmd restore FILE` restores a backup and keeps what was there. Logs are in `local\logs`.
+The table above lists the other files. `UPDATE_DATA` and `DOWNLOAD_TELEMETRY` show the size and ask first. `TRAIN_MODELS` trains an experiment and never replaces the dashboard's model. `BACKUP.cmd restore FILE` restores a backup and keeps what was there. Logs are in `local\logs`. Exit codes: 0 done, 1 failed, 2 not agreed or wrong option, 3 stopped early (run it again), 130 stopped by you.
 
 **Graphics card, optional.** `SETUP.cmd gpu` installs the NVIDIA build of PyTorch, about 3 GB. It has not been tried on a real card. If it fails, use the command from [pytorch.org](https://pytorch.org/get-started/locally/) with `.venv\Scripts\python.exe -m` in front.
 

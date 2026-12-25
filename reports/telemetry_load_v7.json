@@ -1,0 +1,206 @@
+[
+ {
+  "what": "SYNTHETIC telemetry",
+  "laps": 78,
+  "cars": 20,
+  "races": 1,
+  "generated_s": 5.2,
+  "sent_mb": 156.5,
+  "raw_mb": 10.1,
+  "first_build": {
+   "seconds": 6.0,
+   "peak_mb": 305,
+   "rows": {
+    "car_data": 470478,
+    "location": 490692
+   },
+   "reused": 0
+  },
+  "second_build": {
+   "seconds": 0.6,
+   "peak_mb": 258,
+   "rows": {
+    "car_data": 470478,
+    "location": 490692
+   },
+   "reused": 3
+  },
+  "parquet_mb": {
+   "car_data": 4.8,
+   "location": 6.5
+  },
+  "database_mb": 11.0,
+  "samples_checked": 126211,
+  "pages": {
+   "coverage": {
+    "first_ms": 440,
+    "then_ms": 31,
+    "kb": 3
+   },
+   "weekend": {
+    "first_ms": 166,
+    "then_ms": 3,
+    "kb": 11
+   },
+   "laps_of_the_race": {
+    "first_ms": 8,
+    "then_ms": 9,
+    "kb": 48
+   },
+   "list_of_laps": {
+    "first_ms": 40,
+    "then_ms": 30,
+    "kb": 22
+   },
+   "first_lap": {
+    "first_ms": 106,
+    "then_ms": 4,
+    "kb": 14
+   },
+   "last_lap": {
+    "first_ms": 107,
+    "then_ms": 3,
+    "kb": 13
+   },
+   "last_lap_complete": true,
+   "last_lap_length_m": 3337.6,
+   "peak_mb": 228
+  }
+ },
+ {
+  "what": "SYNTHETIC telemetry",
+  "laps": 78,
+  "cars": 20,
+  "races": 6,
+  "generated_s": 28.6,
+  "sent_mb": 938.8,
+  "raw_mb": 60.8,
+  "first_build": {
+   "seconds": 33.0,
+   "peak_mb": 418,
+   "rows": {
+    "car_data": 2822868,
+    "location": 2944152
+   },
+   "reused": 0
+  },
+  "second_build": {
+   "seconds": 2.5,
+   "peak_mb": 391,
+   "rows": {
+    "car_data": 2822868,
+    "location": 2944152
+   },
+   "reused": 18
+  },
+  "parquet_mb": {
+   "car_data": 28.7,
+   "location": 38.3
+  },
+  "database_mb": 46.1,
+  "samples_checked": 126211,
+  "pages": {
+   "coverage": {
+    "first_ms": 576,
+    "then_ms": 22,
+    "kb": 7
+   },
+   "weekend": {
+    "first_ms": 125,
+    "then_ms": 2,
+    "kb": 11
+   },
+   "laps_of_the_race": {
+    "first_ms": 8,
+    "then_ms": 8,
+    "kb": 48
+   },
+   "list_of_laps": {
+    "first_ms": 53,
+    "then_ms": 49,
+    "kb": 130
+   },
+   "first_lap": {
+    "first_ms": 118,
+    "then_ms": 4,
+    "kb": 14
+   },
+   "last_lap": {
+    "first_ms": 112,
+    "then_ms": 3,
+    "kb": 13
+   },
+   "last_lap_complete": true,
+   "last_lap_length_m": 3337.6,
+   "peak_mb": 247
+  }
+ },
+ {
+  "what": "SYNTHETIC telemetry",
+  "laps": 150,
+  "cars": 26,
+  "races": 1,
+  "generated_s": 10.8,
+  "sent_mb": 377.1,
+  "raw_mb": 24.8,
+  "first_build": {
+   "seconds": 11.8,
+   "peak_mb": 392,
+   "rows": {
+    "car_data": 1131921,
+    "location": 1180603
+   },
+   "reused": 0
+  },
+  "second_build": {
+   "seconds": 1.0,
+   "peak_mb": 330,
+   "rows": {
+    "car_data": 1131921,
+    "location": 1180603
+   },
+   "reused": 3
+  },
+  "parquet_mb": {
+   "car_data": 11.5,
+   "location": 13.8
+  },
+  "database_mb": 20.7,
+  "samples_checked": 232358,
+  "pages": {
+   "coverage": {
+    "first_ms": 466,
+    "then_ms": 23,
+    "kb": 3
+   },
+   "weekend": {
+    "first_ms": 125,
+    "then_ms": 3,
+    "kb": 13
+   },
+   "laps_of_the_race": {
+    "first_ms": 18,
+    "then_ms": 18,
+    "kb": 113
+   },
+   "list_of_laps": {
+    "first_ms": 43,
+    "then_ms": 32,
+    "kb": 28
+   },
+   "first_lap": {
+    "first_ms": 112,
+    "then_ms": 4,
+    "kb": 14
+   },
+   "last_lap": {
+    "first_ms": 109,
+    "then_ms": 3,
+    "kb": 13
+   },
+   "last_lap_complete": true,
+   "last_lap_length_m": 3336.9,
+   "peak_mb": 236
+  }
+ }
+]

@@ -1,242 +1,359 @@
-[
- {
-  "id": "M0-1",
-  "workstream": "Orchestrator",
-  "task": "Audit repository, verify every cached file, Git checkpoint",
-  "status": "COMPLETE",
-  "evidence": "519 of 519 files match SHA-256. Tag original-v4. 36 original tests and 3 Node checks pass",
-  "remaining": ""
- },
- {
-  "id": "M1-1",
-  "workstream": "Data acquisition",
-  "task": "Resumable collector for missing race data",
-  "status": "TESTED",
-  "evidence": "Dry run lists 276 downloads. Planner unit tested",
-  "remaining": "Real download not run: providers are blocked in the build workspace"
- },
- {
-  "id": "M1-2",
-  "workstream": "Data acquisition",
-  "task": "Practice, qualifying, sprint and full telemetry",
-  "status": "NOT_STARTED",
-  "evidence": "",
-  "remaining": "Needs downloads. Telemetry for every race is large, so estimate and approve first"
- },
- {
-  "id": "M1-3",
-  "workstream": "Data acquisition",
-  "task": "Results from 1950 onward",
-  "status": "VALIDATED",
-  "evidence": "1,172 races from F1DB. All driver season totals since 1991 rebuild exactly from race points",
-  "remaining": ""
- },
- {
-  "id": "M2-1",
-  "workstream": "Data engineering",
-  "task": "Validated Parquet and DuckDB store with quality report",
-  "status": "VALIDATED",
-  "evidence": "Sprint-adjusted points match official totals exactly in 2025 and 2026",
-  "remaining": ""
- },
- {
-  "id": "M3-1",
-  "workstream": "Mathematics",
-  "task": "Leakage-safe snapshots, baselines, written protocol",
-  "status": "VALIDATED",
-  "evidence": "Future-corruption test passes. Protocol committed before scoring",
-  "remaining": ""
- },
- {
-  "id": "M3-3",
-  "workstream": "Research",
-  "task": "Library of 40 sources with search",
-  "status": "TESTED",
-  "evidence": "research/library.json, docs/RESEARCH_SUMMARY.md",
-  "remaining": "23 sources were read as an abstract or in part"
- },
- {
-  "id": "M3-2",
-  "workstream": "Mathematics",
-  "task": "Statistics lab: six studies",
-  "status": "TESTED",
-  "evidence": "Estimators match SciPy or hand calculations. docs/MATHEMATICS.md",
-  "remaining": "Sensor fusion covers five minutes of one race"
- },
- {
-  "id": "M4-1",
-  "workstream": "Classical ML",
-  "task": "Conditional logits and LightGBM",
-  "status": "VALIDATED",
-  "evidence": "reports/race_model.json",
-  "remaining": "XGBoost, CatBoost, SVM and others not added: no evidence they would answer a new question"
- },
- {
-  "id": "M4-2",
-  "workstream": "Deep learning",
-  "task": "PyTorch GRU with field attention",
-  "status": "VALIDATED",
-  "evidence": "Beats baseline on 47 unseen races",
-  "remaining": "GPU path not run. TFT, GNN, VAE and self-supervised models need more data to be worth testing"
- },
- {
-  "id": "M5-1",
-  "workstream": "Race prediction",
-  "task": "Win, podium, top ten, finish position",
-  "status": "VALIDATED",
-  "evidence": "docs/VALIDATION_REPORT.md",
-  "remaining": "Safety car and overtake forecasts not built"
- },
- {
-  "id": "M5-6",
-  "workstream": "Race prediction",
-  "task": "Winner and retirement before the start",
-  "status": "VALIDATED",
-  "evidence": "Clean test on 182 races, 2014 to 2022. docs/PROTOCOL_V6.md",
-  "remaining": "No forecast for a race whose grid is not in F1DB yet"
- },
- {
-  "id": "M5-2",
-  "workstream": "Strategy",
-  "task": "Tyre wear, pit loss, one and two-stop simulation",
-  "status": "TESTED",
-  "evidence": "Wear by age measured on 93 races. docs/TYRES.md",
-  "remaining": "Planner ignores traffic and rivals. Compounds only for 2025 and 2026"
- },
- {
-  "id": "M5-8",
-  "workstream": "Strategy",
-  "task": "Pace three to five laps ahead",
-  "status": "VALIDATED",
-  "evidence": "Beats no change in 2024, 2025 and 2026. reports/tyre_model_v6.json",
-  "remaining": "2025 and 2026 were used seasons. Wear adds nothing"
- },
- {
-  "id": "M5-7",
-  "workstream": "Strategy",
-  "task": "Next-lap pit model",
-  "status": "VALIDATED",
-  "evidence": "Beats the tyre-age table on 2024 folds, 2025 and 2026. reports/pit_model_v6.json",
-  "remaining": "2025 and 2026 were used seasons, so those are development scores"
- },
- {
-  "id": "M5-3",
-  "workstream": "Driver intelligence",
-  "task": "Pace, team-mate, consistency, rating",
-  "status": "TESTED",
-  "evidence": "Drivers page",
-  "remaining": "Wet-weather and overtaking measures not built"
- },
- {
-  "id": "M5-4",
-  "workstream": "Driver intelligence",
-  "task": "Driver fingerprint on real telemetry",
-  "status": "BLOCKED",
-  "evidence": "",
-  "remaining": "Archive holds five minutes of one race"
- },
- {
-  "id": "M5-5",
-  "workstream": "Championship",
-  "task": "Title simulation with backtest",
-  "status": "VALIDATED",
-  "evidence": "Beat the leader rule on 2014 to 2022, tied the points-gap rule. The simpler rule is the default",
-  "remaining": "Rescored after the audit with the calendar known at each date. The gap rule is overconfident near the end of a season"
- },
- {
-  "id": "M6-1",
-  "workstream": "Physics",
-  "task": "Point-mass lap simulation, tyre and bicycle models",
-  "status": "TESTED",
-  "evidence": "29 analytic tests",
-  "remaining": "Not validated: 5 to 6 s slower than real laps"
- },
- {
-  "id": "M6-2",
-  "workstream": "Hybrid energy",
-  "task": "2014 to 2025 and 2026 energy rules",
-  "status": "TESTED",
-  "evidence": "Energy balance closes. Limits sourced in docs/ENERGY_SYSTEMS.md",
-  "remaining": "Two regulation values unconfirmed. MATLAB not run"
- },
- {
-  "id": "M6-3",
-  "workstream": "CFD and CAD",
-  "task": "Solved wing-in-ground-effect study",
-  "status": "TESTED",
-  "evidence": "27 converged SU2 runs. Lift matches NASA. docs/CFD_GUIDE.md",
-  "remaining": "Drag 8 to 13% high. Values below 0.2 chords depend on the mesh. Two-dimensional only"
- },
- {
-  "id": "M7-1",
-  "workstream": "Digital twin and RL",
-  "task": "Full-field race simulator and trained pit agent",
-  "status": "TESTED",
-  "evidence": "docs/SIMULATOR.md. Ties the baseline on real races",
-  "remaining": "Rivals do not react. One wear rate. The agent lost to one stop at mid-race"
- },
- {
-  "id": "M8-1",
-  "workstream": "Backend",
-  "task": "Versioned read-only API",
-  "status": "TESTED",
-  "evidence": "Endpoint, bad-input and host tests",
-  "remaining": ""
- },
- {
-  "id": "M8-2",
-  "workstream": "MLOps",
-  "task": "CI on Linux and Windows, security scans, Docker, signed releases",
-  "status": "TESTED",
-  "evidence": "GitHub Actions",
-  "remaining": "Release workflow not run yet. No drift monitoring or retraining schedule"
- },
- {
-  "id": "M9-1",
-  "workstream": "Frontend",
-  "task": "16 pages in five areas on real data",
-  "status": "TESTED",
-  "evidence": "tests/browser_check.py at 1440 and 390 px",
-  "remaining": "The directive lists 35 screens. Related ones are combined"
- },
- {
-  "id": "M9-2",
-  "workstream": "Frontend",
-  "task": "3D wing and 3D circuits",
-  "status": "TESTED",
-  "evidence": "26 outlines within 0.5% of the official length. tests/test_circuit.py",
-  "remaining": "No 3D car. Start line confirmed at Melbourne only. Car positions are estimates"
- },
- {
-  "id": "M9-3",
-  "workstream": "AI race engineer",
-  "task": "Explain forecast changes from the model",
-  "status": "TESTED",
-  "evidence": "/explain endpoint",
-  "remaining": "No chat or language model"
- },
- {
-  "id": "M10-1",
-  "workstream": "Independent auditor",
-  "task": "Audit by a separate agent",
-  "status": "COMPLETE",
-  "evidence": "docs/AUDIT.md. Test scores reproduced. All ten findings fixed or disclosed",
-  "remaining": "The fixes were checked by tests, not by a second audit"
- },
- {
-  "id": "M10-2",
-  "workstream": "Independent auditor",
-  "task": "Audit of version 6",
-  "status": "COMPLETE",
-  "evidence": "docs/AUDIT_V6.md, scripts/audit_v6.py. Headline scores rebuilt and matched. No critical finding",
-  "remaining": "The builder made the fixes and tested them. The auditor did not look again"
- },
- {
-  "id": "M11-1",
-  "workstream": "Release",
-  "task": "Documentation and release archive",
-  "status": "TESTED",
-  "evidence": "scripts/make_release.py. The archive was unpacked, installed and tested in an empty folder",
-  "remaining": "Windows scripts not run on Windows"
- }
-]
+{
+ "version_7": [
+  {
+   "version": 7,
+   "agent": "Chief orchestrator",
+   "roles": [
+    "00",
+    "01"
+   ],
+   "id": "V7-00-1",
+   "title": "Recovery point, input checks and comparison with the reference change set",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "All input hashes match, the version 6 state can be restored, nothing is copied blindly",
+   "files": [
+    "EXECUTION_LOG.md",
+    "DECISIONS.md"
+   ],
+   "commands": [
+    "python prepare.py",
+    "git tag v6-baseline"
+   ],
+   "tests": "10 of 10 checksums, 299 source and 2,035 data files",
+   "results": "Verified",
+   "limitations": "",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "Chief orchestrator",
+   "roles": [
+    "00",
+    "01"
+   ],
+   "id": "V7-00-2",
+   "title": "One contract for race distance and race state",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-1"
+   ],
+   "status": "TESTED",
+   "acceptance": "Four Monaco races run from the grid to lap 78 and back. No result before the flag. Laps 1 to 77 can be simulated",
+   "files": [
+    "pitwall/state.py",
+    "pitwall/api.py",
+    "pitwall/routes_sim.py",
+    "pitwall/routes_circuit.py",
+    "pitwall/etl.py",
+    "web/src/laps.ts",
+    "web/src/race.tsx",
+    "web/src/sim.tsx",
+    "web/src/strategy.tsx",
+    "web/src/circuit.tsx"
+   ],
+   "commands": [
+    "python -m pytest tests/test_endurance.py",
+    "python tests/browser_monaco.py out 2025"
+   ],
+   "tests": "tests/test_endurance.py, web/test/laps.test.ts, tests/browser_monaco.py",
+   "results": "docs/MONACO_78_LAP_REPORT.md",
+   "limitations": "No race control messages for 2023 and 2024, so the red flag of Monaco 2024 is not shown",
+   "next": "Independent audit"
+  },
+  {
+   "version": 7,
+   "agent": "Chief orchestrator",
+   "roles": [
+    "00",
+    "01"
+   ],
+   "id": "V7-00-3",
+   "title": "Synthetic races of 44 to 150 laps through the whole stack",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "90, 100 and 150 laps and a race stopped early pass every layer and the browser",
+   "files": [
+    "scripts/make_synthetic.py",
+    "tests/test_endurance.py"
+   ],
+   "commands": [
+    "python scripts/make_synthetic.py <folder>"
+   ],
+   "tests": "tests/test_endurance.py",
+   "results": "docs/ENDURANCE_TEST_REPORT.md",
+   "limitations": "Synthetic races have no circuit, so the 3D step is skipped",
+   "next": "Independent audit"
+  },
+  {
+   "version": 7,
+   "agent": "Chief orchestrator",
+   "roles": [
+    "00",
+    "01"
+   ],
+   "id": "V7-00-4",
+   "title": "Podium and top ten chances add up exactly",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Totals of 1, 3 and 10, or the cars left, on every lap",
+   "files": [
+    "pitwall/publish.py"
+   ],
+   "commands": [
+    "python -m pitwall.publish"
+   ],
+   "tests": "tests/test_endurance.py",
+   "results": "848 of 4,203 laps were off by more than 0.05 in version 6. Now none. Win chances unchanged",
+   "limitations": "",
+   "next": "Independent audit"
+  }
+ ],
+ "versions_5_and_6": [
+  {
+   "id": "M0-1",
+   "workstream": "Orchestrator",
+   "task": "Audit repository, verify every cached file, Git checkpoint",
+   "status": "COMPLETE",
+   "evidence": "519 of 519 files match SHA-256. Tag original-v4. 36 original tests and 3 Node checks pass",
+   "remaining": ""
+  },
+  {
+   "id": "M1-1",
+   "workstream": "Data acquisition",
+   "task": "Resumable collector for missing race data",
+   "status": "TESTED",
+   "evidence": "Dry run lists 276 downloads. Planner unit tested",
+   "remaining": "Real download not run: providers are blocked in the build workspace"
+  },
+  {
+   "id": "M1-2",
+   "workstream": "Data acquisition",
+   "task": "Practice, qualifying, sprint and full telemetry",
+   "status": "NOT_STARTED",
+   "evidence": "",
+   "remaining": "Needs downloads. Telemetry for every race is large, so estimate and approve first"
+  },
+  {
+   "id": "M1-3",
+   "workstream": "Data acquisition",
+   "task": "Results from 1950 onward",
+   "status": "VALIDATED",
+   "evidence": "1,172 races from F1DB. All driver season totals since 1991 rebuild exactly from race points",
+   "remaining": ""
+  },
+  {
+   "id": "M2-1",
+   "workstream": "Data engineering",
+   "task": "Validated Parquet and DuckDB store with quality report",
+   "status": "VALIDATED",
+   "evidence": "Sprint-adjusted points match official totals exactly in 2025 and 2026",
+   "remaining": ""
+  },
+  {
+   "id": "M3-1",
+   "workstream": "Mathematics",
+   "task": "Leakage-safe snapshots, baselines, written protocol",
+   "status": "VALIDATED",
+   "evidence": "Future-corruption test passes. Protocol committed before scoring",
+   "remaining": ""
+  },
+  {
+   "id": "M3-3",
+   "workstream": "Research",
+   "task": "Library of 40 sources with search",
+   "status": "TESTED",
+   "evidence": "research/library.json, docs/RESEARCH_SUMMARY.md",
+   "remaining": "23 sources were read as an abstract or in part"
+  },
+  {
+   "id": "M3-2",
+   "workstream": "Mathematics",
+   "task": "Statistics lab: six studies",
+   "status": "TESTED",
+   "evidence": "Estimators match SciPy or hand calculations. docs/MATHEMATICS.md",
+   "remaining": "Sensor fusion covers five minutes of one race"
+  },
+  {
+   "id": "M4-1",
+   "workstream": "Classical ML",
+   "task": "Conditional logits and LightGBM",
+   "status": "VALIDATED",
+   "evidence": "reports/race_model.json",
+   "remaining": "XGBoost, CatBoost, SVM and others not added: no evidence they would answer a new question"
+  },
+  {
+   "id": "M4-2",
+   "workstream": "Deep learning",
+   "task": "PyTorch GRU with field attention",
+   "status": "VALIDATED",
+   "evidence": "Beats baseline on 47 unseen races",
+   "remaining": "GPU path not run. TFT, GNN, VAE and self-supervised models need more data to be worth testing"
+  },
+  {
+   "id": "M5-1",
+   "workstream": "Race prediction",
+   "task": "Win, podium, top ten, finish position",
+   "status": "VALIDATED",
+   "evidence": "docs/VALIDATION_REPORT.md",
+   "remaining": "Safety car and overtake forecasts not built"
+  },
+  {
+   "id": "M5-6",
+   "workstream": "Race prediction",
+   "task": "Winner and retirement before the start",
+   "status": "VALIDATED",
+   "evidence": "Clean test on 182 races, 2014 to 2022. docs/PROTOCOL_V6.md",
+   "remaining": "No forecast for a race whose grid is not in F1DB yet"
+  },
+  {
+   "id": "M5-2",
+   "workstream": "Strategy",
+   "task": "Tyre wear, pit loss, one and two-stop simulation",
+   "status": "TESTED",
+   "evidence": "Wear by age measured on 93 races. docs/TYRES.md",
+   "remaining": "Planner ignores traffic and rivals. Compounds only for 2025 and 2026"
+  },
+  {
+   "id": "M5-8",
+   "workstream": "Strategy",
+   "task": "Pace three to five laps ahead",
+   "status": "VALIDATED",
+   "evidence": "Beats no change in 2024, 2025 and 2026. reports/tyre_model_v6.json",
+   "remaining": "2025 and 2026 were used seasons. Wear adds nothing"
+  },
+  {
+   "id": "M5-7",
+   "workstream": "Strategy",
+   "task": "Next-lap pit model",
+   "status": "VALIDATED",
+   "evidence": "Beats the tyre-age table on 2024 folds, 2025 and 2026. reports/pit_model_v6.json",
+   "remaining": "2025 and 2026 were used seasons, so those are development scores"
+  },
+  {
+   "id": "M5-3",
+   "workstream": "Driver intelligence",
+   "task": "Pace, team-mate, consistency, rating",
+   "status": "TESTED",
+   "evidence": "Drivers page",
+   "remaining": "Wet-weather and overtaking measures not built"
+  },
+  {
+   "id": "M5-4",
+   "workstream": "Driver intelligence",
+   "task": "Driver fingerprint on real telemetry",
+   "status": "BLOCKED",
+   "evidence": "",
+   "remaining": "Archive holds five minutes of one race"
+  },
+  {
+   "id": "M5-5",
+   "workstream": "Championship",
+   "task": "Title simulation with backtest",
+   "status": "VALIDATED",
+   "evidence": "Beat the leader rule on 2014 to 2022, tied the points-gap rule. The simpler rule is the default",
+   "remaining": "Rescored after the audit with the calendar known at each date. The gap rule is overconfident near the end of a season"
+  },
+  {
+   "id": "M6-1",
+   "workstream": "Physics",
+   "task": "Point-mass lap simulation, tyre and bicycle models",
+   "status": "TESTED",
+   "evidence": "29 analytic tests",
+   "remaining": "Not validated: 5 to 6 s slower than real laps"
+  },
+  {
+   "id": "M6-2",
+   "workstream": "Hybrid energy",
+   "task": "2014 to 2025 and 2026 energy rules",
+   "status": "TESTED",
+   "evidence": "Energy balance closes. Limits sourced in docs/ENERGY_SYSTEMS.md",
+   "remaining": "Two regulation values unconfirmed. MATLAB not run"
+  },
+  {
+   "id": "M6-3",
+   "workstream": "CFD and CAD",
+   "task": "Solved wing-in-ground-effect study",
+   "status": "TESTED",
+   "evidence": "27 converged SU2 runs. Lift matches NASA. docs/CFD_GUIDE.md",
+   "remaining": "Drag 8 to 13% high. Values below 0.2 chords depend on the mesh. Two-dimensional only"
+  },
+  {
+   "id": "M7-1",
+   "workstream": "Digital twin and RL",
+   "task": "Full-field race simulator and trained pit agent",
+   "status": "TESTED",
+   "evidence": "docs/SIMULATOR.md. Ties the baseline on real races",
+   "remaining": "Rivals do not react. One wear rate. The agent lost to one stop at mid-race"
+  },
+  {
+   "id": "M8-1",
+   "workstream": "Backend",
+   "task": "Versioned read-only API",
+   "status": "TESTED",
+   "evidence": "Endpoint, bad-input and host tests",
+   "remaining": ""
+  },
+  {
+   "id": "M8-2",
+   "workstream": "MLOps",
+   "task": "CI on Linux and Windows, security scans, Docker, signed releases",
+   "status": "TESTED",
+   "evidence": "GitHub Actions",
+   "remaining": "Release workflow not run yet. No drift monitoring or retraining schedule"
+  },
+  {
+   "id": "M9-1",
+   "workstream": "Frontend",
+   "task": "16 pages in five areas on real data",
+   "status": "TESTED",
+   "evidence": "tests/browser_check.py at 1440 and 390 px",
+   "remaining": "The directive lists 35 screens. Related ones are combined"
+  },
+  {
+   "id": "M9-2",
+   "workstream": "Frontend",
+   "task": "3D wing and 3D circuits",
+   "status": "TESTED",
+   "evidence": "26 outlines within 0.5% of the official length. tests/test_circuit.py",
+   "remaining": "No 3D car. Start line confirmed at Melbourne only. Car positions are estimates"
+  },
+  {
+   "id": "M9-3",
+   "workstream": "AI race engineer",
+   "task": "Explain forecast changes from the model",
+   "status": "TESTED",
+   "evidence": "/explain endpoint",
+   "remaining": "No chat or language model"
+  },
+  {
+   "id": "M10-1",
+   "workstream": "Independent auditor",
+   "task": "Audit by a separate agent",
+   "status": "COMPLETE",
+   "evidence": "docs/AUDIT.md. Test scores reproduced. All ten findings fixed or disclosed",
+   "remaining": "The fixes were checked by tests, not by a second audit"
+  },
+  {
+   "id": "M10-2",
+   "workstream": "Independent auditor",
+   "task": "Audit of version 6",
+   "status": "COMPLETE",
+   "evidence": "docs/AUDIT_V6.md, scripts/audit_v6.py. Headline scores rebuilt and matched. No critical finding",
+   "remaining": "The builder made the fixes and tested them. The auditor did not look again"
+  },
+  {
+   "id": "M11-1",
+   "workstream": "Release",
+   "task": "Documentation and release archive",
+   "status": "TESTED",
+   "evidence": "scripts/make_release.py. The archive was unpacked, installed and tested in an empty folder",
+   "remaining": "Windows scripts not run on Windows"
+  }
+ ]
+}

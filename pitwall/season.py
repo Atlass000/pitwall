@@ -174,6 +174,8 @@ def reconcile():
     out = {}
     for season in (2025, 2026):
         official = s[(s.season == season) & (s.kind == "driver")].set_index("entrant").points
+        if official.empty:
+            continue  # this archive has no official table of the season
         ours = r[r.season == season].groupby("driver_id").points.sum()
         gap = (official - ours.reindex(official.index).fillna(0))
         sprints = int(((sessions.year == season) & (sessions.session_name == "Sprint") & ~sessions.is_cancelled.fillna(False).astype(bool)).sum())
