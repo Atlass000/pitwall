@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as AnyHTTPException
 
-from . import __version__, research, routes_cfd, routes_circuit, routes_data, routes_history, routes_models, routes_physics, routes_replay, routes_sim, routes_strategy, strategy
+from . import __version__, research, routes_cfd, routes_circuit, routes_data, routes_fingerprint, routes_history, routes_models, routes_physics, routes_replay, routes_sim, routes_strategy, strategy
 from . import season as season_mod
 from . import state as race_state
 from .checks import Code, Codes, Round, Season, refused, refused_body, refused_socket
@@ -456,6 +456,7 @@ app.include_router(ops_router)
 app.include_router(routes_cfd.router)
 app.include_router(routes_circuit.router)
 app.include_router(routes_data.router)
+app.include_router(routes_fingerprint.router)
 app.include_router(routes_history.router)
 app.include_router(routes_models.router)
 app.include_router(routes_physics.router)
