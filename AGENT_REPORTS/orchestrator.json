@@ -1,6 +1,146 @@
-{"agent": "Chief orchestrator", "roles": ["00", "01"], "tasks": [
- {"id": "V7-00-1", "title": "Recovery point, input checks and comparison with the reference change set", "priority": "P0", "dependencies": [], "status": "COMPLETE", "acceptance": "All input hashes match, the version 6 state can be restored, nothing is copied blindly", "files": ["EXECUTION_LOG.md", "DECISIONS.md"], "commands": ["python prepare.py", "git tag v6-baseline"], "tests": "10 of 10 checksums, 299 source and 2,035 data files", "results": "Verified", "limitations": "", "next": ""},
- {"id": "V7-00-2", "title": "One contract for race distance and race state", "priority": "P0", "dependencies": ["V7-00-1"], "status": "TESTED", "acceptance": "Four Monaco races run from the grid to lap 78 and back. No result before the flag. Laps 1 to 77 can be simulated", "files": ["pitwall/state.py", "pitwall/api.py", "pitwall/routes_sim.py", "pitwall/routes_circuit.py", "pitwall/etl.py", "web/src/laps.ts", "web/src/race.tsx", "web/src/sim.tsx", "web/src/strategy.tsx", "web/src/circuit.tsx"], "commands": ["python -m pytest tests/test_endurance.py", "python tests/browser_monaco.py out 2025"], "tests": "tests/test_endurance.py, web/test/laps.test.ts, tests/browser_monaco.py", "results": "docs/MONACO_78_LAP_REPORT.md", "limitations": "No race control messages for 2023 and 2024, so the red flag of Monaco 2024 is not shown", "next": "Independent audit"},
- {"id": "V7-00-3", "title": "Synthetic races of 44 to 150 laps through the whole stack", "priority": "P0", "dependencies": ["V7-00-2"], "status": "TESTED", "acceptance": "90, 100 and 150 laps and a race stopped early pass every layer and the browser", "files": ["scripts/make_synthetic.py", "tests/test_endurance.py"], "commands": ["python scripts/make_synthetic.py <folder>"], "tests": "tests/test_endurance.py", "results": "docs/ENDURANCE_TEST_REPORT.md", "limitations": "Synthetic races have no circuit, so the 3D step is skipped", "next": "Independent audit"},
- {"id": "V7-00-4", "title": "Podium and top ten chances add up exactly", "priority": "P1", "dependencies": [], "status": "TESTED", "acceptance": "Totals of 1, 3 and 10, or the cars left, on every lap", "files": ["pitwall/publish.py"], "commands": ["python -m pitwall.publish"], "tests": "tests/test_endurance.py", "results": "848 of 4,203 laps were off by more than 0.05 in version 6. Now none. Win chances unchanged", "limitations": "", "next": "Independent audit"}
-], "blockers": [], "decisions": []}
+{
+ "agent": "Chief orchestrator",
+ "roles": [
+  "00",
+  "01"
+ ],
+ "tasks": [
+  {
+   "id": "V7-00-1",
+   "title": "Recovery point, input checks and comparison with the reference change set",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "All input hashes match, the version 6 state can be restored, nothing is copied blindly",
+   "files": [
+    "EXECUTION_LOG.md",
+    "DECISIONS.md"
+   ],
+   "commands": [
+    "python prepare.py",
+    "git tag v6-baseline"
+   ],
+   "tests": "10 of 10 checksums, 299 source and 2,035 data files",
+   "results": "Verified",
+   "limitations": "",
+   "next": ""
+  },
+  {
+   "id": "V7-00-2",
+   "title": "One contract for race distance and race state",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-1"
+   ],
+   "status": "TESTED",
+   "acceptance": "Four Monaco races run from the grid to lap 78 and back. No result before the flag. Laps 1 to 77 can be simulated",
+   "files": [
+    "pitwall/state.py",
+    "pitwall/api.py",
+    "pitwall/routes_sim.py",
+    "pitwall/routes_circuit.py",
+    "pitwall/etl.py",
+    "web/src/laps.ts",
+    "web/src/race.tsx",
+    "web/src/sim.tsx",
+    "web/src/strategy.tsx",
+    "web/src/circuit.tsx"
+   ],
+   "commands": [
+    "python -m pytest tests/test_endurance.py",
+    "python tests/browser_monaco.py out 2025"
+   ],
+   "tests": "tests/test_endurance.py, web/test/laps.test.ts, tests/browser_monaco.py",
+   "results": "docs/MONACO_78_LAP_REPORT.md",
+   "limitations": "No race control messages for 2023 and 2024, so the red flag of Monaco 2024 is not shown",
+   "next": "Independent audit"
+  },
+  {
+   "id": "V7-00-3",
+   "title": "Synthetic races of 44 to 150 laps through the whole stack",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "90, 100 and 150 laps and a race stopped early pass every layer and the browser",
+   "files": [
+    "scripts/make_synthetic.py",
+    "tests/test_endurance.py"
+   ],
+   "commands": [
+    "python scripts/make_synthetic.py <folder>"
+   ],
+   "tests": "tests/test_endurance.py",
+   "results": "docs/ENDURANCE_TEST_REPORT.md",
+   "limitations": "Synthetic races have no circuit, so the 3D step is skipped",
+   "next": "Independent audit"
+  },
+  {
+   "id": "V7-00-4",
+   "title": "Podium and top ten chances add up exactly",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Totals of 1, 3 and 10, or the cars left, on every lap",
+   "files": [
+    "pitwall/publish.py"
+   ],
+   "commands": [
+    "python -m pitwall.publish"
+   ],
+   "tests": "tests/test_endurance.py",
+   "results": "848 of 4,203 laps were off by more than 0.05 in version 6. Now none. Win chances unchanged",
+   "limitations": "",
+   "next": "Independent audit"
+  },
+  {
+   "id": "V7-00-5",
+   "title": "Findings of the independent audit",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "The auditor's own tests pass without their marks, and nothing shown at a lap depends on later rows",
+   "files": [
+    "pitwall/routes_replay.py",
+    "pitwall/routes_strategy.py",
+    "pitwall/routes_sim.py",
+    "pitwall/routes_circuit.py",
+    "pitwall/api.py",
+    "pitwall/etl.py"
+   ],
+   "commands": [
+    "python scripts/audit_v7_future.py <empty folder>"
+   ],
+   "tests": "tests/test_audit_v7.py",
+   "results": "Plan, strategy and simulator give the same answer in all 15 cases. A1, A2, A3, A4, A5, A8, A9, A10, A12, A13 and A14 are closed, A7 is written down",
+   "limitations": "A6 waits for a new LightGBM. A11 stays, it changes only the 0.5% that is shared evenly. The gaps on the circuit page use the next crossing, as the page says",
+   "next": "Independent audit"
+  },
+  {
+   "id": "V7-00-6",
+   "title": "Installation from the release archive into an empty folder",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "Setup, tests, start, answer and stop work in a folder with spaces and Turkish letters",
+   "files": [
+    "pitwall/launcher.py",
+    "scripts/make_release.py"
+   ],
+   "commands": [
+    "python -m pitwall.launcher setup"
+   ],
+   "tests": "The full suite inside the new environment",
+   "results": "docs/INSTALLATION_GUIDE.md",
+   "limitations": "Done on Linux. The .cmd files have not run on Windows",
+   "next": "Independent audit"
+  }
+ ],
+ "blockers": [],
+ "decisions": []
+}

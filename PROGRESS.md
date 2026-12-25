@@ -10,7 +10,15 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 
 | Task | Agent | Result | Limits | Next |
 |---|---|---|---|---|
+| AUD-1 Rebuild the headline numbers | audit | All came back. Largest unexplained difference 0.0013 | Engines of the simulators and the 18 fingerprint inputs are the author's |  |
+| AUD-2 Look for facts of the future | audit | Forecasts clean. Strategy pages, tyre age and circuit marks are not | 15 laps in five races, six title cases | Run again after A1 |
+| AUD-3 78 laps and synthetic lengths | audit | 13 races, every lap forward and back. Three wrong classifications elsewhere |  |  |
+| AUD-4 Rebuild the store | audit | 16 of 16 tables equal |  |  |
+| AUD-5 Endurance | audit | 35 minutes, 26,656 requests, no fault, no leak | Shared machine, load 4.1 |  |
+| AUD-6 Security | audit | Known findings still true, no new one above low | No CodeQL, no Windows |  |
+| AUD-7 Documents | audit | README, LIMITATIONS, browser report and one page text need corrections | Not every sentence was read |  |
 | V7-00-1 Recovery point, input checks and comparison with the reference change set | Chief orchestrator | Verified |  |  |
+| T-7 Audit of the V6 agent and the V4 Double DQN | twin | V6 agent: 2.6 stops, 13% in the last six laps. V4: 79 of 288 dry races on one compound |  |  |
 
 ## Tested
 
@@ -61,6 +69,8 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 | V7-00-2 One contract for race distance and race state | Chief orchestrator | docs/MONACO_78_LAP_REPORT.md | No race control messages for 2023 and 2024, so the red flag of Monaco 2024 is not shown | Independent audit |
 | V7-00-3 Synthetic races of 44 to 150 laps through the whole stack | Chief orchestrator | docs/ENDURANCE_TEST_REPORT.md | Synthetic races have no circuit, so the 3D step is skipped | Independent audit |
 | V7-00-4 Podium and top ten chances add up exactly | Chief orchestrator | 848 of 4,203 laps were off by more than 0.05 in version 6. Now none. Win chances unchanged |  | Independent audit |
+| V7-00-5 Findings of the independent audit | Chief orchestrator | Plan, strategy and simulator give the same answer in all 15 cases. A1, A2, A3, A4, A5, A8, A9, A10, A12, A13 and A14 are closed, A7 is written down | A6 waits for a new LightGBM. A11 stays, it changes only the 0.5% that is shared evenly. The gaps on the circuit page use the next crossing, as the page says | Independent audit |
+| V7-00-6 Installation from the release archive into an empty folder | Chief orchestrator | docs/INSTALLATION_GUIDE.md | Done on Linux. The .cmd files have not run on Windows | Independent audit |
 | P-1 Audit of the version 6 lap model | physics | Closed forms agree. Motor share of braking too high (0.60 against about 0.40) | Lap model left unchanged | Decide whether to correct the share and republish the lap results |
 | P-2 Four-wheel limits, load transfer, ellipse, slip | physics | All closed-form tests pass | Steady state, no transients, no ride height | None |
 | P-3 Full race with carried states | physics | 10 of 10 runs pass. 78 laps: 6154.5 s and 6252.6 s | Estimated line, assumed heat constants, not validated against real races | Real telemetry and height of Monaco |
@@ -79,6 +89,13 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 | S-7 Backtest of the advice | strategy | 2026: -5.1 s (-10.2 to +0.1) against the teams | Weight of the steadied wear chosen on 2025 after a failed first version. Not better than half distance: -0.9 s (-3.0 to +0.9) | Score on 2027 |
 | S-8 Endpoint /api/v1/plan | strategy | 1 to 4 s per new answer, 11 s for the first one after a start, cached afterwards | Rewriting the future was tested on one lap in each of three races | Repeat the future test on more races |
 | S-9 Page part plan.tsx | strategy | Five states checked in Chromium at 1400 and 390 px, no errors, no sideways page scroll | Page load, controls and sizes are tested in the browser. The wording is not | Orchestrator adds PlanView to main.tsx |
+| T-1 Whole race from the grid to the flag | twin | 1 to 150 laps and 18 to 26 cars tested. Same seed, same race. Paired strategies meet the same events | Rain is assumed, not fitted. Engineering physics is not coupled | Fit rain once more wet races have tyre records |
+| T-2 Validation, walk forward | twin | Win log loss 2025 1.108 against 1.172 for grid only (-0.313 to +0.166), 2026 1.389 against 1.325 (-0.209 to +0.283). Order worse than grid and form | Fails: overtakes, winning margin, stops in 2025, retirements and slow laps in 2026. Monaco overtakes about 40 against 3 to 18. One repair after a score, both numbers kept | Score on 2027 |
+| T-3 Speed and lengths | twin | 10,000 races of 78 laps in 5.4 s, 385 MB. 1,000 races at each of 11 distances all full | Timed on a shared machine |  |
+| T-4 Title consequences | twin | Two examples in the report | Two examples, not scored against history. No endpoint | Endpoint if the page needs it |
+| T-6 Pit-stop environment, Gymnasium compatible | twin | 15 tests pass, among them flag, retirement, shortened race and truncation | gymnasium is an optional extra. Rain is possible but was not trained |  |
+| T-8 DQN, Double, Dueling, PPO, imitation, offline Q-learning | twin | Trained on 2023 and 2024 grids. Weights only in local/rl | One set of settings, one pilot on training races. A better tuned learner may do better |  |
+| T-9 Comparison with planners, rules, teams and Monte Carlo search | twin | No learner beats dynamic programming. PPO +0.46 places (+0.39 to +0.54), Q-learning about +0.85, imitation +1.77, offline +3.74 | Simulated only. With wear that levels off, PPO and dynamic programming are level | Give the planner a wear curve |
 
 ## Implemented
 
@@ -86,6 +103,13 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 |---|---|---|---|---|
 | BE-10 Windows command files | backend | The Python part passes with real processes on Linux | NOT RUN ON WINDOWS. NVIDIA setup not run on a card | CI job windows-scripts runs them after a push |
 | BE-11 Docker and CI | backend | Compose valid, no workflow findings | Image not built here, CI not run, because nothing was pushed |  |
+| T-5 Endpoint and page part | twin | Endpoint tested. TypeScript check passes | TwinView is not wired in main.tsx. Looked at once at 1300 and 390 pixels with a temporary build, no browser errors, no automated browser test | Wire TwinView |
+
+## In progress
+
+| Task | Agent | Result | Limits | Next |
+|---|---|---|---|---|
+| AUD-8 Learned policies | audit | Comparison rebuilt | The stress table and the final text did not exist | Look again after the merge |
 
 ## Blocked
 
@@ -99,6 +123,7 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 
 | Task | Agent | Result | Limits | Next |
 |---|---|---|---|---|
+| AUD-9 Installation and release archive | audit |  | They did not exist | The orchestrator calls again |
 | BE-13 PostgreSQL, login, tracker | backend | Decided against, see decisions | One user, read-only, one computer |  |
 | D-8 ETL tables for Q1 to Q3 and sprint results | data |  | No archived answer to take the form from. Not in the task's priorities | Add Jolpica qualifying and sprint to the plan |
 | DRV-6 UMAP and HDBSCAN pictures | drivers |  | Left out: about 20 drivers, and two PCA parts already hold only a quarter of the variation | None |
@@ -107,6 +132,7 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 | P-10 OpenFOAM wing in three dimensions | physics |  | Not installed. Too costly for two shared cores | apt install openfoam on a larger machine |
 | P-12 Ride height, gears, torque and ramp limits | physics |  | No car-level data on ride height. No gear data in the project | Add when a source exists |
 | S-10 Advice in wet and changing weather | strategy |  | Six races with wet-weather tyres and 48 changes from slicks are too few | Collect 2023 and 2024 tyre records |
+| T-10 Several learning agents | twin |  | Not justified: one learner is behind an exact plan, and passing is one of the failed checks of the simulator | Repair passing first |
 
 # Versions 5 and 6
 

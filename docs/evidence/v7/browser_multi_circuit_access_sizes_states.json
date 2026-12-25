@@ -21,7 +21,7 @@
   "listener_growth": 5,
   "open_timers": 1
  },
- "when": "2026-12-25T20:02:53Z",
+ "when": "2026-12-25T23:37:30Z",
  "passed": true,
  "steps": [
   {
@@ -105,10 +105,10 @@
    "step": "all panels show the lap of the clock at every moment",
    "ok": true,
    "last": [
-    51,
-    51,
-    51,
-    51
+    50,
+    50,
+    50,
+    50
    ]
   },
   {
@@ -221,9 +221,9 @@
    "ok": true
   },
   {
-   "step": "automatic accessibility audit",
-   "ok": null,
-   "skipped": "AXE does not name axe.min.js"
+   "step": "automatic audit against WCAG 2.2 A and AA, 18 pages at 2 widths",
+   "ok": true,
+   "violations": {}
   },
   {
    "step": "1920x1080: six race pages at laps 45 and 78 fit",

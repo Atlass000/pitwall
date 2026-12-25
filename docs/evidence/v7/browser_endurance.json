@@ -1,0 +1,173 @@
+{
+ "kind": "real race data, real browser, real server",
+ "parts": [
+  "endurance"
+ ],
+ "engine": "chromium",
+ "version": "159.0.8154.112",
+ "processors": 2,
+ "limits": {
+  "replay_frame_ms_median": 20,
+  "replay_frame_ms_p95": 50,
+  "circuit_frame_ms_median": 34,
+  "lap_paint_ms_median": 50,
+  "lap_paint_ms_p95": 100,
+  "heap_growth_mb": 5,
+  "node_growth": 50,
+  "listener_growth": 5,
+  "open_timers": 1
+ },
+ "when": "2026-12-25T23:41:04Z",
+ "passed": true,
+ "steps": [
+  {
+   "step": "time to paint a lap",
+   "ok": true,
+   "laps": 70,
+   "median_ms": 18.5,
+   "p95_ms": 22.2,
+   "worst_ms": 22.9
+  },
+  {
+   "step": "frames of the replay page at 2 laps/s",
+   "ok": true,
+   "median_ms": 16.7,
+   "p95_ms": 16.7,
+   "worst_ms": 16.8,
+   "per_second": 60.0
+  },
+  {
+   "step": "10 full replays of 78 laps leave nothing behind",
+   "ok": true,
+   "start": {
+    "heap_mb": 4.4,
+    "nodes": 904,
+    "listeners": 196
+   },
+   "end": {
+    "heap_mb": 4.92,
+    "nodes": 904,
+    "listeners": 196
+   },
+   "growth": {
+    "heap_mb": 0.52,
+    "nodes": 0,
+    "listeners": 0
+   },
+   "peak_heap_mb": 8.7,
+   "frames_ordered": 1,
+   "seconds_each": [
+    8.2,
+    8.2,
+    8.2,
+    8.3,
+    8.6,
+    8.6,
+    8.3,
+    8.2,
+    8.6,
+    8.6
+   ],
+   "after_each": [
+    4.4,
+    4.51,
+    4.56,
+    4.6,
+    4.67,
+    4.8,
+    4.81,
+    4.83,
+    4.9,
+    4.91,
+    4.92
+   ]
+  },
+  {
+   "step": "200 driver changes leave nothing behind",
+   "ok": true,
+   "start": {
+    "heap_mb": 4.68,
+    "nodes": 1613,
+    "listeners": 226
+   },
+   "end": {
+    "heap_mb": 5.22,
+    "nodes": 1619,
+    "listeners": 226
+   },
+   "growth": {
+    "heap_mb": 0.54,
+    "nodes": 6,
+    "listeners": 0
+   }
+  },
+  {
+   "step": "80 page changes leave nothing behind",
+   "ok": true,
+   "start": {
+    "heap_mb": 5.45,
+    "nodes": 1553,
+    "listeners": 226
+   },
+   "end": {
+    "heap_mb": 5.83,
+    "nodes": 1553,
+    "listeners": 226
+   },
+   "growth": {
+    "heap_mb": 0.38,
+    "nodes": 0,
+    "listeners": 0
+   }
+  },
+  {
+   "step": "frames of circuit, camera all",
+   "ok": true,
+   "median_ms": 16.7,
+   "p95_ms": 16.8,
+   "worst_ms": 16.8,
+   "per_second": 60.0,
+   "heap_mb": [
+    3.84,
+    3.96
+   ]
+  },
+  {
+   "step": "frames of circuit, camera car",
+   "ok": true,
+   "median_ms": 16.7,
+   "p95_ms": 16.7,
+   "worst_ms": 16.8,
+   "per_second": 60.0,
+   "heap_mb": [
+    4.17,
+    4.41
+   ]
+  },
+  {
+   "step": "frames of multi, camera all",
+   "ok": true,
+   "median_ms": 16.7,
+   "p95_ms": 16.8,
+   "worst_ms": 16.8,
+   "per_second": 60.0,
+   "heap_mb": [
+    4.14,
+    4.2
+   ]
+  },
+  {
+   "step": "frames of multi, camera car",
+   "ok": true,
+   "median_ms": 16.7,
+   "p95_ms": 16.7,
+   "worst_ms": 16.8,
+   "per_second": 60.0,
+   "heap_mb": [
+    4.54,
+    4.54
+   ]
+  }
+ ],
+ "problems": []
+}

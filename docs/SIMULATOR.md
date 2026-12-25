@@ -140,6 +140,8 @@ The rule took the measured pace error (1 times) and doubled passing odds. Both l
 
 Bold: the criterion failed. The final place of a car lay inside its 80% interval in 90%, 88% and 90% of cases.
 
+**The luck of the draw is large.** The independent auditor ran five seeds: the win log loss of 2026 lies between 1.360 and 1.445. The choice of doubled passing odds rests on a difference of 0.013, so it is not certain. That the simulator is not measurably better than the grid holds for every seed.
+
 ### Where it is wrong
 
 - **Overtakes at Monaco: 44, 31 and 34 simulated, 3, 18 and 7 real** (2024 to 2026). The circuit factor is too weak and the doubled odds make it worse. Do not use it for questions about passing there.

@@ -2,6 +2,215 @@
  "version_7": [
   {
    "version": 7,
+   "agent": "audit",
+   "roles": [
+    "23",
+    "24"
+   ],
+   "id": "AUD-1",
+   "title": "Rebuild the headline numbers",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [
+    "scripts/audit_v7.py"
+   ],
+   "commands": [
+    "python scripts/audit_v7.py"
+   ],
+   "tests": [],
+   "results": "All came back. Largest unexplained difference 0.0013",
+   "limitations": "Engines of the simulators and the 18 fingerprint inputs are the author's",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "audit",
+   "roles": [
+    "23",
+    "24"
+   ],
+   "id": "AUD-2",
+   "title": "Look for facts of the future",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [
+    "scripts/audit_v7_future.py",
+    "scripts/audit_v7_titles.py"
+   ],
+   "commands": [
+    "python scripts/audit_v7_future.py <empty folder>",
+    "python scripts/audit_v7_titles.py <empty folder>",
+    "python scripts/audit_v7.py early"
+   ],
+   "tests": [
+    "python -m pytest tests/test_audit_v7.py"
+   ],
+   "results": "Forecasts clean. Strategy pages, tyre age and circuit marks are not",
+   "limitations": "15 laps in five races, six title cases",
+   "next": "Run again after A1"
+  },
+  {
+   "version": 7,
+   "agent": "audit",
+   "roles": [
+    "23",
+    "24"
+   ],
+   "id": "AUD-3",
+   "title": "78 laps and synthetic lengths",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [
+    "scripts/audit_v7_replay.py"
+   ],
+   "commands": [
+    "python scripts/audit_v7_replay.py <address> real|synthetic"
+   ],
+   "tests": [],
+   "results": "13 races, every lap forward and back. Three wrong classifications elsewhere",
+   "limitations": "",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "audit",
+   "roles": [
+    "23",
+    "24"
+   ],
+   "id": "AUD-4",
+   "title": "Rebuild the store",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [
+    "scripts/audit_v7_store.py"
+   ],
+   "commands": [
+    "python scripts/audit_v7_store.py <store> <other>"
+   ],
+   "tests": [],
+   "results": "16 of 16 tables equal",
+   "limitations": "",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "audit",
+   "roles": [
+    "23",
+    "24"
+   ],
+   "id": "AUD-5",
+   "title": "Endurance",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [
+    "scripts/audit_v7_endurance.py"
+   ],
+   "commands": [
+    "python scripts/audit_v7_endurance.py <address> <process id> 35"
+   ],
+   "tests": [],
+   "results": "35 minutes, 26,656 requests, no fault, no leak",
+   "limitations": "Shared machine, load 4.1",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "audit",
+   "roles": [
+    "23",
+    "24"
+   ],
+   "id": "AUD-6",
+   "title": "Security",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "Known findings still true, no new one above low",
+   "limitations": "No CodeQL, no Windows",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "audit",
+   "roles": [
+    "23",
+    "24"
+   ],
+   "id": "AUD-7",
+   "title": "Documents",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [
+    "docs/AUDIT_V7.md"
+   ],
+   "commands": [],
+   "tests": [],
+   "results": "README, LIMITATIONS, browser report and one page text need corrections",
+   "limitations": "Not every sentence was read",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "audit",
+   "roles": [
+    "23",
+    "24"
+   ],
+   "id": "AUD-8",
+   "title": "Learned policies",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "IN_PROGRESS",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [],
+   "commands": [
+    "AUDIT_CODE=... AUDIT_RL=... python scripts/audit_v7.py policies"
+   ],
+   "tests": [],
+   "results": "Comparison rebuilt",
+   "limitations": "The stress table and the final text did not exist",
+   "next": "Look again after the merge"
+  },
+  {
+   "version": 7,
+   "agent": "audit",
+   "roles": [
+    "23",
+    "24"
+   ],
+   "id": "AUD-9",
+   "title": "Installation and release archive",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "They did not exist",
+   "next": "The orchestrator calls again"
+  },
+  {
+   "version": 7,
    "agent": "backend",
    "roles": [
     "16",
@@ -1524,6 +1733,64 @@
   },
   {
    "version": 7,
+   "agent": "Chief orchestrator",
+   "roles": [
+    "00",
+    "01"
+   ],
+   "id": "V7-00-5",
+   "title": "Findings of the independent audit",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "The auditor's own tests pass without their marks, and nothing shown at a lap depends on later rows",
+   "files": [
+    "pitwall/routes_replay.py",
+    "pitwall/routes_strategy.py",
+    "pitwall/routes_sim.py",
+    "pitwall/routes_circuit.py",
+    "pitwall/api.py",
+    "pitwall/etl.py"
+   ],
+   "commands": [
+    "python scripts/audit_v7_future.py <empty folder>"
+   ],
+   "tests": "tests/test_audit_v7.py",
+   "results": "Plan, strategy and simulator give the same answer in all 15 cases. A1, A2, A3, A4, A5, A8, A9, A10, A12, A13 and A14 are closed, A7 is written down",
+   "limitations": "A6 waits for a new LightGBM. A11 stays, it changes only the 0.5% that is shared evenly. The gaps on the circuit page use the next crossing, as the page says",
+   "next": "Independent audit"
+  },
+  {
+   "version": 7,
+   "agent": "Chief orchestrator",
+   "roles": [
+    "00",
+    "01"
+   ],
+   "id": "V7-00-6",
+   "title": "Installation from the release archive into an empty folder",
+   "priority": "P0",
+   "dependencies": [
+    "V7-00-2"
+   ],
+   "status": "TESTED",
+   "acceptance": "Setup, tests, start, answer and stop work in a folder with spaces and Turkish letters",
+   "files": [
+    "pitwall/launcher.py",
+    "scripts/make_release.py"
+   ],
+   "commands": [
+    "python -m pitwall.launcher setup"
+   ],
+   "tests": "The full suite inside the new environment",
+   "results": "docs/INSTALLATION_GUIDE.md",
+   "limitations": "Done on Linux. The .cmd files have not run on Windows",
+   "next": "Independent audit"
+  },
+  {
+   "version": 7,
    "agent": "physics",
    "roles": [
     "12",
@@ -2076,6 +2343,278 @@
    "results": "",
    "limitations": "Six races with wet-weather tyres and 48 changes from slicks are too few",
    "next": "Collect 2023 and 2024 tyre records"
+  },
+  {
+   "version": 7,
+   "agent": "twin",
+   "roles": [
+    "11",
+    "15"
+   ],
+   "id": "T-1",
+   "title": "Whole race from the grid to the flag",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Any distance and grid size, rates from earlier races, every parameter labelled",
+   "files": [
+    "pitwall/sim/facts.py",
+    "pitwall/sim/full.py",
+    "models/full_race.pkl"
+   ],
+   "commands": [
+    "python -m pitwall.sim.full_study save"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_full_race.py"
+   ],
+   "results": "1 to 150 laps and 18 to 26 cars tested. Same seed, same race. Paired strategies meet the same events",
+   "limitations": "Rain is assumed, not fitted. Engineering physics is not coupled",
+   "next": "Fit rain once more wet races have tyre records"
+  },
+  {
+   "version": 7,
+   "agent": "twin",
+   "roles": [
+    "11",
+    "15"
+   ],
+   "id": "T-2",
+   "title": "Validation, walk forward",
+   "priority": "P0",
+   "dependencies": [
+    "T-1"
+   ],
+   "status": "TESTED",
+   "acceptance": "Criteria committed before the scores (fc01179)",
+   "files": [
+    "pitwall/sim/full_study.py",
+    "reports/twin_v7.json",
+    "docs/SIMULATOR.md"
+   ],
+   "commands": [
+    "python -m pitwall.sim.full_study choose score sensitivity"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_full_race.py"
+   ],
+   "results": "Win log loss 2025 1.108 against 1.172 for grid only (-0.313 to +0.166), 2026 1.389 against 1.325 (-0.209 to +0.283). Order worse than grid and form",
+   "limitations": "Fails: overtakes, winning margin, stops in 2025, retirements and slow laps in 2026. Monaco overtakes about 40 against 3 to 18. One repair after a score, both numbers kept",
+   "next": "Score on 2027"
+  },
+  {
+   "version": 7,
+   "agent": "twin",
+   "roles": [
+    "11",
+    "15"
+   ],
+   "id": "T-3",
+   "title": "Speed and lengths",
+   "priority": "P0",
+   "dependencies": [
+    "T-1"
+   ],
+   "status": "TESTED",
+   "acceptance": "100, 1,000 and 10,000 races. No early end at 78 or 150 laps, shortened races end when they should",
+   "files": [
+    "reports/twin_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.sim.full_study speed lengths"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_full_race.py"
+   ],
+   "results": "10,000 races of 78 laps in 5.4 s, 385 MB. 1,000 races at each of 11 distances all full",
+   "limitations": "Timed on a shared machine",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "twin",
+   "roles": [
+    "11",
+    "15"
+   ],
+   "id": "T-4",
+   "title": "Title consequences",
+   "priority": "P1",
+   "dependencies": [
+    "T-1"
+   ],
+   "status": "TESTED",
+   "acceptance": "Uses season.py and results before the race only",
+   "files": [
+    "pitwall/sim/title.py",
+    "pitwall/season.py"
+   ],
+   "commands": [
+    "python -m pitwall.sim.full_study title"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_full_race.py"
+   ],
+   "results": "Two examples in the report",
+   "limitations": "Two examples, not scored against history. No endpoint",
+   "next": "Endpoint if the page needs it"
+  },
+  {
+   "version": 7,
+   "agent": "twin",
+   "roles": [
+    "11",
+    "15"
+   ],
+   "id": "T-5",
+   "title": "Endpoint and page part",
+   "priority": "P1",
+   "dependencies": [
+    "T-1"
+   ],
+   "status": "IMPLEMENTED",
+   "acceptance": "No result of the race is used or shown",
+   "files": [
+    "pitwall/routes_sim.py",
+    "web/src/twin.tsx"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest -q tests/test_full_race.py"
+   ],
+   "results": "Endpoint tested. TypeScript check passes",
+   "limitations": "TwinView is not wired in main.tsx. Looked at once at 1300 and 390 pixels with a temporary build, no browser errors, no automated browser test",
+   "next": "Wire TwinView"
+  },
+  {
+   "version": 7,
+   "agent": "twin",
+   "roles": [
+    "11",
+    "15"
+   ],
+   "id": "T-6",
+   "title": "Pit-stop environment, Gymnasium compatible",
+   "priority": "P0",
+   "dependencies": [
+    "T-1"
+   ],
+   "status": "TESTED",
+   "acceptance": "Legal masks, event rules, real service times, right endings, no look ahead",
+   "files": [
+    "pitwall/sim/env.py",
+    "pyproject.toml"
+   ],
+   "commands": [],
+   "tests": [
+    "python -m pytest -q tests/test_pit_env.py"
+   ],
+   "results": "15 tests pass, among them flag, retirement, shortened race and truncation",
+   "limitations": "gymnasium is an optional extra. Rain is possible but was not trained",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "twin",
+   "roles": [
+    "11",
+    "15"
+   ],
+   "id": "T-7",
+   "title": "Audit of the V6 agent and the V4 Double DQN",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Say what was right and wrong, with counts",
+   "files": [
+    "docs/REINFORCEMENT_LEARNING.md",
+    "reports/rl_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.sim.rl audit"
+   ],
+   "tests": [],
+   "results": "V6 agent: 2.6 stops, 13% in the last six laps. V4: 79 of 288 dry races on one compound",
+   "limitations": "",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "twin",
+   "roles": [
+    "11",
+    "15"
+   ],
+   "id": "T-8",
+   "title": "DQN, Double, Dueling, PPO, imitation, offline Q-learning",
+   "priority": "P0",
+   "dependencies": [
+    "T-6"
+   ],
+   "status": "TESTED",
+   "acceptance": "Five seeds each, plan committed before training",
+   "files": [
+    "pitwall/sim/rl.py"
+   ],
+   "commands": [
+    "python -m pitwall.sim.rl train"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_rl.py"
+   ],
+   "results": "Trained on 2023 and 2024 grids. Weights only in local/rl",
+   "limitations": "One set of settings, one pilot on training races. A better tuned learner may do better",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "twin",
+   "roles": [
+    "11",
+    "15"
+   ],
+   "id": "T-9",
+   "title": "Comparison with planners, rules, teams and Monte Carlo search",
+   "priority": "P0",
+   "dependencies": [
+    "T-8"
+   ],
+   "status": "TESTED",
+   "acceptance": "41 held-out races, paired luck, race intervals",
+   "files": [
+    "reports/rl_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.sim.rl compare stress"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_rl.py"
+   ],
+   "results": "No learner beats dynamic programming. PPO +0.46 places (+0.39 to +0.54), Q-learning about +0.85, imitation +1.77, offline +3.74",
+   "limitations": "Simulated only. With wear that levels off, PPO and dynamic programming are level",
+   "next": "Give the planner a wear curve"
+  },
+  {
+   "version": 7,
+   "agent": "twin",
+   "roles": [
+    "11",
+    "15"
+   ],
+   "id": "T-10",
+   "title": "Several learning agents",
+   "priority": "P2",
+   "dependencies": [
+    "T-9"
+   ],
+   "status": "NOT_STARTED",
+   "acceptance": "Only if justified",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "Not justified: one learner is behind an exact plan, and passing is one of the failed checks of the simulator",
+   "next": "Repair passing first"
   }
  ],
  "versions_5_and_6": [

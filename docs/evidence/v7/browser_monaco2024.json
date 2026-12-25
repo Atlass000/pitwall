@@ -5,7 +5,7 @@
  "laps": 78,
  "engine": "chromium",
  "version": "159.0.8154.112",
- "when": "2026-12-24T19:02:02Z",
+ "when": "2026-12-25T23:21:09Z",
  "passed": true,
  "steps": [
   {
@@ -16,7 +16,7 @@
    "step": "played every lap once, in order",
    "ok": true,
    "laps": 78,
-   "seconds": 50.9
+   "seconds": 78.0
   },
   {
    "step": "lap 30 is a forecast lap, no result on the page",

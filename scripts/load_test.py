@@ -264,7 +264,20 @@ def report(r):
     if file.exists():
         out += ["", "**Earlier full runs.** The limits were written before the first one and never changed.", "", "| Run | Load of the machine | Limits held | What happened |", "|---|---|---|---|"]
         out += [f"| {x['created_utc'][:16].replace('T', ' ')} UTC | {x['load']} | {x['held']} | {x['note']} |" for x in json.loads(file.read_text(encoding="utf8"))]
-    return "\n".join(out) + "\n"
+    return "\n".join(out + pages()) + "\n"
+
+
+def pages():
+    """Frame times and memory of the pages, from the stored record of tests/browser_workstation.py."""
+    file = ROOT / "docs/evidence/v7/browser_endurance.json"
+    if not file.exists():
+        return []
+    d = json.loads(file.read_text(encoding="utf8"))
+    out = ["", "## Pages", "", f"Measured on {d['when'][:10]} with `python tests/browser_workstation.py <folder> endurance` in Chromium {d['version']}, on two processor cores without a graphics card. The limits stand in the file and were written before the first run. "
+           f"{sum(x['ok'] for x in d['steps'])} of {len(d['steps'])} steps passed. A first run on the busy machine missed one limit: a lap took 76 ms to paint instead of 50.", "", "| Step | Median | P95 | Longest | Growth in memory, page elements, listeners |", "|---|---|---|---|---|"]
+    ms = lambda x, k: f"{x[k]} ms" if k in x else ""
+    grown = lambda g: f"{g['heap_mb']} MB, {g['nodes']}, {g['listeners']}" if g else ""
+    return out + [f"| {x['step']} | {ms(x, 'median_ms')} | {ms(x, 'p95_ms')} | {ms(x, 'worst_ms')} | {grown(x.get('growth'))} |" for x in d["steps"]]
 
 
 def main(argv):

@@ -17,5 +17,5 @@
 - **CFD is two-dimensional and drag is 8 to 13% too high.** Values below 0.2 chords depend on the mesh.
 - **Lap simulation is not validated.** It is 4 to 8% slower than real fastest laps at Monaco and 14 to 15% slower at Melbourne. Aerodynamic inputs are assumptions and do not come from the CFD study. MATLAB scripts were not run.
 - **Results after the flag** (disqualifications, penalties) cannot be forecast from timing.
-- **Slow under full load.** With six readers who never pause on two cores, a simulation takes about 10 s. Alone it takes about 2 s.
+- **Slow under full load.** With six readers who never pause on two cores, half of all simulations take longer than 2.5 s. When other programs use the computer too, it was 10 s.
 - **Not tested:** any NVIDIA card, the `.cmd` files on Windows, the Docker image of this version, screen readers, browsers other than Chromium, and every download from a real provider.

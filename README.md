@@ -26,6 +26,7 @@ The gain is not all due to the network. A linear model with the same inputs did 
 | Does the pit advice beat the teams? | In a calculation, by 5.1 s in 2026 (10.2 s better to 0.1 s worse). It is not shown to beat one stop at half distance |
 | Is there a driver fingerprint? | Team-mates can be told apart in 67% of unseen races. That the pattern moves with a driver to another car is not shown, and most of it is the car ([study](docs/DRIVER_FINGERPRINT.md)) |
 | Is the race simulator better than looking at the grid? | Not measurably in 2025 or 2026 ([simulator](docs/SIMULATOR.md)) |
+| Does a learning agent plan stops better? | No. Of seven methods the best, PPO, finishes 0.46 places behind exact planning in the simulator (0.39 to 0.54) ([study](docs/REINFORCEMENT_LEARNING.md)) |
 | Who wins the title? | On 1958 to 2003 the season simulation beat the points-gap rule clearly. It is a candidate, not yet the default ([study](docs/CHAMPIONSHIP.md)) |
 
 2025 and 2026 are used test seasons, so everything new on them is development work. The next clean test is 2027. What was checked, by whom and with which grade is in the [acceptance matrix](ACCEPTANCE_MATRIX.md) and the [audit](docs/AUDIT_V7.md).

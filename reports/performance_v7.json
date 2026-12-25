@@ -1,8 +1,8 @@
 {
- "created_utc": "2026-12-25T07:39:08+00:00",
+ "created_utc": "2026-12-25T23:45:53+00:00",
  "kind": "measured",
- "code": "37c6b0c3c6a7",
- "data": "39cb08b8106c40ee",
+ "code": "62c828be2390",
+ "data": "2f00c6992ed01936",
  "readers": 6,
  "requests": {
   "warm_up": 2500,
@@ -18,8 +18,8 @@
   "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz, 2 threads",
   "memory_gb": 8.4,
   "system": "linux, Python 3.13.18",
-  "load_before": 0.5,
-  "load_after": 8.8
+  "load_before": 0.8,
+  "load_after": 1.2
  },
  "versions": {
   "fastapi": "0.168.4",
@@ -29,360 +29,360 @@
   "numpy": "2.5.3",
   "pandas": "2.3.3"
  },
- "start_seconds": 7.51,
+ "start_seconds": 1.11,
  "memory_mb": {
-  "start": 209.5,
-  "after_measurement": 649.1,
-  "end": 670.7,
-  "after_replays": 669.1,
-  "peak": 683.5
+  "start": 249.8,
+  "after_measurement": 653.6,
+  "end": 653.7,
+  "after_replays": 651.5,
+  "peak": 695.3
  },
  "threads": 2.0,
- "requests_per_second": 14.3,
+ "requests_per_second": 62.6,
  "status": {
-  "200": 7483,
-  "422": 17
+  "200": 7487,
+  "422": 13
  },
  "failed": 0,
  "failures": [],
  "warm": {
   "before": {
    "count": 265,
-   "p50": 0.0249,
-   "p95": 0.1361,
-   "p99": 0.2609,
-   "max": 0.4889
+   "p50": 0.0026,
+   "p95": 0.0194,
+   "p99": 0.0317,
+   "max": 0.0764
   },
   "circuit cars": {
    "count": 255,
-   "p50": 0.0317,
-   "p95": 0.3143,
-   "p99": 0.6343,
-   "max": 0.9011
+   "p50": 0.0033,
+   "p95": 0.0448,
+   "p99": 0.065,
+   "max": 0.0886
   },
   "circuit shape": {
    "count": 109,
-   "p50": 0.024,
-   "p95": 0.1149,
-   "p99": 0.1607,
-   "max": 0.1914
+   "p50": 0.0024,
+   "p95": 0.0091,
+   "p99": 0.0146,
+   "max": 0.0177
   },
   "data status": {
    "count": 49,
-   "p50": 0.0197,
-   "p95": 0.0707,
-   "p99": 0.2368,
-   "max": 0.2368
+   "p50": 0.002,
+   "p95": 0.0122,
+   "p99": 0.0238,
+   "max": 0.0238
   },
   "drivers": {
    "count": 55,
-   "p50": 0.0344,
-   "p95": 0.2321,
-   "p99": 0.7575,
-   "max": 0.7575
+   "p50": 0.0044,
+   "p95": 0.0986,
+   "p99": 0.3474,
+   "max": 0.3474
   },
   "explain": {
    "count": 690,
-   "p50": 0.3287,
-   "p95": 1.1526,
-   "p99": 1.6815,
-   "max": 3.0517
+   "p50": 0.1354,
+   "p95": 0.3987,
+   "p99": 0.5696,
+   "max": 0.896
   },
   "health": {
    "count": 105,
-   "p50": 0.0433,
-   "p95": 0.1521,
-   "p99": 0.2304,
-   "max": 0.2892
+   "p50": 0.0077,
+   "p95": 0.0335,
+   "p99": 0.0602,
+   "max": 0.0694
   },
   "history drivers": {
    "count": 161,
-   "p50": 0.0315,
-   "p95": 0.1116,
-   "p99": 0.1564,
-   "max": 0.3039
+   "p50": 0.0035,
+   "p95": 0.01,
+   "p99": 0.0224,
+   "max": 0.0342
   },
   "history race": {
    "count": 208,
-   "p50": 0.0432,
-   "p95": 0.1305,
-   "p99": 0.1756,
-   "max": 0.2398
+   "p50": 0.0058,
+   "p95": 0.0189,
+   "p99": 0.0338,
+   "max": 0.0363
   },
   "history season": {
    "count": 206,
-   "p50": 0.031,
-   "p95": 0.1286,
-   "p99": 0.2465,
-   "max": 0.3668
+   "p50": 0.0029,
+   "p95": 0.0168,
+   "p99": 0.0288,
+   "max": 0.0374
   },
   "history seasons": {
    "count": 80,
-   "p50": 0.024,
-   "p95": 0.0944,
-   "p99": 0.1686,
-   "max": 0.1686
+   "p50": 0.0021,
+   "p95": 0.0114,
+   "p99": 0.028,
+   "max": 0.028
   },
   "lap file": {
    "count": 57,
-   "p50": 0.267,
-   "p95": 0.6507,
-   "p99": 0.7208,
-   "max": 0.7208
+   "p50": 0.0342,
+   "p95": 0.0628,
+   "p99": 0.1176,
+   "max": 0.1176
   },
   "lap model": {
    "count": 45,
-   "p50": 9.9259,
-   "p95": 18.2788,
-   "p99": 21.5097,
-   "max": 21.5097
+   "p50": 1.938,
+   "p95": 3.3897,
+   "p99": 3.9127,
+   "max": 3.9127
   },
   "laps": {
    "count": 425,
-   "p50": 0.1594,
-   "p95": 0.3982,
-   "p99": 0.4912,
-   "max": 0.5827
+   "p50": 0.0209,
+   "p95": 0.045,
+   "p99": 0.067,
+   "max": 0.0843
   },
   "models": {
    "count": 55,
-   "p50": 0.0451,
-   "p95": 0.147,
-   "p99": 0.3089,
-   "max": 0.3089
+   "p50": 0.0056,
+   "p95": 0.0246,
+   "p99": 0.0297,
+   "max": 0.0297
   },
   "page files": {
    "count": 206,
-   "p50": 0.0686,
-   "p95": 0.2899,
-   "p99": 0.6545,
-   "max": 0.8234
+   "p50": 0.0119,
+   "p95": 0.0515,
+   "p99": 0.0932,
+   "max": 0.144
   },
   "race": {
    "count": 779,
-   "p50": 0.0361,
-   "p95": 0.139,
-   "p99": 0.2346,
-   "max": 0.2684
+   "p50": 0.0037,
+   "p95": 0.0118,
+   "p99": 0.0246,
+   "max": 0.0406
   },
   "races": {
    "count": 255,
-   "p50": 0.0698,
-   "p95": 0.1958,
-   "p99": 0.2682,
-   "max": 0.2831
+   "p50": 0.0104,
+   "p95": 0.0266,
+   "p99": 0.0434,
+   "max": 0.0496
   },
   "research": {
    "count": 154,
-   "p50": 0.0319,
-   "p95": 0.1263,
-   "p99": 0.2039,
-   "max": 0.2739
+   "p50": 0.003,
+   "p95": 0.0091,
+   "p99": 0.0203,
+   "max": 0.0299
   },
   "result": {
    "count": 247,
-   "p50": 0.0272,
-   "p95": 0.1975,
-   "p99": 0.4103,
-   "max": 0.4391
+   "p50": 0.0028,
+   "p95": 0.0269,
+   "p99": 0.0592,
+   "max": 0.1043
   },
   "simulator": {
    "count": 85,
-   "p50": 9.6889,
-   "p95": 18.984,
-   "p99": 22.464,
-   "max": 22.464
+   "p50": 2.4951,
+   "p95": 3.9727,
+   "p99": 4.981,
+   "max": 4.981
   },
   "statistics": {
    "count": 49,
-   "p50": 0.0285,
-   "p95": 0.1012,
-   "p99": 0.152,
-   "max": 0.152
+   "p50": 0.0026,
+   "p95": 0.0107,
+   "p99": 0.0181,
+   "max": 0.0181
   },
   "strategy": {
    "count": 160,
-   "p50": 0.2443,
-   "p95": 0.7637,
-   "p99": 1.0949,
-   "max": 2.1533
+   "p50": 0.0511,
+   "p95": 0.2211,
+   "p99": 0.2934,
+   "max": 0.5868
   },
   "telemetry list": {
    "count": 50,
-   "p50": 0.0296,
-   "p95": 0.123,
-   "p99": 0.258,
-   "max": 0.258
+   "p50": 0.0217,
+   "p95": 0.0444,
+   "p99": 0.0917,
+   "max": 0.0917
   },
   "title": {
    "count": 104,
-   "p50": 0.097,
-   "p95": 2.7206,
-   "p99": 3.2036,
-   "max": 4.1157
+   "p50": 0.0185,
+   "p95": 0.3396,
+   "p99": 0.4836,
+   "max": 0.5034
   },
   "tyres": {
    "count": 48,
-   "p50": 0.0389,
-   "p95": 0.539,
-   "p99": 0.7657,
-   "max": 0.7657
+   "p50": 0.0047,
+   "p95": 0.1433,
+   "p99": 0.2659,
+   "max": 0.2659
   },
   "tyres by age": {
    "count": 38,
-   "p50": 0.0244,
-   "p95": 0.1127,
-   "p99": 0.1534,
-   "max": 0.1534
+   "p50": 0.002,
+   "p95": 0.0128,
+   "p99": 0.0135,
+   "max": 0.0135
   },
   "wing study": {
    "count": 60,
-   "p50": 0.0274,
-   "p95": 0.1262,
-   "p99": 0.1923,
-   "max": 0.1923
+   "p50": 0.0023,
+   "p95": 0.013,
+   "p99": 0.017,
+   "max": 0.017
   }
  },
  "cold": {
   "race": {
-   "seconds": 0.705,
+   "seconds": 0.266,
    "status": 200,
-   "start": 1.84
+   "start": 1.53
   },
   "races": {
-   "seconds": 0.129,
+   "seconds": 0.05,
    "status": 200,
-   "start": 1.74
+   "start": 1.15
   },
   "before": {
-   "seconds": 0.359,
+   "seconds": 0.144,
    "status": 200,
-   "start": 1.63
+   "start": 1.14
   },
   "result": {
-   "seconds": 0.683,
-   "status": 200,
-   "start": 2.92
-  },
-  "laps": {
-   "seconds": 0.088,
-   "status": 200,
-   "start": 2.88
-  },
-  "circuit cars": {
-   "seconds": 1.19,
-   "status": 200,
-   "start": 2.37
-  },
-  "circuit shape": {
-   "seconds": 0.007,
-   "status": 200,
-   "start": 3.14
-  },
-  "history season": {
-   "seconds": 0.409,
-   "status": 200,
-   "start": 1.7
-  },
-  "history race": {
-   "seconds": 0.441,
-   "status": 200,
-   "start": 2.06
-  },
-  "history seasons": {
-   "seconds": 0.185,
-   "status": 200,
-   "start": 2.07
-  },
-  "history drivers": {
-   "seconds": 0.307,
-   "status": 200,
-   "start": 1.89
-  },
-  "tyres by age": {
-   "seconds": 0.006,
-   "status": 200,
-   "start": 1.87
-  },
-  "telemetry list": {
-   "seconds": 0.056,
-   "status": 200,
-   "start": 1.75
-  },
-  "models": {
-   "seconds": 0.064,
-   "status": 200,
-   "start": 1.45
-  },
-  "statistics": {
-   "seconds": 0.011,
+   "seconds": 0.275,
    "status": 200,
    "start": 1.58
   },
+  "laps": {
+   "seconds": 0.015,
+   "status": 200,
+   "start": 1.49
+  },
+  "circuit cars": {
+   "seconds": 0.337,
+   "status": 200,
+   "start": 1.3
+  },
+  "circuit shape": {
+   "seconds": 0.009,
+   "status": 200,
+   "start": 1.52
+  },
+  "history season": {
+   "seconds": 0.143,
+   "status": 200,
+   "start": 1.4
+  },
+  "history race": {
+   "seconds": 0.136,
+   "status": 200,
+   "start": 1.17
+  },
+  "history seasons": {
+   "seconds": 0.091,
+   "status": 200,
+   "start": 1.5
+  },
+  "history drivers": {
+   "seconds": 0.163,
+   "status": 200,
+   "start": 1.28
+  },
+  "tyres by age": {
+   "seconds": 0.003,
+   "status": 200,
+   "start": 1.23
+  },
+  "telemetry list": {
+   "seconds": 0.032,
+   "status": 200,
+   "start": 1.2
+  },
+  "models": {
+   "seconds": 0.026,
+   "status": 200,
+   "start": 1.17
+  },
+  "statistics": {
+   "seconds": 0.007,
+   "status": 200,
+   "start": 1.57
+  },
   "research": {
-   "seconds": 0.019,
+   "seconds": 0.007,
    "status": 200,
    "start": 1.2
   },
   "wing study": {
    "seconds": 0.006,
    "status": 200,
-   "start": 1.44
+   "start": 1.16
   },
   "data status": {
-   "seconds": 0.066,
+   "seconds": 0.04,
    "status": 200,
-   "start": 1.8
+   "start": 1.19
   },
   "health": {
-   "seconds": 0.008,
+   "seconds": 0.003,
    "status": 200,
-   "start": 1.81
+   "start": 1.13
   },
   "page files": {
-   "seconds": 0.018,
+   "seconds": 0.031,
    "status": 200,
-   "start": 1.62
+   "start": 1.13
   },
   "lap file": {
-   "seconds": 0.051,
+   "seconds": 0.029,
    "status": 200,
-   "start": 1.87
+   "start": 1.16
   },
   "explain": {
-   "seconds": 0.875,
+   "seconds": 0.382,
    "status": 200,
-   "start": 2.02
+   "start": 1.11
   },
   "strategy": {
-   "seconds": 2.352,
+   "seconds": 0.798,
    "status": 200,
-   "start": 2.04
+   "start": 1.17
   },
   "simulator": {
-   "seconds": 2.092,
+   "seconds": 0.548,
    "status": 200,
-   "start": 3.01
+   "start": 1.23
   },
   "title": {
-   "seconds": 1.229,
+   "seconds": 3.01,
    "status": 200,
-   "start": 3.5
+   "start": 1.17
   },
   "lap model": {
-   "seconds": 0.586,
+   "seconds": 0.124,
    "status": 200,
-   "start": 2.75
+   "start": 1.24
   },
   "tyres": {
-   "seconds": 2.198,
+   "seconds": 0.525,
    "status": 200,
-   "start": 3.33
+   "start": 1.48
   },
   "drivers": {
-   "seconds": 3.476,
+   "seconds": 1.206,
    "status": 200,
-   "start": 3.16
+   "start": 1.13
   }
  },
  "replays": {
@@ -390,1102 +390,1318 @@
   "messages": 1500,
   "race": "2025 round 8",
   "speed": 240,
-  "late_p50": 0.0013,
-  "late_p95": 0.0057,
-  "late_max": 0.0106
+  "late_p50": 0.0011,
+  "late_p95": 0.0021,
+  "late_max": 0.0037
  },
  "memory_by_time": [
   [
    0.0,
-   356.655
+   396.39
   ],
   [
-   6.4,
-   562.057
+   1.2,
+   536.383
   ],
   [
-   12.4,
-   531.509
+   2.2,
+   569.745
   ],
   [
-   18.5,
-   578.019
+   3.2,
+   516.153
   ],
   [
-   24.6,
-   592.011
+   4.3,
+   494.858
   ],
   [
-   31.0,
-   574.145
+   5.3,
+   592.433
   ],
   [
-   36.9,
-   577.343
+   6.5,
+   597.524
   ],
   [
-   43.2,
-   572.723
+   7.7,
+   599.544
   ],
   [
-   49.2,
-   566.198
+   9.0,
+   605.315
   ],
   [
-   55.4,
-   566.071
+   10.1,
+   567.124
   ],
   [
-   61.5,
-   570.855
+   11.2,
+   595.325
   ],
   [
-   67.5,
-   578.732
+   12.2,
+   598.868
   ],
   [
-   73.4,
-   576.303
+   13.2,
+   605.401
   ],
   [
-   79.2,
-   567.415
+   14.3,
+   606.63
   ],
   [
-   85.5,
-   580.137
+   15.3,
+   570.778
   ],
   [
-   91.7,
-   587.715
+   16.3,
+   583.565
   ],
   [
-   97.8,
-   579.576
+   17.3,
+   598.168
   ],
   [
-   103.6,
-   581.743
+   18.3,
+   598.634
   ],
   [
-   109.8,
-   584.511
+   19.3,
+   603.087
   ],
   [
-   116.2,
-   591.184
+   20.4,
+   607.629
   ],
   [
-   123.1,
-   595.423
+   21.4,
+   606.409
   ],
   [
-   129.1,
-   601.068
+   22.4,
+   607.678
   ],
   [
-   135.4,
-   607.937
+   23.5,
+   609.612
   ],
   [
-   141.3,
-   602.952
+   24.5,
+   608.838
   ],
   [
-   147.1,
-   612.409
+   25.5,
+   617.587
   ],
   [
-   153.0,
-   618.369
+   26.5,
+   625.402
   ],
   [
-   158.9,
-   614.797
+   27.5,
+   626.942
   ],
   [
-   164.7,
-   609.538
+   28.5,
+   626.921
   ],
   [
-   170.5,
-   612.409
+   29.6,
+   625.119
   ],
   [
-   2.7,
-   618.717
+   30.6,
+   627.876
   ],
   [
-   8.7,
-   622.555
+   31.6,
+   628.4
   ],
   [
-   14.8,
-   624.099
+   32.7,
+   628.359
   ],
   [
-   20.9,
-   617.218
+   33.7,
+   633.008
   ],
   [
-   26.6,
-   616.362
+   34.7,
+   632.566
+  ],
+  [
+   35.7,
+   638.583
+  ],
+  [
+   36.7,
+   637.526
+  ],
+  [
+   37.7,
+   638.677
+  ],
+  [
+   38.7,
+   638.591
+  ],
+  [
+   39.7,
+   639.054
+  ],
+  [
+   40.8,
+   638.439
+  ],
+  [
+   41.8,
+   638.763
+  ],
+  [
+   42.8,
+   639.074
+  ],
+  [
+   43.8,
+   643.027
+  ],
+  [
+   44.9,
+   643.535
+  ],
+  [
+   45.9,
+   646.783
+  ],
+  [
+   46.9,
+   646.853
+  ],
+  [
+   47.9,
+   645.571
+  ],
+  [
+   49.0,
+   648.122
+  ],
+  [
+   50.0,
+   648.278
+  ],
+  [
+   51.0,
+   649.601
+  ],
+  [
+   52.0,
+   650.293
+  ],
+  [
+   53.0,
+   651.19
+  ],
+  [
+   54.0,
+   650.445
+  ],
+  [
+   55.1,
+   652.055
+  ],
+  [
+   56.1,
+   652.493
+  ],
+  [
+   57.1,
+   653.513
+  ],
+  [
+   58.1,
+   652.263
+  ],
+  [
+   59.2,
+   654.27
+  ],
+  [
+   0.0,
+   617.996
+  ],
+  [
+   1.0,
+   630.8
+  ],
+  [
+   2.1,
+   634.233
+  ],
+  [
+   3.1,
+   633.266
+  ],
+  [
+   4.1,
+   632.377
+  ],
+  [
+   5.1,
+   634.933
+  ],
+  [
+   6.1,
+   637.194
+  ],
+  [
+   7.1,
+   634.302
+  ],
+  [
+   8.1,
+   635.163
+  ],
+  [
+   9.1,
+   638.632
+  ],
+  [
+   10.2,
+   639.418
+  ],
+  [
+   11.2,
+   641.044
+  ],
+  [
+   12.2,
+   643.731
+  ],
+  [
+   13.2,
+   647.41
+  ],
+  [
+   14.2,
+   647.811
+  ],
+  [
+   15.3,
+   649.388
+  ],
+  [
+   16.3,
+   649.576
+  ],
+  [
+   17.3,
+   648.954
+  ],
+  [
+   18.3,
+   649.716
+  ],
+  [
+   19.4,
+   649.417
+  ],
+  [
+   20.4,
+   655.151
+  ],
+  [
+   21.4,
+   656.392
+  ],
+  [
+   22.4,
+   657.302
+  ],
+  [
+   23.4,
+   657.457
+  ],
+  [
+   24.5,
+   657.318
+  ],
+  [
+   25.5,
+   656.953
+  ],
+  [
+   26.5,
+   658.878
+  ],
+  [
+   27.5,
+   661.668
+  ],
+  [
+   28.5,
+   661.791
+  ],
+  [
+   29.6,
+   660.783
+  ],
+  [
+   30.6,
+   660.656
+  ],
+  [
+   31.6,
+   661.168
   ],
   [
    32.6,
-   620.97
+   663.556
   ],
   [
-   38.5,
-   615.563
+   33.6,
+   663.724
   ],
   [
-   44.3,
-   617.3
+   34.6,
+   665.113
   ],
   [
-   50.6,
-   617.357
+   35.7,
+   641.864
   ],
   [
-   57.0,
-   621.974
+   36.7,
+   649.306
   ],
   [
-   63.9,
-   618.627
+   37.7,
+   652.923
   ],
   [
-   70.3,
-   621.036
+   38.7,
+   651.379
   ],
   [
-   76.4,
-   619.278
+   39.7,
+   653.894
   ],
   [
-   82.2,
-   620.351
+   40.7,
+   651.854
   ],
   [
-   88.2,
-   627.253
+   41.7,
+   654.455
   ],
   [
-   94.2,
-   628.343
+   42.8,
+   655.458
   ],
   [
-   100.2,
-   625.439
+   43.8,
+   659.571
   ],
   [
-   106.3,
-   626.704
+   44.8,
+   658.28
   ],
   [
-   112.1,
-   624.255
+   45.8,
+   660.652
   ],
   [
-   118.1,
-   615.301
+   46.8,
+   659.956
   ],
   [
-   124.0,
-   620.503
+   47.8,
+   660.832
   ],
   [
-   129.9,
-   620.331
+   48.8,
+   659.161
   ],
   [
-   135.7,
-   622.162
+   49.9,
+   661.148
   ],
   [
-   141.8,
-   621.105
+   50.9,
+   661.889
   ],
   [
-   147.9,
-   618.217
+   51.9,
+   667.083
   ],
   [
-   154.4,
-   627.163
+   52.9,
+   664.568
   ],
   [
-   160.4,
-   627.048
+   53.9,
+   666.505
   ],
   [
-   166.3,
-   622.002
+   54.9,
+   666.313
   ],
   [
-   172.6,
-   626.909
+   55.9,
+   670.134
   ],
   [
-   178.8,
-   622.105
+   56.9,
+   670.13
   ],
   [
-   184.6,
-   621.801
+   58.0,
+   672.657
   ],
   [
-   190.5,
-   620.671
+   59.0,
+   673.235
   ],
   [
-   196.4,
-   626.84
+   60.0,
+   673.759
   ],
   [
-   202.6,
-   630.559
+   61.0,
+   670.405
   ],
   [
-   208.4,
-   624.153
+   62.1,
+   671.609
   ],
   [
-   214.5,
-   630.346
+   63.1,
+   669.671
   ],
   [
-   220.7,
-   634.171
+   64.1,
+   672.031
   ],
   [
-   226.8,
-   635.83
+   65.2,
+   671.248
   ],
   [
-   232.9,
-   628.765
+   66.2,
+   671.584
   ],
   [
-   238.8,
-   631.931
+   67.2,
+   670.974
   ],
   [
-   244.7,
-   633.553
+   68.2,
+   673.964
   ],
   [
-   250.9,
-   636.191
+   69.2,
+   672.715
   ],
   [
-   257.5,
-   638.525
+   70.2,
+   673.227
   ],
   [
-   264.2,
-   648.229
+   71.2,
+   672.793
   ],
   [
-   270.8,
-   646.861
+   72.2,
+   674.783
   ],
   [
-   277.8,
-   645.669
+   73.3,
+   678.404
   ],
   [
-   284.6,
-   646.734
+   74.3,
+   654.389
   ],
   [
-   291.3,
-   644.862
+   75.3,
+   659.259
   ],
   [
-   298.0,
-   648.749
+   76.3,
+   661.381
   ],
   [
-   303.8,
-   651.928
+   77.3,
+   663.192
   ],
   [
-   309.8,
-   648.634
-  ],
-  [
-   316.3,
-   651.694
-  ],
-  [
-   322.6,
-   649.834
-  ],
-  [
-   328.6,
-   646.734
-  ],
-  [
-   335.2,
-   650.363
-  ],
-  [
-   341.4,
-   652.919
-  ],
-  [
-   347.2,
-   646.975
-  ],
-  [
-   3.7,
-   659.063
-  ],
-  [
-   10.5,
-   660.648
-  ],
-  [
-   17.1,
-   654.889
-  ],
-  [
-   24.0,
-   656.216
-  ],
-  [
-   30.4,
-   661.328
-  ],
-  [
-   36.8,
-   669.204
-  ],
-  [
-   43.5,
-   672.047
-  ],
-  [
-   49.6,
-   665.276
-  ],
-  [
-   55.8,
-   672.301
-  ],
-  [
-   61.8,
-   668.422
-  ],
-  [
-   67.7,
-   661.086
-  ],
-  [
-   73.6,
-   666.558
+   78.4,
+   667.623
   ],
   [
    79.4,
-   661.987
+   668.885
   ],
   [
-   85.3,
-   665.666
+   0.5,
+   663.036
   ],
   [
-   91.4,
-   664.551
+   1.5,
+   666.554
   ],
   [
-   97.5,
-   663.88
+   2.5,
+   671.089
   ],
   [
-   103.4,
-   679.576
+   3.6,
+   676.061
   ],
   [
-   109.3,
-   677.319
+   4.6,
+   677.446
   ],
   [
-   115.3,
-   670.47
+   5.6,
+   681.279
   ],
   [
-   121.5,
-   676.086
+   6.6,
+   683.487
   ],
   [
-   128.0,
-   669.741
+   7.6,
+   655.63
   ],
   [
-   133.9,
-   673.518
+   8.6,
+   665.26
   ],
   [
-   140.1,
-   669.786
+   9.6,
+   670.589
   ],
   [
-   146.1,
-   665.936
+   10.7,
+   673.575
   ],
   [
-   151.9,
-   670.573
+   11.7,
+   672.199
   ],
   [
-   158.1,
-   676.536
+   12.7,
+   673.673
   ],
   [
-   164.1,
-   679.014
+   13.7,
+   674.271
   ],
   [
-   170.2,
-   675.054
+   14.7,
+   674.013
   ],
   [
-   176.1,
-   673.739
+   15.7,
+   678.33
   ],
   [
-   182.0,
-   668.647
+   16.7,
+   679.94
   ],
   [
-   187.9,
-   670.9
+   17.8,
+   680.255
   ],
   [
-   193.9,
-   669.598
+   18.8,
+   679.875
   ],
   [
-   200.0,
-   677.667
+   19.8,
+   679.399
   ],
   [
-   206.0,
-   668.07
+   20.8,
+   680.522
   ],
   [
-   212.1,
-   676.819
+   21.9,
+   691.04
   ],
   [
-   218.0,
-   671.113
+   22.9,
+   692.118
   ],
   [
-   223.9,
-   674.595
+   23.9,
+   689.615
+  ],
+  [
+   24.9,
+   689.23
+  ],
+  [
+   26.0,
+   690.725
+  ],
+  [
+   27.0,
+   691.47
+  ],
+  [
+   28.0,
+   691.413
+  ],
+  [
+   29.0,
+   694.309
+  ],
+  [
+   30.0,
+   663.81
+  ],
+  [
+   31.0,
+   665.014
+  ],
+  [
+   32.0,
+   668.615
+  ],
+  [
+   33.0,
+   672.997
+  ],
+  [
+   34.1,
+   675.111
+  ],
+  [
+   35.1,
+   678.674
+  ],
+  [
+   36.1,
+   678.777
+  ],
+  [
+   37.1,
+   677.9
+  ],
+  [
+   38.1,
+   680.104
+  ],
+  [
+   39.1,
+   679.449
+  ],
+  [
+   40.2,
+   679.264
   ]
  ],
  "limits": [
   {
    "what": "before p50",
-   "value": 0.025,
+   "value": 0.003,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "before p95",
-   "value": 0.136,
+   "value": 0.019,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "before p99",
-   "value": 0.261,
+   "value": 0.032,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "circuit cars p50",
-   "value": 0.032,
+   "value": 0.003,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "circuit cars p95",
-   "value": 0.314,
+   "value": 0.045,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "circuit cars p99",
-   "value": 0.634,
+   "value": 0.065,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "circuit shape p50",
-   "value": 0.024,
+   "value": 0.002,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "circuit shape p95",
-   "value": 0.115,
+   "value": 0.009,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "circuit shape p99",
-   "value": 0.161,
+   "value": 0.015,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "data status p50",
-   "value": 0.02,
+   "value": 0.002,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "data status p95",
-   "value": 0.071,
+   "value": 0.012,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "data status p99",
-   "value": 0.237,
+   "value": 0.024,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "drivers p50",
-   "value": 0.034,
+   "value": 0.004,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "drivers p95",
-   "value": 0.232,
+   "value": 0.099,
    "limit": 5.0,
    "ok": true
   },
   {
    "what": "drivers p99",
-   "value": 0.757,
+   "value": 0.347,
    "limit": 10.0,
    "ok": true
   },
   {
    "what": "explain p50",
-   "value": 0.329,
+   "value": 0.135,
    "limit": 0.25,
-   "ok": false
+   "ok": true
   },
   {
    "what": "explain p95",
-   "value": 1.153,
+   "value": 0.399,
    "limit": 1.0,
-   "ok": false
+   "ok": true
   },
   {
    "what": "explain p99",
-   "value": 1.681,
+   "value": 0.57,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "health p50",
-   "value": 0.043,
+   "value": 0.008,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "health p95",
-   "value": 0.152,
+   "value": 0.034,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "health p99",
-   "value": 0.23,
+   "value": 0.06,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "history drivers p50",
-   "value": 0.032,
+   "value": 0.004,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "history drivers p95",
-   "value": 0.112,
+   "value": 0.01,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "history drivers p99",
-   "value": 0.156,
+   "value": 0.022,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "history race p50",
-   "value": 0.043,
+   "value": 0.006,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "history race p95",
-   "value": 0.131,
+   "value": 0.019,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "history race p99",
-   "value": 0.176,
+   "value": 0.034,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "history season p50",
-   "value": 0.031,
+   "value": 0.003,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "history season p95",
-   "value": 0.129,
+   "value": 0.017,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "history season p99",
-   "value": 0.246,
+   "value": 0.029,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "history seasons p50",
-   "value": 0.024,
+   "value": 0.002,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "history seasons p95",
-   "value": 0.094,
+   "value": 0.011,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "history seasons p99",
-   "value": 0.169,
+   "value": 0.028,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "lap file p50",
-   "value": 0.267,
+   "value": 0.034,
    "limit": 0.1,
-   "ok": false
+   "ok": true
   },
   {
    "what": "lap file p95",
-   "value": 0.651,
+   "value": 0.063,
    "limit": 0.5,
-   "ok": false
+   "ok": true
   },
   {
    "what": "lap file p99",
-   "value": 0.721,
+   "value": 0.118,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "lap model p50",
-   "value": 9.926,
+   "value": 1.938,
    "limit": 2.0,
-   "ok": false
+   "ok": true
   },
   {
    "what": "lap model p95",
-   "value": 18.279,
+   "value": 3.39,
    "limit": 5.0,
-   "ok": false
+   "ok": true
   },
   {
    "what": "lap model p99",
-   "value": 21.51,
+   "value": 3.913,
    "limit": 10.0,
-   "ok": false
+   "ok": true
   },
   {
    "what": "laps p50",
-   "value": 0.159,
+   "value": 0.021,
    "limit": 0.1,
-   "ok": false
+   "ok": true
   },
   {
    "what": "laps p95",
-   "value": 0.398,
+   "value": 0.045,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "laps p99",
-   "value": 0.491,
+   "value": 0.067,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "models p50",
-   "value": 0.045,
+   "value": 0.006,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "models p95",
-   "value": 0.147,
+   "value": 0.025,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "models p99",
-   "value": 0.309,
+   "value": 0.03,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "page files p50",
-   "value": 0.069,
+   "value": 0.012,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "page files p95",
-   "value": 0.29,
+   "value": 0.051,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "page files p99",
-   "value": 0.654,
+   "value": 0.093,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "race p50",
-   "value": 0.036,
+   "value": 0.004,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "race p95",
-   "value": 0.139,
+   "value": 0.012,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "race p99",
-   "value": 0.235,
+   "value": 0.025,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "races p50",
-   "value": 0.07,
+   "value": 0.01,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "races p95",
-   "value": 0.196,
+   "value": 0.027,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "races p99",
-   "value": 0.268,
+   "value": 0.043,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "research p50",
-   "value": 0.032,
+   "value": 0.003,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "research p95",
-   "value": 0.126,
+   "value": 0.009,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "research p99",
-   "value": 0.204,
+   "value": 0.02,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "result p50",
-   "value": 0.027,
+   "value": 0.003,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "result p95",
-   "value": 0.198,
+   "value": 0.027,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "result p99",
-   "value": 0.41,
+   "value": 0.059,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "simulator p50",
-   "value": 9.689,
+   "value": 2.495,
    "limit": 2.0,
    "ok": false
   },
   {
    "what": "simulator p95",
-   "value": 18.984,
+   "value": 3.973,
    "limit": 5.0,
-   "ok": false
+   "ok": true
   },
   {
    "what": "simulator p99",
-   "value": 22.464,
+   "value": 4.981,
    "limit": 10.0,
-   "ok": false
+   "ok": true
   },
   {
    "what": "statistics p50",
-   "value": 0.029,
+   "value": 0.003,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "statistics p95",
-   "value": 0.101,
+   "value": 0.011,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "statistics p99",
-   "value": 0.152,
+   "value": 0.018,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "strategy p50",
-   "value": 0.244,
+   "value": 0.051,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "strategy p95",
-   "value": 0.764,
+   "value": 0.221,
    "limit": 5.0,
    "ok": true
   },
   {
    "what": "strategy p99",
-   "value": 1.095,
+   "value": 0.293,
    "limit": 10.0,
    "ok": true
   },
   {
    "what": "telemetry list p50",
-   "value": 0.03,
+   "value": 0.022,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "telemetry list p95",
-   "value": 0.123,
+   "value": 0.044,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "telemetry list p99",
-   "value": 0.258,
+   "value": 0.092,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "title p50",
-   "value": 0.097,
+   "value": 0.018,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "title p95",
-   "value": 2.721,
+   "value": 0.34,
    "limit": 5.0,
    "ok": true
   },
   {
    "what": "title p99",
-   "value": 3.204,
+   "value": 0.484,
    "limit": 10.0,
    "ok": true
   },
   {
    "what": "tyres p50",
-   "value": 0.039,
+   "value": 0.005,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "tyres p95",
-   "value": 0.539,
+   "value": 0.143,
    "limit": 5.0,
    "ok": true
   },
   {
    "what": "tyres p99",
-   "value": 0.766,
+   "value": 0.266,
    "limit": 10.0,
    "ok": true
   },
   {
    "what": "tyres by age p50",
-   "value": 0.024,
+   "value": 0.002,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "tyres by age p95",
-   "value": 0.113,
+   "value": 0.013,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "tyres by age p99",
-   "value": 0.153,
+   "value": 0.013,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "wing study p50",
-   "value": 0.027,
+   "value": 0.002,
    "limit": 0.1,
    "ok": true
   },
   {
    "what": "wing study p95",
-   "value": 0.126,
+   "value": 0.013,
    "limit": 0.5,
    "ok": true
   },
   {
    "what": "wing study p99",
-   "value": 0.192,
+   "value": 0.017,
    "limit": 1.0,
    "ok": true
   },
   {
    "what": "race cold",
-   "value": 0.705,
+   "value": 0.266,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "races cold",
-   "value": 0.129,
+   "value": 0.05,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "before cold",
-   "value": 0.359,
+   "value": 0.144,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "result cold",
-   "value": 0.683,
+   "value": 0.275,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "laps cold",
-   "value": 0.088,
+   "value": 0.015,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "circuit cars cold",
-   "value": 1.19,
+   "value": 0.337,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "circuit shape cold",
-   "value": 0.007,
+   "value": 0.009,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "history season cold",
-   "value": 0.409,
+   "value": 0.143,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "history race cold",
-   "value": 0.441,
+   "value": 0.136,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "history seasons cold",
-   "value": 0.185,
+   "value": 0.091,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "history drivers cold",
-   "value": 0.307,
+   "value": 0.163,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "tyres by age cold",
-   "value": 0.006,
+   "value": 0.003,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "telemetry list cold",
-   "value": 0.056,
+   "value": 0.032,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "models cold",
-   "value": 0.064,
+   "value": 0.026,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "statistics cold",
-   "value": 0.011,
+   "value": 0.007,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "research cold",
-   "value": 0.019,
+   "value": 0.007,
    "limit": 2.0,
    "ok": true
   },
@@ -1497,91 +1713,91 @@
   },
   {
    "what": "data status cold",
-   "value": 0.066,
+   "value": 0.04,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "health cold",
-   "value": 0.008,
+   "value": 0.003,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "page files cold",
-   "value": 0.018,
+   "value": 0.031,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "lap file cold",
-   "value": 0.051,
+   "value": 0.029,
    "limit": 2.0,
    "ok": true
   },
   {
    "what": "explain cold",
-   "value": 0.875,
+   "value": 0.382,
    "limit": 5.0,
    "ok": true
   },
   {
    "what": "strategy cold",
-   "value": 2.352,
+   "value": 0.798,
    "limit": 10.0,
    "ok": true
   },
   {
    "what": "simulator cold",
-   "value": 2.092,
+   "value": 0.548,
    "limit": 10.0,
    "ok": true
   },
   {
    "what": "title cold",
-   "value": 1.229,
+   "value": 3.01,
    "limit": 10.0,
    "ok": true
   },
   {
    "what": "lap model cold",
-   "value": 0.586,
+   "value": 0.124,
    "limit": 10.0,
    "ok": true
   },
   {
    "what": "tyres cold",
-   "value": 2.198,
+   "value": 0.525,
    "limit": 10.0,
    "ok": true
   },
   {
    "what": "drivers cold",
-   "value": 3.476,
+   "value": 1.206,
    "limit": 10.0,
    "ok": true
   },
   {
    "what": "start in seconds",
-   "value": 7.51,
+   "value": 1.11,
    "limit": 10.0,
    "ok": true
   },
   {
    "what": "memory at the start",
-   "value": 209.5,
+   "value": 249.8,
    "limit": 300.0,
    "ok": true
   },
   {
    "what": "memory at the peak",
-   "value": 683.5,
+   "value": 695.3,
    "limit": 1000.0,
    "ok": true
   },
   {
    "what": "memory growth in the last block",
-   "value": 21.6,
+   "value": 0.1,
    "limit": 50.0,
    "ok": true
   },
@@ -1593,7 +1809,7 @@
   },
   {
    "what": "replay messages late p95",
-   "value": 0.006,
+   "value": 0.002,
    "limit": 1.0,
    "ok": true
   }

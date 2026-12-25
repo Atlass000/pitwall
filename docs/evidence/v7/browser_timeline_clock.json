@@ -18,7 +18,7 @@
   "listener_growth": 5,
   "open_timers": 1
  },
- "when": "2026-12-25T19:58:56Z",
+ "when": "2026-12-25T23:34:24Z",
  "passed": true,
  "steps": [
   {
@@ -438,7 +438,7 @@
    "ok": true,
    "laps": [
     5,
-    23
+    20
    ],
    "frames_ordered": 1
   },
@@ -446,9 +446,9 @@
    "step": "a hidden window stops the clock, and it does not catch up",
    "ok": true,
    "laps": [
-    23,
-    23,
-    24
+    20,
+    20,
+    21
    ]
   },
   {

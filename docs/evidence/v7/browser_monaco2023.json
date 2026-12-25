@@ -5,7 +5,7 @@
  "laps": 78,
  "engine": "chromium",
  "version": "159.0.8154.112",
- "when": "2026-12-24T18:42:52Z",
+ "when": "2026-12-25T23:19:22Z",
  "passed": true,
  "steps": [
   {
@@ -16,7 +16,7 @@
    "step": "played every lap once, in order",
    "ok": true,
    "laps": 78,
-   "seconds": 50.5
+   "seconds": 77.9
   },
   {
    "step": "lap 30 is a forecast lap, no result on the page",
@@ -45,7 +45,8 @@
   },
   {
    "step": "the lap before the flag is the last lap",
-   "ok": true
+   "ok": true,
+   "known_distance": 78
   },
   {
    "step": "lap 78 is the flag",
@@ -90,11 +91,11 @@
    "ok": true
   },
   {
-   "step": "simulation from the last forecast lap has one lap",
+   "step": "simulation from the last forecast lap has the laps known then",
    "ok": true
   },
   {
-   "step": "no stop slider is offered",
+   "step": "a stop slider only when a stop is possible",
    "ok": true
   },
   {
