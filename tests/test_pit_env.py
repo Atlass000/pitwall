@@ -5,7 +5,7 @@ from test_full_race import field, p, quiet  # noqa: F401 - fixtures
 
 from pitwall.planner import Rules
 from pitwall.sim import env, full
-from pitwall.sim.env import OBS, PitStopEnv, Pits, plain_race
+from pitwall.sim.env import OBS, Pits, PitStopEnv, plain_race
 
 
 def play(game, rng):

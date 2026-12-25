@@ -12,7 +12,7 @@ from pitwall.sim import facts, full
 
 @pytest.fixture
 def p():
-    return full.Parameters(pace=np.array([0., .2, .2, -.2, -.9, -.5]), pace_sd=.3, lap_sd=.5, trend=-.07, wear=.05, wear_sd=.4, start_step=.7, start_sd=2., start_trouble=.05, passing=(-2., 1.4), circuit_passing={"monaco": .3},
+    return full.Parameters(pace=np.array([0., .2, .2, -.2, -.9, -.5, 0.]), pace_sd=.3, lap_sd=.5, trend=-.07, wear=.05, wear_sd=.4, start_step=.7, start_sd=2., start_trouble=.05, passing=(-2., 1.4), circuit_passing={"monaco": .3},
                            first_caution=.3, caution=.01, caution_retired=.3, circuit_caution={}, kinds=np.array([.5, .4, .1]), lengths=np.array([5., 2., 2.]), slow_lap=1.4, closed=.3, retire_first=.02, retire=.002, abandon=0.,
                            pit={}, pit_mean=22., pit_slow=15., pit_errors=np.array([-1., 0., 1., 6.]), react=np.array([.02, .1, .2, .25, .25]), plans=[("monaco", [[.5]] * 20), ("spa", [[.3, .65]] * 18)], lap_time={"monaco": 75.}, lap_time_mean=90.)
 
@@ -20,11 +20,11 @@ def p():
 @pytest.fixture
 def quiet(p):
     """No luck at all."""
-    return replace(p, pace=np.zeros(6), pace_sd=0., lap_sd=0., wear=0., wear_sd=0., start_sd=0., start_trouble=0., first_caution=0., caution=0., caution_retired=0., retire_first=0., retire=0., pit_errors=np.zeros(1), react=np.zeros(5))
+    return replace(p, pace=np.zeros(7), pace_sd=0., lap_sd=0., wear=0., wear_sd=0., start_sd=0., start_trouble=0., first_caution=0., caution=0., caution_retired=0., retire_first=0., retire=0., pit_errors=np.zeros(1), react=np.zeros(5))
 
 
 def field(cars=20):
-    return np.arange(cars), np.linspace(.9, .1, cars)[:, None].repeat(3, 1)
+    return np.arange(cars), np.linspace(.9, .1, cars)[:, None].repeat(4, 1)
 
 
 @pytest.mark.parametrize("cars", (18, 20, 22, 26))
@@ -76,7 +76,7 @@ def test_nothing_happens_without_luck_or_pace_differences(quiet):
 
 def test_a_stop_costs_its_time(quiet):
     q = replace(quiet, plans=[("x", [[.5]] * 20)])
-    r = full.Race(q, np.array([0, 1]), np.zeros((2, 3)), 40, None, 3, 0, rules=Rules(kinds=1))
+    r = full.Race(q, np.array([0, 1]), np.zeros((2, 4)), 40, None, 3, 0, rules=Rules(kinds=1))
     r.plan[:] = 10 ** 6
     full.run(r, {0: [(10, 2)]})
     assert r.stops[:, 0].tolist() == [1, 1, 1]

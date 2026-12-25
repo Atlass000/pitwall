@@ -177,7 +177,7 @@ def sensitivity():
 
 def field_of(cars):
     """A made-up field for speed and length tests: grid order, form falling evenly from front to back."""
-    return np.arange(cars), np.linspace(.9, .1, cars)[:, None].repeat(3, 1)
+    return np.arange(cars), np.linspace(.9, .1, cars)[:, None].repeat(4, 1)
 
 
 def speed():

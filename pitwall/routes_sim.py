@@ -98,7 +98,7 @@ def whole(season, rd, seed, weather, stop_after, code, stops):
     from .api import race_frames
     d, p = race_frames(season, rd), whole_parameters()
     laps, X = d["timeline"]["at_start"], d["X"][0]
-    grid, form = np.argsort(np.argsort(X[:, FEATURES.index("grid")])), X[:, [FEATURES.index(n) for n in ("form_driver", "form_team", "form_grid")]].astype(float)
+    grid, form = np.argsort(np.argsort(X[:, FEATURES.index("grid")])), X[:, [FEATURES.index(n) for n in ("form_driver", "form_team", "form_grid", "form_missing")]].astype(float)
     if stop_after is not None and not 0 < stop_after < laps:
         raise HTTPException(422, f"The race can be stopped after lap 1 to {laps - 1}.")
     if any(not 0 < k < laps for k, _ in weather):

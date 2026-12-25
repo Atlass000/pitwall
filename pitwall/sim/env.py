@@ -155,4 +155,4 @@ class PitStopEnv(Base):
 
 def plain_race(p, cars=20, laps=57, draws=1, seed=0, **kw):
     """A made-up field, for examples and tests."""
-    return full.Race(p, np.arange(cars), np.linspace(.9, .1, cars)[:, None].repeat(3, 1), laps, None, draws, seed, rules=kw.pop("rules", Rules()), **kw)
+    return full.Race(p, np.arange(cars), np.linspace(.9, .1, cars)[:, None].repeat(4, 1), laps, None, draws, seed, rules=kw.pop("rules", Rules()), **kw)

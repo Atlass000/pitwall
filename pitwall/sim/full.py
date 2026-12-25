@@ -188,19 +188,20 @@ def odds(p, ratio):
 
 
 class Race:
-    def __init__(self, p, grid, form, laps, circuit=None, draws=1000, seed=0, lap_time=None, rules=None, beta=None, weather=None, limit=7200., stop_after=None, trace=False, pace=None):
-        """grid [car] place from 0, form [car, 3] as in features.form_table.
+    def __init__(self, p, grid, form, laps, circuit=None, draws=1000, seed=0, lap_time=None, rules=None, beta=None, weather=None, limit=7200., stop_after=None, trace=False, pace=None, bend=None):
+        """grid [car] place from 0, form [car, 4] as in features.form_table.
 
         weather     None: not modelled, rain shows only in the stop laps drawn from real races. Otherwise [(lap, 0 dry | 1 wet | 2 heavy), ...]
         limit       seconds of racing after which the next lap is the last. None switches it off
         stop_after  the race is stopped for good after this lap
         beta        tyre costs in the order of planner.Costs.beta, percent. None: all dry compounds alike, wear from `p`
+        bend        tyre wear levels off after about this many laps, as measured in docs/TYRES.md. None: a straight line
         pace        [car] percent against the field, instead of grid and form
         """
         if not isinstance(laps, (int, np.integer)) or laps < 1:
             raise ValueError("a race needs at least one lap")
         self.p, self.m, self.n, self.seed, self.circuit = p, len(grid), int(draws), int(seed), circuit
-        self.scheduled, self.limit, self.rules = int(laps), limit, rules or Rules()
+        self.scheduled, self.limit, self.rules, self.bend = int(laps), limit, rules or Rules(), bend
         self.stop_after, self.weather = stop_after, sorted(weather) if weather else None
         n, m, rng = self.n, self.m, self.rng(0)
         self.grid = np.asarray(grid, float)
@@ -363,11 +364,11 @@ class Race:
         slow = ((self.kind == SC) | (self.kind == VSC)) & (self.since < 2)
         share = self.age / self.scheduled
         jump = slow[:, None] & (u < p.react[np.digitize(share, BINS[1:-1])]) & ~due
-        # A stop under caution replaces the next planned one if that was due within a quarter of the distance.
+        # A stop under caution replaces the next planned one. The first version did so only within a quarter of the distance and made too many stops, see docs/SIMULATOR.md.
         ahead = np.where(self.plan > k, self.plan, 10 ** 6)
         i = ahead.argmin(2)
         soon = np.take_along_axis(ahead, i[..., None], 2)[..., 0]
-        drop = (jump | (self.kind == RED)[:, None]) & (soon <= k + self.scheduled / 4) & self.on[:, None]
+        drop = (jump | (self.kind == RED)[:, None]) & (soon < 10 ** 6) & self.on[:, None]
         planned = np.take_along_axis(self.plan, i[..., None], 2)[..., 0]
         np.put_along_axis(self.plan, i[..., None], np.where(drop, 10 ** 6, planned)[..., None], 2)
         wrong = (CLASS[self.tyre] != self.sky) & (self.weather is not None) & (u < p.react_wet)
@@ -405,7 +406,7 @@ class Race:
         errors = p.pit_errors[r.integers(0, len(p.pit_errors), (n, m))]
         on, run = self.on[:, None], self.running
         slow = self.kind > 0
-        tyre_cost = self.offset[self.tyre] + self.wear[np.arange(n)[:, None], self.tyre] * self.age
+        tyre_cost = self.offset[self.tyre] + self.wear[np.arange(n)[:, None], self.tyre] * (self.age if self.bend is None else self.bend * (1 - np.exp(-self.age / self.bend)))
         if self.weather is not None:
             tyre_cost = tyre_cost + WRONG[self.sky][CLASS[self.tyre]]
         pace = self.base + tyre_cost
