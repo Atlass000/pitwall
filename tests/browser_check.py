@@ -9,7 +9,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 URL = os.getenv("PITWALL_URL", "http://127.0.0.1:8765/")
-VIEWS = ["race", "charts", "multi", "circuit", "strategy", "plan", "simulator", "championship", "history", "drivers", "fingerprint", "tyres", "telemetry", "engineering", "stint", "wing", "models", "phases", "forecasts", "statistics", "research", "data", "coverage"]
+VIEWS = ["race", "charts", "multi", "circuit", "strategy", "plan", "simulator", "whole", "championship", "history", "drivers", "fingerprint", "tyres", "telemetry", "engineering", "stint", "wing", "models", "phases", "forecasts", "statistics", "research", "data", "coverage"]
 
 
 def main(out=None):

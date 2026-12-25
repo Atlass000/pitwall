@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Path, Query
 from . import horizon, planner, strategy, tyres, undercut
 from .config import MODELS, REPORTS, InputError, load_model
 from .features import FEATURES
-from .routes_replay import on_car, pace_so_far
+from .routes_replay import on_car, pace_so_far, wet_cars
 from .state import State
 from .strategy import DRY
 
@@ -55,9 +55,8 @@ def life_model(season, rd):
 def conditions(key, d, lap, season, rd):
     """Rain and wet tyres at the cut. Read only up to the cut."""
     from .api import query
-    others = sum((t := on_car(season, rd, lap, i)) is not None and t["compound"] in WET for i in np.flatnonzero(d["alive"][lap - 1]))
     w = query("SELECT rainfall FROM weather WHERE session_key = ? AND date <= ? ORDER BY date DESC LIMIT 1", key, (d["start"] + np.timedelta64(int(d["cut"][lap - 1] * 1000), "ms")).to_pydatetime())
-    return int(others), bool(len(w) and w.rainfall[0] > 0)
+    return wet_cars(season, rd, lap), bool(len(w) and w.rainfall[0] > 0)
 
 
 def forecast(d, lap, row, car, tyre, slow, season, rd):
@@ -142,7 +141,7 @@ def places(d, lap, car, total, plans, pace):
         p["finish"] = (np.bincount(finish, minlength=len(d["codes"]) + 1)[1:] / DRAWS).round(3).tolist()
 
 
-def advice(d, lap, row, car, tyre, slow, season, rd, wet_cars, rain):
+def advice(d, lap, row, car, tyre, slow, season, rd, wet, rain):
     """What the car should do, or the reason why nothing is said."""
     no = lambda why: dict(kind="simulated", refused=why)
     total, left = row["distance"], row["laps_to_go"]
@@ -153,8 +152,8 @@ def advice(d, lap, row, car, tyre, slow, season, rd, wet_cars, rain):
         return no(f"The car is on wet-weather tyres. The archive holds {n} races with such tyres, too few to say when to change to slicks.")
     if tyre["compound"] not in DRY:
         return no("The compound on the car is not known.")
-    if wet_cars:
-        return no(f"{wet_cars} cars are on wet-weather tyres. The track is changing, and the model of tyre wear knows dry laps only.")
+    if wet:
+        return no(f"{wet} cars are on wet-weather tyres. The track is changing, and the model of tyre wear knows dry laps only.")
     try:
         q = strategy.parameters(season, d["circuit"], rd)
     except InputError as e:
@@ -220,10 +219,10 @@ def build(season, rd, lap, code):
     d["pace_so_far"] = lambda k: pace_so_far(season, rd, k, car)
     slow = row["state"] in SLOW
     tyre = on_car(season, rd, lap, car)
-    wet_cars, rain = conditions(key, d, lap, season, rd)
+    wet, rain = conditions(key, d, lap, season, rd)
     left = row["laps_to_go"]
     return dict(season=season, round=rd, code=code, lap=lap, total=row["distance"], laps_to_go=left, state=row["state"], position=int(d["order"][lap - 1, car]), tyre=tyre and dict(compound=tyre["compound"], age=tyre["age"], used=sorted(set(tyre["used"])), sets=tyre["sets"], kind="measured"),
-                forecast=forecast(d, lap, row, car, tyre, slow, season, rd), advice=advice(d, lap, row, car, tyre, slow, season, rd, wet_cars, rain),
+                forecast=forecast(d, lap, row, car, tyre, slow, season, rd), advice=advice(d, lap, row, car, tyre, slow, season, rd, wet, rain),
                 pit=pit_lane(d, lap, car, season, slow) if left > 1 else dict(refused="No stop is possible any more."), neighbours=neighbours(d, lap, car, left, slow), evidence=evidence(), limits=LIMITS)
 
 

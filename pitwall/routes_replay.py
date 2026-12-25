@@ -97,6 +97,25 @@ def pace_so_far(season, rd, lap, car):
                        int(event(season, rd).session_key), race_frames(season, rd)["numbers"][car], done).p[0])
 
 
+def field_pace(season, rd, lap):
+    """Median of all laps finished so far, without lap 1 as soon as there is another. Turns shares of a lap time into seconds."""
+    from .api import event, query, race_frames
+    d = race_frames(season, rd)
+    done = dict(zip(d["numbers"], known(season, rd)["done"][lap - 1]))
+    laps = query("SELECT driver_number, lap_number, lap_duration FROM laps WHERE session_key = ? AND lap_duration IS NOT NULL", int(event(season, rd).session_key))
+    laps = laps[laps.lap_number <= laps.driver_number.map(done).fillna(0)]
+    later = laps[laps.lap_number > 1]
+    pace = float((later if len(later) else laps).lap_duration.median())
+    return pace if pace == pace else float(d["cut"][0]) - 30  # no time recorded yet: the first lap of the leader
+
+
+def wet_cars(season, rd, lap):
+    """Cars running on wet-weather tyres at this lap, as far as the archive knows."""
+    from .api import race_frames
+    on = [on_car(season, rd, lap, int(i)) for i in np.flatnonzero(race_frames(season, rd)["alive"][lap - 1])]
+    return sum(t is not None and t["compound"] in ("INTERMEDIATE", "WET") for t in on)
+
+
 @router.get("/{season}/{rd}")
 def replay(season: Season, rd: Round):
     return known(season, rd)

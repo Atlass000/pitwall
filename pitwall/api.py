@@ -126,7 +126,7 @@ def race_frames(season, rd):
     d["timeline"] = race_timeline(int(e.session_key), laps, d, int(e.distance), total)
     for name in ("X", "order", "alive", "cut", "pit_next"):  # the snapshot at the flag is a result, not a forecast
         d[name] = d[name][:int(e.distance) - 1]
-    d["circuit"], d["pace"] = e.circuit, float(laps.lap_duration.median())
+    d["circuit"] = e.circuit
     d["finish"] = {str(c): int(v) for c, v in zip(entries.code, entries.position)}
     return d
 

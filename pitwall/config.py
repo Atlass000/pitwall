@@ -41,6 +41,7 @@ SAFE = {
     "pitwall.pits": {"PitTable"},
     "pitwall.predict": {"CLogit", "GBM", "GRUNet", "Grid", "Leader", "basis_full", "basis_rankgap"},
     "pitwall.sim.agent": {"Agent"},
+    "pitwall.sim.full": {"Parameters"},
     "pitwall.sim.race": {"Parameters"},
     "pitwall.undercut": {"Line"},
     "sklearn.linear_model._huber": {"HuberRegressor"},

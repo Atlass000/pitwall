@@ -148,5 +148,31 @@
     "why": "gain of stopping first, docs/STRATEGY_V7.md"
    }
   ]
+ },
+ "full_race.pkl": {
+  "active": 1,
+  "versions": [
+   {
+    "version": 1,
+    "sha256": "60c766dbd73b565f07df47d8f6e626bdece1fae549d103ea7dcd7437a07176b2",
+    "bytes": 26307,
+    "created_utc": "2026-12-25T20:10:18+00:00",
+    "data": "2023 and 2024 races",
+    "scores": {
+     "2023 and 2024, used to choose": 1.3578335475968477,
+     "2025, development": 1.1084684520084853,
+     "2026, development": 1.3893572794318811
+    },
+    "note": "Whole-race simulator of version 7. Simulated output only",
+    "code": "8cfa9d83f6bb"
+   }
+  ],
+  "switches": [
+   {
+    "at": "2026-12-25T20:10:18+00:00",
+    "version": 1,
+    "why": "Whole-race simulator of version 7. Simulated output only"
+   }
+  ]
  }
 }
