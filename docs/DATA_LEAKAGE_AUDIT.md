@@ -46,3 +46,24 @@ Not by name. Through form and grid, partly. A tree model trained on 2023 to name
 - **The length of an answer.** Stored forecasts of a race have one row per lap, so their number tells the real distance. A program that shows a replay must not read it. `state.timeline` gives the distance known at each lap.
 - **Corrections after the race.** The archive holds final lap times. It does not say when each value was first published or changed.
 - **The order of the work** is shown by local commits only. Nobody outside can verify their times.
+
+# Independent audit
+
+By the agent `audit`, 26 December 2026. Method, evidence and all findings: [AUDIT_V7.md](AUDIT_V7.md).
+
+**The race forecasts are clean. The strategy pages are not.** The author's statement "No other leak found" holds for what it covers: inputs, models and published forecasts. It does not cover `/plan` and `/strategy`.
+
+How it was tested: a second archive with another future, 15 laps in five races, among them three with a red flag and two that were shorter than planned. The real server answered for the same lap from both archives.
+
+| Part | Result |
+|---|---|
+| Race forecast, its explanation, order, timeline, messages, replay, stream | no difference |
+| Forecast of a stop | the forecast itself does not change. Which set is on the car does, see the next row |
+| Pit plan and strategy | **high.** The leader's lap is taken for the car's own. In 51% of the car-laps of 2025 and 2026 the pace takes in an unfinished lap. In 333 of 52,316 a tyre set is named before the stop |
+| Tyre age in `/races/{s}/{r}` | the same fault. The replay page does not use this field |
+| Circuit page | medium. A stop is marked up to a lap early |
+| Mid-race simulator | low. It uses the median lap of the whole race |
+| Titles, fingerprint | no difference in what the app shows |
+| Whole-race simulator | no difference in three cases |
+
+The test `test_the_future_cannot_change_the_plan` could not see the fault, because it does not rewrite the pace query or the tyre sets.

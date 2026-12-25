@@ -760,7 +760,60 @@ def early():
     return dict(car_laps=car_laps, set_named_too_early=sets, lap_time_from_the_future=unfinished, pace_moved_by_more_than_50_ms=pace_off, largest_move_s=worst, examples=example[:6])
 
 
-CHECKS = dict(scores=scores, stops=stops, compound=compound, fingerprint=fingerprint, points=points, title=title, energy=energy, simulator=simulator, whole=whole, early=early)
+# ---------------------------------------------------------------- learned pit policies
+def policies(folder=None):
+    """Places of the learned policy PPO, of three simple plans and of the reacting plan, with other luck than in the study. Games, scores, averages and the PPO network are computed here.
+
+    Also checks that rewards add up, that no stop is made on the last lap and that every policy makes only legal stops. The networks lie in AUDIT_RL, they are not in the project."""
+    import torch
+
+    from pitwall.sim import env, facts, full, rl
+    folder = Path(folder or os.environ["AUDIT_RL"])
+    p = full.fit(facts.archive()[:46], *rl.full_study.settings())
+    nets = []
+    for s in range(5):
+        w = [v.numpy().astype(float) for v in torch.load(folder / f"PPO_{s}.pt", weights_only=True).values()]
+        nets.append(w)
+
+    def forward(w, x):
+        for a, b in zip(w[:-2:2], w[1:-2:2]):
+            x = np.maximum(x @ a.T + b, 0)
+        return x @ w[-2].T + w[-1]
+    worst = [0.]
+
+    def play(f, car, tyre, choose, seed):
+        g = env.Pits(rl.start(f, car, tyre, p, seed, 300), car)
+        r, paid = g.race, np.zeros(300)
+        while r.on.any():
+            mask = g.mask()
+            a = np.where(g.done, 0, choose(g, mask))
+            assert mask[np.arange(300), a].all() and not (a[(r.last - r.lap) == 0] > 0).any()
+            paid += g.step(a)[0]
+        worst[0] = max(worst[0], float(np.abs(paid - (g.first - g.phi)).max()))
+        return r.places()[:, car].mean()
+    rows = {}
+    for n, (f, picks) in enumerate(rl.events()):
+        for car, tyre, real in picks:
+            seed = 8_000_000 + 1000 * n + car
+            told = rl.start(f, car, tyre, p, 1, 1)
+            menu = {"Dynamic programming, reacts": lambda g, m, q=rl.dynamic(told, car): q(g), "One stop at half distance": lambda g, m, q=rl.planned(rl.halfway(told, car)): q(g), "What the team did": lambda g, m, q=rl.planned(real): q(g)}
+            for name, choose in menu.items():
+                rows.setdefault(name, []).append((n, play(f, car, tyre, choose, seed)))
+            for w in nets:
+                rows.setdefault("PPO", []).append((n, play(f, car, tyre, lambda g, m, w=w: np.where(m, forward(w, g.observe().astype(float)), -1e9).argmax(1), seed)))
+            r = full.run(rl.start(f, car, tyre, p, seed, 300))
+            rows.setdefault("Usual habits of teams", []).append((n, r.places()[:, car].mean()))
+    claimed = json.loads((ROOT / "reports" / "rl_v7.json").read_text())["comparison"]["results"]
+    by = {k: pd.DataFrame(v, columns=["race", "place"]).groupby("race").place.mean() for k, v in rows.items()}
+    ref, out = by["Dynamic programming, reacts"], dict(reward_error=worst[0])
+    for k, v in by.items():
+        d = (v - ref).to_numpy()
+        b = d[np.random.default_rng(3).integers(0, len(d), (10000, len(d)))].mean(1)
+        out[k] = dict(claimed=[claimed[k]["place"], claimed[k]["vs_dp"]["mean"]], rebuilt=[float(v.mean()), float(d.mean())], interval=np.quantile(b, [.025, .975]).round(3).tolist())
+    return out
+
+
+CHECKS = dict(scores=scores, stops=stops, compound=compound, fingerprint=fingerprint, points=points, title=title, energy=energy, simulator=simulator, whole=whole, early=early, policies=policies)
 
 
 if __name__ == "__main__":
