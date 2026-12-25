@@ -85,10 +85,10 @@ def placed(season, rd):
     for column in ("start", "end"):
         neutral[column] = (neutral[column] - laps.date_start.min()).dt.total_seconds().round(1)
     out = np.pad(out, ((0, 0), (0, 2)))
-    for k in range(len(first)):  # on an out lap now, or on a lap that ends in the pits
+    for k in range(len(first)):  # on an out lap now. That a lap will end in the pits is not known while it is driven
         now = np.nan_to_num(np.floor(k + 1 - behind[k])).astype(int) + 1
         for i, lap in enumerate(now):
-            parked[k, i] |= np.isfinite(behind[k, i]) and (out[i, lap] or out[i, lap + 1])
+            parked[k, i] = np.isfinite(behind[k, i]) and out[i, lap]
     r = recorded()
     return dict(season=season, round=rd, race=e.race, circuit=e.circuit, timeline=race_frames(season, rd)["timeline"], laps=int(e.distance), kind="estimated", gap_kind="measured", method=SPEEDS, cars=records(cars),
                 cuts=(first + 30).round(1).tolist(), neutral=records(neutral), behind=values(behind, 4), gap=values(gap, 1), pit=parked.tolist(),

@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Path, Query
 from . import horizon, planner, strategy, tyres, undercut
 from .config import MODELS, REPORTS, InputError, load_model
 from .features import FEATURES
+from .routes_replay import on_car, pace_so_far
 from .state import State
 from .strategy import DRY
 
@@ -51,21 +52,10 @@ def life_model(season, rd):
     return tyres.Life(share=True).fit(before if len(before) >= 200 else old)
 
 
-def tyre_state(key, number, lap):
-    """The set on the car after `lap` laps and the sets before it, from records that start no later than that lap. None without records."""
-    from .api import query
-    s = query("SELECT stint_number, lap_start, lap_end, compound, tyre_age_at_start FROM stints WHERE session_key = ? AND driver_number = ? AND lap_start <= ? ORDER BY stint_number", key, number, lap)
-    if s.empty:
-        return None
-    now = s.iloc[-1]
-    # A later lap_end is a fact of the future. It is used only to skip empty records, which end before they begin.
-    return dict(compound=str(now.compound), age=int(now.tyre_age_at_start) + lap - int(now.lap_start) + 1, used=[str(c) for c in s.compound], sets=len(s), laps_on=lap - int(now.lap_start) + 1)
-
-
-def conditions(key, d, lap):
+def conditions(key, d, lap, season, rd):
     """Rain and wet tyres at the cut. Read only up to the cut."""
     from .api import query
-    others = query("SELECT count(DISTINCT driver_number) n FROM stints WHERE session_key = ? AND lap_start <= ? AND lap_end >= ? AND compound IN ('INTERMEDIATE', 'WET')", key, lap, lap).n[0]
+    others = sum((t := on_car(season, rd, lap, i)) is not None and t["compound"] in WET for i in np.flatnonzero(d["alive"][lap - 1]))
     w = query("SELECT rainfall FROM weather WHERE session_key = ? AND date <= ? ORDER BY date DESC LIMIT 1", key, (d["start"] + np.timedelta64(int(d["cut"][lap - 1] * 1000), "ms")).to_pydatetime())
     return int(others), bool(len(w) and w.rainfall[0] > 0)
 
@@ -221,16 +211,16 @@ def report():
 
 @lru_cache(maxsize=256)
 def build(season, rd, lap, code):
-    from .api import event, lap_state, query, race_frames
+    from .api import event, lap_state, race_frames
     d = dict(race_frames(season, rd))
     row = lap_state(d, lap)
     if code not in d["codes"] or not d["alive"][lap - 1, d["codes"].index(code)]:
         raise HTTPException(404, "That car was not running on that lap")
     car, key = d["codes"].index(code), int(event(season, rd).session_key)
-    d["pace_so_far"] = lambda k: float(query("SELECT median(lap_duration) p FROM laps WHERE session_key = ? AND driver_number = ? AND lap_number BETWEEN 2 AND ? AND NOT coalesce(is_pit_out_lap, false)", key, d["numbers"][car], k).p[0])
+    d["pace_so_far"] = lambda k: pace_so_far(season, rd, k, car)
     slow = row["state"] in SLOW
-    tyre = tyre_state(key, d["numbers"][car], lap)
-    wet_cars, rain = conditions(key, d, lap)
+    tyre = on_car(season, rd, lap, car)
+    wet_cars, rain = conditions(key, d, lap, season, rd)
     left = row["laps_to_go"]
     return dict(season=season, round=rd, code=code, lap=lap, total=row["distance"], laps_to_go=left, state=row["state"], position=int(d["order"][lap - 1, car]), tyre=tyre and dict(compound=tyre["compound"], age=tyre["age"], used=sorted(set(tyre["used"])), sets=tyre["sets"], kind="measured"),
                 forecast=forecast(d, lap, row, car, tyre, slow, season, rd), advice=advice(d, lap, row, car, tyre, slow, season, rd, wet_cars, rain),

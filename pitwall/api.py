@@ -234,6 +234,7 @@ def race_result(season: Season, rd: Round):
     done = np.where(np.isfinite(end).any(1), end.shape[1] - 1 - np.argmax(np.isfinite(end)[:, ::-1], 1), 0)
     last = np.where(done > 0, end[np.arange(len(done)), done], np.inf)
     road = {d["numbers"][i]: (k, int(done[i]), round(float(last[i]), 1) if np.isfinite(last[i]) else None) for k, i in enumerate(np.lexsort((last, -done)), 1)}
+    r["classified"] &= r.status != "Disqualified"  # the source gives such a car a place at the end of the table
     r["road"], r["timed_laps"], r["seconds"] = zip(*(road.get(n, (None, 0, None)) for n in r.driver_number))
     moved = r.classified & r.road.notna() & (r.position != r.road)
     return dict(season=season, round=rd, race=e.race, kind="measured", state=race_state.State.CLASSIFIED, classified_at=None, distance=int(e.distance), scheduled=d["timeline"]["scheduled"], results=records(r.drop(columns="driver_number")),
@@ -274,11 +275,11 @@ def race_body(season, rd):
             frame[c] = seconds(frame[c])
     ages = d["X"][..., FEATURES.index("since_stop")].astype(int)
     if len(stints):  # recorded tyre age, including laps done before the race
-        done = np.arange(1, len(ages) + 1)[:, None]
-        for i, number in enumerate(d["numbers"]):
-            for s in stints[stints.driver_number == number].dropna(subset=["lap_start"]).itertuples():
-                on = done[:, 0] >= s.lap_start
-                ages[on, i] = done[on, 0] - int(s.lap_start) + 1 + int(s.tyre_age_at_start or 0)
+        done, laps = np.array(routes_replay.known(season, rd)["done"]), np.arange(1, len(ages) + 1)
+        for i, sets in enumerate(routes_replay.known(season, rd)["tyres"]):
+            for s in sets:  # by the car's own laps, and only from the lap that may show the set
+                on = laps >= s["known"]
+                ages[on, i] = np.maximum(done[on, i] - s["start"] + 1, 0) + s["age"]
     body = dict(season=season, round=rd, race=e.race, circuit=e.circuit, date=e.date, timeline=d["timeline"], laps=int(e.distance), entrants=records(entrants),
                 stints=records(stints), messages=records(messages), weather=records(weather), neutral=records(neutral), cuts=[round(float(c), 1) for c in d["cut"]],
                 codes=d["codes"], order=d["order"].tolist(), gap=np.round(d["X"][..., 1], 2).tolist(), alive=d["alive"].tolist(), untimed=untimed(d),
@@ -344,19 +345,18 @@ def strategy_advice(season: Season, rd: Round, lap: int, code: Code, reveal: boo
     e = event(season, rd)
     d = race_frames(season, rd)
     row, i = car_state(d, lap, code)
-    s = query("SELECT * FROM stints WHERE session_key = ? AND driver_number = ? AND lap_start <= ? ORDER BY stint_number", int(e.session_key), d["numbers"][i], lap)
-    if s.empty:
+    now = routes_replay.on_car(season, rd, lap, i)
+    if now is None:
         raise HTTPException(409, "No tyre record for this car in the archive")
-    now = s.iloc[-1]
     gaps = d["X"][lap - 1, :, 1]
     behind = gaps[(gaps > gaps[i]) & d["alive"][lap - 1]] - gaps[i]
-    pace = query("SELECT median(lap_duration) p FROM laps WHERE session_key = ? AND driver_number = ? AND lap_number BETWEEN 2 AND ? AND NOT coalesce(is_pit_out_lap, false)", int(e.session_key), d["numbers"][i], lap).p[0]
-    out = strategy.advise(season, e.circuit, lap, now.compound, int(now.tyre_age_at_start + lap - now.lap_start), float(pace), used=s.compound.tolist(), gaps_behind=behind, round_=rd, total=row["distance"])
+    pace = routes_replay.pace_so_far(season, rd, lap, i)
+    out = strategy.advise(season, e.circuit, lap, now["compound"], max(now["age"] - 1, 0), pace, used=now["used"], gaps_behind=behind, round_=rd, total=row["distance"])
     # Shown as laps completed on the set, like the replay and the pit plan. The model above counts from 0 at the first lap.
-    out |= dict(code=code, tyre=now.compound, tyre_age=int(now.tyre_age_at_start + lap - now.lap_start) + 1, laps_to_go=row["laps_to_go"])
+    out |= dict(code=code, tyre=now["compound"], tyre_age=now["age"], laps_to_go=row["laps_to_go"])
     if not reveal:
         return out
-    later = query("SELECT lap_start, compound FROM stints WHERE session_key = ? AND driver_number = ? AND lap_start > ? ORDER BY 1", int(e.session_key), d["numbers"][i], lap)
+    later = query("SELECT lap_start, compound FROM stints WHERE session_key = ? AND driver_number = ? AND lap_start > ? ORDER BY 1", int(e.session_key), d["numbers"][i], now["done"])
     return dict(out, actual=[dict(lap=int(r.lap_start) - 1, compound=r.compound) for r in later.itertuples()])
 
 

@@ -78,6 +78,25 @@ def known(season, rd):
     return dict(season=season, round=rd, kind="measured", codes=d["codes"], **facts(end, out, d["cut"], [times[n] for n in d["numbers"]], [sets[n] for n in d["numbers"]], int(e.distance)))
 
 
+def on_car(season, rd, lap, car):
+    """The set on a car at a lap of the replay, by the car's own laps. None without a record. `laps_on` counts this race only, `age` also what the set had done before."""
+    k = known(season, rd)
+    sets, done = [t for t in k["tyres"][car] if t["known"] <= lap], k["done"][lap - 1][car]
+    if not sets:
+        return None
+    now = sets[-1]
+    on = max(done - now["start"] + 1, 0)
+    return dict(compound=now["compound"], age=on + now["age"], laps_on=on, used=[str(t["compound"]) for t in sets], sets=len(sets), done=done)
+
+
+def pace_so_far(season, rd, lap, car):
+    """Median of the laps the car has finished, without lap 1 and out laps. Not a number when there is none."""
+    from .api import event, query, race_frames
+    done = known(season, rd)["done"][lap - 1][car]
+    return float(query("SELECT median(lap_duration) p FROM laps WHERE session_key = ? AND driver_number = ? AND lap_number BETWEEN 2 AND ? AND NOT coalesce(is_pit_out_lap, false)",
+                       int(event(season, rd).session_key), race_frames(season, rd)["numbers"][car], done).p[0])
+
+
 @router.get("/{season}/{rd}")
 def replay(season: Season, rd: Round):
     return known(season, rd)
