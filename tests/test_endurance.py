@@ -216,3 +216,20 @@ def test_synthetic_races_pass_through_the_whole_stack(synthetic, laps, planned, 
     assert "SAFETY_CAR" in x["seen"]
     if laps == 150:
         assert x["retired"] >= 3
+
+
+@real
+def test_every_page_counts_the_age_of_a_tyre_the_same_way():
+    from fastapi.testclient import TestClient
+
+    from pitwall.api import app
+    with TestClient(app) as client:
+        race, seen = client.get("/api/v1/races/2026/6").json(), 0
+        for lap in (10, 40, 70):
+            for code in race["codes"][:5]:
+                old = client.get("/api/v1/strategy", params=dict(season=2026, rd=6, lap=lap, code=code))
+                new = client.get("/api/v1/plan/2026/6", params=dict(lap=lap, code=code))
+                if old.status_code == new.status_code == 200 and new.json().get("tyre"):
+                    assert old.json()["tyre_age"] == new.json()["tyre"]["age"], (lap, code)
+                    seen += 1
+        assert seen > 5

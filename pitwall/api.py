@@ -352,7 +352,8 @@ def strategy_advice(season: Season, rd: Round, lap: int, code: Code, reveal: boo
     behind = gaps[(gaps > gaps[i]) & d["alive"][lap - 1]] - gaps[i]
     pace = query("SELECT median(lap_duration) p FROM laps WHERE session_key = ? AND driver_number = ? AND lap_number BETWEEN 2 AND ? AND NOT coalesce(is_pit_out_lap, false)", int(e.session_key), d["numbers"][i], lap).p[0]
     out = strategy.advise(season, e.circuit, lap, now.compound, int(now.tyre_age_at_start + lap - now.lap_start), float(pace), used=s.compound.tolist(), gaps_behind=behind, round_=rd, total=row["distance"])
-    out |= dict(code=code, tyre=now.compound, tyre_age=int(now.tyre_age_at_start + lap - now.lap_start), laps_to_go=row["laps_to_go"])
+    # Shown as laps completed on the set, like the replay and the pit plan. The model above counts from 0 at the first lap.
+    out |= dict(code=code, tyre=now.compound, tyre_age=int(now.tyre_age_at_start + lap - now.lap_start) + 1, laps_to_go=row["laps_to_go"])
     if not reveal:
         return out
     later = query("SELECT lap_start, compound FROM stints WHERE session_key = ? AND driver_number = ? AND lap_start > ? ORDER BY 1", int(e.session_key), d["numbers"][i], lap)
