@@ -287,6 +287,8 @@ def race_body(season, rd):
                 kind="reconstructed from archived lap times", forecast=None)
     if f is not None:
         shape = (len(d["cut"]), len(d["codes"]))
+        if len(f) != shape[0] * shape[1]:
+            raise HTTPException(503, "The stored forecasts do not fit the race data. Run python -m pitwall.publish.")
         body["forecast"] = dict(model=f.model.iloc[0], kind="predicted", **{c: f[c].to_numpy(float).reshape(shape).round(4).tolist() for c in ("win", "podium", "points", "position", "baseline_win", "pit")})
     return body
 

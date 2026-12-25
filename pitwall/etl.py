@@ -56,7 +56,7 @@ def classification(pages):
                     driver_id=key[2], code=r["Driver"].get("code"), driver_number=int(r["number"]),
                     driver=r["Driver"]["givenName"] + " " + r["Driver"]["familyName"],
                     constructor_id=r["Constructor"]["constructorId"], constructor=r["Constructor"]["name"],
-                    grid=int(r["grid"]), position=int(r["position"]), classified=r["positionText"].isdigit(),
+                    grid=int(r["grid"]), position=int(r["position"]), classified=r["positionText"].isdigit() and r["status"] != "Disqualified",
                     points=float(r["points"]), laps=int(r["laps"]), status=r["status"],
                     race_time_ms=float(r["Time"]["millis"]) if r.get("Time", {}).get("millis") else np.nan)
     return pd.DataFrame(rows.values()).sort_values(["season", "round", "position"], ignore_index=True)

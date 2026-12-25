@@ -8,14 +8,14 @@ Race analysis built on real Formula 1 timing data: lap-by-lap replay, win foreca
 
 ![The race page: running order, win probability by lap and what moved the forecast](docs/images/race.png)
 
-**Main result.** Trained on 2023 and 2024, the recurrent network was scored once on 47 later races. Its win forecasts beat a position-and-gap baseline in both seasons:
+**Main result.** Trained on 2023 and 2024, the recurrent network was scored on 47 later races, first in version 5. Later versions have looked at the same seasons again. Its win forecasts beat a position-and-gap baseline in both seasons:
 
 | Test season | Baseline log loss | Network | Difference, 95% interval |
 |---|---|---|---|
 | 2025, 24 races | 0.788 | 0.558 | −0.230 (−0.361 to −0.087) |
 | 2026, 23 races, new rules | 1.066 | 0.945 | −0.121 (−0.229 to −0.013) |
 
-The gain is not all due to the network. A linear model with the same inputs did as well in 2026 (0.907), though worse in 2025.
+The gain is not all due to the network. A linear model with the same inputs did as well in 2026 (0.907), though worse in 2025. **On the last forecast before the flag the network is worse than position and gap**, by 0.110 in 2025 and 0.231 in 2026.
 
 **New in version 7.** Every race now runs to its real last lap: Monaco to 78, invented races to 150. The result stays hidden until the flag. The rest of the work was mostly testing ideas honestly:
 
@@ -30,7 +30,7 @@ The gain is not all due to the network. A linear model with the same inputs did 
 
 2025 and 2026 are used test seasons, so everything new on them is development work. The next clean test is 2027. What was checked, by whom and with which grade is in the [acceptance matrix](ACCEPTANCE_MATRIX.md) and the [audit](docs/AUDIT_V7.md).
 
-**Before the start.** A second study used [F1DB](https://github.com/f1db/f1db) results since 1950, and a [plan written before scoring](docs/PROTOCOL_V6.md). On 182 races from 2014 to 2022, never used before, the winner forecast scored 1.301 against 1.515 for grid position alone: −0.214 (−0.356 to −0.091). Most of that gain comes from 13 races won from sixth or lower. Against a harder baseline that also knows recent form, the gain is −0.071 (−0.128 to −0.018). An [independent audit](docs/AUDIT_V6.md) rebuilt these scores and lists what it found wrong. The title simulation only tied a one-line points-gap rule, so the simple rule stayed the default.
+**Before the start.** A second study used [F1DB](https://github.com/f1db/f1db) results since 1950, and a [plan written before scoring](docs/PROTOCOL_V6.md). On 182 races from 2014 to 2022, never used before, the winner forecast scored 1.301 against 1.515 for grid position alone: −0.214 (−0.356 to −0.091). Most of that gain comes from 13 races won from sixth or lower. Against a harder baseline that also knows recent form, the gain is −0.071 (−0.128 to −0.018). An [independent audit](docs/AUDIT_V6.md) rebuilt these scores and lists what it found wrong. On those seasons the title simulation only tied a one-line points-gap rule by Brier score, so the simple rule stayed the default. A later study on 46 unused seasons favours the simulation, see the table above.
 
 Several other models lost to simple rules. They are listed in the [validation report](docs/VALIDATION_REPORT.md) and on the Model results page.
 

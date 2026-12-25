@@ -35,7 +35,7 @@ Date: 25 December 2026. Written by the agent that built this part. The independe
 | Check | Result |
 |---|---|
 | `ruff check pitwall tests scripts` with the security rules | Nothing found |
-| `bandit -r pitwall scripts -s B101,B311` | No high finding. 6 medium: SQL texts with table names from fixed lists. Low ones are subprocess calls with fixed arguments, never through a shell. Each was read |
+| `bandit -r pitwall scripts -s B101,B311` | No high finding. 15 medium at the time of the audit: 14 SQL texts with table names from fixed lists and one opened address, which the code checks first. Low ones are subprocess calls with fixed arguments, never through a shell. Each was read |
 | `mypy` | No errors for Linux and for Windows. Strict for the nine modules that guard and run the app. **Not covered:** `pitwall/engineering` and `pitwall/cfd`, 16 remarks, all about dictionaries and unpacked arrays |
 | `pip-audit` on the versions a new install gets today | 1 known issue, S1. NVIDIA packages, which only Linux installs, were left out |
 | `npm audit` | 0 vulnerabilities |

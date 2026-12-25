@@ -2,6 +2,7 @@
 import json
 from functools import lru_cache, wraps
 
+import duckdb
 import numpy as np
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Path, Query
@@ -45,7 +46,10 @@ def exceptions():
 @fresh
 def sessions():
     from .api import query
-    return c.matrix(query)
+    try:
+        return c.matrix(query)
+    except duckdb.CatalogException as e:
+        raise HTTPException(503, "This race data was made by an older version and has no list of sessions. Run python -m pitwall.etl.") from e
 
 
 @fresh
