@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(os.getenv("AUDIT_CODE", Path(__file__).resolve().parent.parent))  # the code under test, for a branch that is not merged yet
 sys.path.insert(0, str(ROOT))
 STORE = Path(os.getenv("PITWALL_STORE", ROOT / "local" / "store"))
 PLANNED = dict(albert_park=58, americas=56, bahrain=57, baku=51, catalunya=66, hungaroring=70, imola=63, interlagos=71, jeddah=50, losail=57, madring=57, marina_bay=62, miami=57, monaco=78, monza=53,
@@ -613,7 +613,118 @@ def past_places(now, after, names):
     return count(1) * 1e-3 + count(2) * 1e-6 + count(3) * 1e-9
 
 
-CHECKS = dict(scores=scores, stops=stops, compound=compound, fingerprint=fingerprint, points=points, title=title)
+# ---------------------------------------------------------------- energy of the engineering race
+def energy():
+    """78 laps of Monaco with one stop. The sums are made here from the lap table, drag and rolling work also from the speed trace alone."""
+    from pitwall.engineering import race
+    out = {}
+    for era in ("2025", "2026"):
+        r = race.run("monaco", era, 78, (39,))
+        rows, car, body, k = r["laps"], r["car"], r["body"], r["lim"].k_eff
+        total = lambda c, rows=rows: sum(x[c] for x in rows)
+        burned = r["fuel_start_kg"] - r["final"]["fuel"]
+        chem = burned * body.fuel_mj
+        crank = chem * body.engine_eff
+        end = .5 * r["final"]["mass"] * r["final"]["v"] ** 2 / 1e6
+        lost = {c: total(c + "_mj") for c in ("driveline", "drag", "rolling", "cornering", "tyre_slip", "discs_front", "discs_rear")}
+        # The generator gives and takes work at the crank or at the wheel. What it stored must come back or be lost as heat.
+        batt = r["final"]["soc"] / 1e6 - r["lim"].swing_j / 2e6
+        taken = total("deployed_mj") / 1.
+        kinetic_stop = next(x for x in rows if x["stop"])
+        v = r["traces"][78][:, 0]
+        v = np.append(v, r["final"]["v"])
+        mid, ds = (v[1:] + v[:-1]) / 2, r["line"].ds
+        mass = car.mass + rows[-2]["fuel_kg"]
+        drag = float((.5 * car.rho * car.cd_a * mid ** 2 * ds).sum() / 1e6)
+        roll = float((car.crr * (mass * 9.80665 + .5 * car.rho * car.cl_a * mid ** 2) * ds).sum() / 1e6)
+        out[era] = dict(race_s=total("time_s"), laps=len(rows), fuel_burned_kg=burned, chemical_mj=chem, crank_from_fuel_mj=crank, crank_in_table_mj=total("engine_mj"),
+                        # crank work + net electric work = losses + kinetic energy at the end + what the pit limiter took. The last one is the remainder here.
+                        losses_mj=sum(lost.values()), kinetic_end_mj=end, electric_out_at_shaft_mj=taken * k, battery_change_mj=batt, stop_on_lap=kinetic_stop["lap"],
+                        last_lap_drag=dict(table=rows[-1]["drag_mj"], from_trace=drag), last_lap_rolling=dict(table=rows[-1]["rolling_mj"], from_trace=roll),
+                        soc_mj=[min(x["soc_min_mj"] for x in rows), max(x["soc_max_mj"] for x in rows)], own_check=r_checks(race, r))
+        harvested = total("mguk_brake_mj")
+        out[era]["remainder_mj"] = crank + taken * k - harvested_at_shaft(rows, k) - sum(lost.values()) - harvested - end
+    return out
+
+
+def r_checks(race, r):
+    c = race.checks(r)
+    return dict(ok=c["ok"], lap_residual_j=c["lap_residual_j"], power_over_w=c["power_over_w"], grip_use=c["grip_use"])
+
+
+def harvested_at_shaft(rows, k):
+    """Work the generator took from the engine at part throttle, at the shaft: everything recharged that did not come from braking or the turbo."""
+    return sum(x["recharge_mj"] / k - x["mguk_brake_mj"] for x in rows)
+
+
+# ---------------------------------------------------------------- race simulators, scored here
+def simulator():
+    """The simulator of the app from real mid-race states, every fourth lap: win log loss against position and gap. The engine is theirs, states, chances and scores are made here."""
+    from pitwall.config import load_model
+    from pitwall.sim.race import simulate
+    p, base = load_model("simulator.pkl"), load_model("race_frozen.pkl")["models"]["RankGap"]
+    claimed, box = json.loads((ROOT / "reports" / "simulator.json").read_text())["scores"], {}
+    races = table("races").set_index(["season", "round"])
+    for d in everything():
+        if d["season"] < 2025:
+            continue
+        won, a, b = int(np.argmin(d["e"].position)), [], []
+        circuit = races.circuit[d["season"], d["round"]]
+        for k in range(1, len(d["X"]), 4):
+            X, alive = d["X"][k].astype(np.float32), d["alive"][k]
+            finish = simulate(p, X, alive, circuit, draws=400, seed=k + 1000)  # another luck than in the study
+            a.append(-np.log(max((float((finish[:, won] == 1).sum()) + .3 * alive[won]) / (400 + .3 * alive.sum()), 1e-4)))
+            b.append(-np.log(max(rankgap_win(base, d["X"][[k]], d["alive"][[k]], 1.)[0, won], 1e-4)))
+        box.setdefault(d["season"], []).append((np.mean(a), np.mean(b)))
+    return {y: {n: dict(claimed=claimed[str(y)][n]["nll"], rebuilt=float(np.mean(v, 0)[j])) for j, n in enumerate(("Simulator", "RankGap"))} for y, v in box.items()}
+
+
+def whole(shift=5):
+    """The simulator of a whole race, 2025 and 2026: win, podium and order errors against the grid alone. Every race with parameters of earlier races."""
+    from pitwall import planner, strategy
+    from pitwall.config import InputError
+    from pitwall.sim import facts, full
+    F, box = facts.archive(), {}
+    report = json.loads((ROOT / "reports" / "twin_v7.json").read_text())
+    results = table("results")
+    for i, f in enumerate(F):
+        if f["season"] < 2025:
+            continue
+        assert all((g["season"], g["round"]) < (f["season"], f["round"]) for g in F[:i])
+        e = starters(results, f["season"], f["round"])
+        p = full.fit(F[:i], report["chosen"]["spread"], report["chosen"]["ease"])
+        try:
+            beta = planner.known_costs(strategy.parameters(f["season"], f["circuit"], f["round"]), f["typical"]).beta
+        except InputError:
+            beta = None
+        r = full.run(full.Race(p, f["grid"], f["form"], laps=f["scheduled"], circuit=f["circuit"], draws=2000, seed=i + shift, beta=beta, rules=planner.rules_for(f["season"], f["circuit"], ())))
+        place, true = r.places(), e.position.to_numpy()
+        assert (np.sort(place, 1) == np.arange(1, len(e) + 1)).all() and (np.sort(true) == np.arange(1, len(e) + 1)).all()
+        win = ((place == 1).mean(0) + .00075) / (1 + .00075 * len(e))
+        pod = np.clip((place <= 3).mean(0), .00075, 1 - .00075)
+        w, q, n = np.full(30, .3), np.full(30, .5), np.full(30, 1.5)
+        for g in F[:i]:
+            np.add.at(w, g["grid"].astype(int)[g["final"] == 1], 1)
+            np.add.at(q, g["grid"].astype(int)[g["final"] <= 3], 1)
+            np.add.at(n, g["grid"].astype(int), 1)
+        at = np.where(e.grid > 0, e.grid, len(e)).argsort(kind="stable").argsort()
+        b = w[at] / w[at].sum()  # counts, not rates: places 21 and 22 hardly exist before 2026, and a rate would favour them
+        h = (q / n)[at]
+        for _ in range(30):
+            h = np.minimum(h * 3 / h.sum(), 1)
+        y = true <= 3
+        ll = lambda v, y=y: float(-np.where(y, np.log(np.clip(v, 1e-6, 1)), np.log(np.clip(1 - v, 1e-6, 1))).mean())
+        box.setdefault(f["season"], []).append((-np.log(win[true == 1][0]), -np.log(b[true == 1][0]), ll(pod), ll(h), np.abs(place.mean(0) - true).mean(), np.abs(at + 1 - true).mean()))
+    out = {}
+    for y, v in box.items():
+        c = next(b for k, b in report["scores"].items() if k.startswith(str(y)))["models"]
+        m = np.mean(v, 0)
+        out[y] = {k: dict(claimed=[c["Simulator"][k], c["Grid only"][k]], rebuilt=[float(m[2 * j]), float(m[2 * j + 1])]) for j, k in enumerate(("win", "podium", "order"))}
+    return out
+
+
+CHECKS = dict(scores=scores, stops=stops, compound=compound, fingerprint=fingerprint, points=points, title=title, energy=energy, simulator=simulator, whole=whole)
+
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or list(CHECKS):
