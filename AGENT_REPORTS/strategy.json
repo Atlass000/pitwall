@@ -1,0 +1,249 @@
+{
+ "agent": "strategy",
+ "roles": [
+  "08"
+ ],
+ "tasks": [
+  {
+   "id": "S-1",
+   "title": "Chance of a stop within 1, 2, 3, 5 and 10 laps",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Chosen on 2023 and 2024 folds, censoring handled, zero with one lap to go",
+   "files": [
+    "pitwall/horizon.py",
+    "models/stop_horizon.pkl"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study forecast"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "Folds 0.3136 against 0.3307 for the chained table. Better at 1 to 3 laps in 2025 and 2026",
+   "limitations": "Not measurably better than the table at 5 and 10 laps, nor than chained V6 trees, in 2025 and 2026. 14 of 1,554 cars stopped with one leader lap left",
+   "next": "Score on 2027"
+  },
+  {
+   "id": "S-2",
+   "title": "Next compound",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Walk forward, two baselines",
+   "files": [
+    "pitwall/horizon.py"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study compound"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "2026: 65% right against 42%, log loss 0.820 against 1.063",
+   "limitations": "Model chosen on 2025, because 2023 and 2024 have no tyre records. No 2025 score is a test",
+   "next": "Repeat on 2023 and 2024 once tyre records are collected"
+  },
+  {
+   "id": "S-3",
+   "title": "Laps a set stays on",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Survival with censoring and coverage of the ranges",
+   "files": [
+    "pitwall/tyres.py"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study life"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "Share of distance beats laps on the folds. 2026: 11, 55 and 85% ended before the 10, 50 and 90% points",
+   "limitations": "One curve or one per compound was decided on 2025. Compounds add nothing. Failure of the rubber is not recorded",
+   "next": "None"
+  },
+  {
+   "id": "S-4",
+   "title": "Gain of stopping first, double stack, place after a stop",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Measured in the archive and tested on held-out races",
+   "files": [
+    "pitwall/undercut.py",
+    "models/first_stop.pkl"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study pairs"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "1,827 pairs, median 2.8 s. Place after a stop missed by 0.7 in 2026 against 3.1",
+   "limitations": "Gain not certain in 2026. No double stack model beat zero. Traffic chance failed and is not shown",
+   "next": "Use live gaps of 2025 and 2026 for traffic"
+  },
+  {
+   "id": "S-5",
+   "title": "Exact planner",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Equal to trying every plan on small races, legal at every lap from 44 to 150",
+   "files": [
+    "pitwall/planner.py"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study optimiser"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "0.2 s better than the V6 search, 2.9 s better than one stop at half distance in its own simulation",
+   "limitations": "One car, no traffic, straight-line wear",
+   "next": "None"
+  },
+  {
+   "id": "S-6",
+   "title": "Rules for cautions, red flags, special races and wet tyres",
+   "priority": "P1",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Proven by the archive or refused",
+   "files": [
+    "pitwall/planner.py",
+    "pitwall/routes_strategy.py"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study rules"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "Monaco 2025 three sets, Lusail 2025 25 laps",
+   "limitations": "No official source could be read. Wet advice refused, six races only. One caution cost for both kinds",
+   "next": "Separate cost for safety car and virtual safety car"
+  },
+  {
+   "id": "S-7",
+   "title": "Backtest of the advice",
+   "priority": "P0",
+   "dependencies": [
+    "S-5"
+   ],
+   "status": "TESTED",
+   "acceptance": "Paired, costed with facts the advice did not see",
+   "files": [
+    "pitwall/strategy_study.py",
+    "reports/strategy_v7.json"
+   ],
+   "commands": [
+    "python -m pitwall.strategy_study advice"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "2026: -5.1 s (-10.2 to +0.1) against the teams",
+   "limitations": "Weight of the steadied wear chosen on 2025 after a failed first version. Not better than half distance: -0.9 s (-3.0 to +0.9)",
+   "next": "Score on 2027"
+  },
+  {
+   "id": "S-8",
+   "title": "Endpoint /api/v1/plan",
+   "priority": "P0",
+   "dependencies": [
+    "S-1",
+    "S-5"
+   ],
+   "status": "TESTED",
+   "acceptance": "Forecast and advice apart, nothing after the cut is read",
+   "files": [
+    "pitwall/routes_strategy.py"
+   ],
+   "commands": [
+    "python -m pitwall.api"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "1 to 4 s per new answer, 11 s for the first one after a start, cached afterwards",
+   "limitations": "Rewriting the future was tested on one lap in each of three races",
+   "next": "Repeat the future test on more races"
+  },
+  {
+   "id": "S-9",
+   "title": "Page part plan.tsx",
+   "priority": "P0",
+   "dependencies": [
+    "S-8"
+   ],
+   "status": "IMPLEMENTED",
+   "acceptance": "One screen in plain words",
+   "files": [
+    "web/src/plan.tsx"
+   ],
+   "commands": [
+    "cd web && npm run check && npm test && npm run build"
+   ],
+   "tests": [
+    "python -m pytest -q tests/test_strategy.py"
+   ],
+   "results": "Five states checked in Chromium at 1400 and 390 px, no errors, no sideways page scroll",
+   "limitations": "Checked with a temporary change to main.tsx. No automated browser test. Not wired in",
+   "next": "Orchestrator adds PlanView to main.tsx"
+  },
+  {
+   "id": "S-10",
+   "title": "Advice in wet and changing weather",
+   "priority": "P2",
+   "dependencies": [],
+   "status": "NOT_STARTED",
+   "acceptance": "Crossover time tested on held-out races",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "",
+   "limitations": "Six races with wet-weather tyres and 48 changes from slicks are too few",
+   "next": "Collect 2023 and 2024 tyre records"
+  }
+ ],
+ "blockers": [
+  {
+   "what": "No tyre, pit lane, weather or race control records for 2023 and 2024",
+   "evidence": "Tables stints and race_control hold 2025 and 2026 only",
+   "tried": "Used stint lengths without compound for 2023 and 2024",
+   "resume": "Run COLLECT.cmd, then strategy_study compound life advice with folds of 2023 and 2024"
+  },
+  {
+   "what": "No official source for event tyre rules",
+   "evidence": "The brief forbids remote services",
+   "tried": "Archive patterns only",
+   "resume": "Check the published rules for Monaco 2025 and 2026 and Lusail 2025"
+  }
+ ],
+ "decisions": [
+  {
+   "decision": "Compound model, life curve and wear weight chosen on 2025",
+   "reason": "They need compounds, which 2023 and 2024 lack",
+   "alternatives": "Leave them unchosen"
+  },
+  {
+   "decision": "Wear rates steadied toward equal compounds, worth 5 races",
+   "reason": "The first backtest lost 73 s and 59 s in Bahrain and Suzuka 2025",
+   "alternatives": "Weights 0 and 20"
+  },
+  {
+   "decision": "Circuit pit loss for the place after a stop, against the choice rule",
+   "reason": "Same cost as the planner on one page, difference 0.03 to 0.06 places",
+   "alternatives": "One loss for all circuits"
+  },
+  {
+   "decision": "No traffic chance and no double stack model on the page",
+   "reason": "Neither beat its baseline",
+   "alternatives": "Show them with a warning"
+  }
+ ]
+}

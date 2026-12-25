@@ -196,7 +196,7 @@ def parameters(season, circuit, round_):
         se = np.std([v["beta"] for v in era.values()], 0) if len(era) > 2 else np.abs(prior) * .5
         source = f"median of {len(era)} earlier race fits, no earlier race here"
     table, overall, caution = pit_table(k["stops"], season)
-    return dict(beta=np.array(beta), se=np.array(se), sigma=sigma, source=source, pit_loss=float(table.get(circuit, overall)),
+    return dict(beta=np.array(beta), se=np.array(se), sigma=sigma, source=source, races=len(era), pit_loss=float(table.get(circuit, overall)),
                 pit_loss_caution=caution, caution=caution_rate((season, round_)))
 
 

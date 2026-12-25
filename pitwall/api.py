@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as AnyHTTPException
 
-from . import __version__, research, routes_cfd, routes_circuit, routes_data, routes_history, routes_sim, strategy
+from . import __version__, research, routes_cfd, routes_circuit, routes_data, routes_history, routes_sim, routes_strategy, strategy
 from . import season as season_mod
 from . import state as race_state
 from .checks import Code, Codes, Round, Season, refused, refused_body, refused_socket
@@ -457,6 +457,7 @@ app.include_router(routes_circuit.router)
 app.include_router(routes_data.router)
 app.include_router(routes_history.router)
 app.include_router(routes_sim.router)
+app.include_router(routes_strategy.router)
 # Requests pick an entry here. They never form a path.
 DEMO = {name: ROOT / name for name in ("Dashboard.html", *re.findall(r'<script src="([^"]+)"', (ROOT / "Dashboard.html").read_text(encoding="utf8")))}
 
