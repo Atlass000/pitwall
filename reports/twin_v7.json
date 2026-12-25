@@ -4714,8 +4714,8 @@
       },
       {
        "result": "second or third",
-       "chance": 0.38725,
-       "title": 0.7519999999999449
+       "chance": 0.387,
+       "title": 0.750999999999945
       },
       {
        "result": "fourth to tenth",
@@ -4766,8 +4766,8 @@
       },
       {
        "result": "second or third",
-       "chance": 0.399,
-       "title": 0.007750000000000005
+       "chance": 0.39875,
+       "title": 0.008500000000000006
       },
       {
        "result": "fourth to tenth",
@@ -4822,7 +4822,7 @@
      "cases": [
       {
        "result": "wins",
-       "chance": 0.37575,
+       "chance": 0.37525,
        "title": 0.9999999999999176
       },
       {
@@ -4848,12 +4848,12 @@
      "cases": [
       {
        "result": "wins",
-       "chance": 0.25,
-       "title": 0.0005
+       "chance": 0.24975,
+       "title": 0.00075
       },
       {
        "result": "second or third",
-       "chance": 0.34825,
+       "chance": 0.34775,
        "title": 0.0
       },
       {

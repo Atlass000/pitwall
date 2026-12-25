@@ -26,6 +26,6 @@ def consequences(year, rd, race, codes, top=5, seed=3):
     out = []
     for c in leaders:
         i = codes.index(c)
-        cases = {"wins": place[:, i] == 1, "second or third": (place[:, i] > 1) & (place[:, i] <= 3), "fourth to tenth": (place[:, i] > 3) & (points[:, i] > 0), "no points": points[:, i] == 0}
+        cases = {"wins": (place[:, i] == 1) & (points[:, i] > 0), "second or third": (place[:, i] > 1) & (place[:, i] <= 3) & (points[:, i] > 0), "fourth to tenth": (place[:, i] > 3) & (points[:, i] > 0), "no points": points[:, i] == 0}
         out.append(dict(code=c, title=everything[c], cases=[dict(result=k, chance=float(v.mean()), title=chance(v)[c] if v.sum() >= 20 else None) for k, v in cases.items()]))
     return dict(kind="simulated", season=year, round=rd, races_left_after=left, drivers=out, note="A result seen in fewer than 20 simulated races has no title chance. Grand Prix points only, without sprints.")
