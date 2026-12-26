@@ -5,7 +5,7 @@
 **Gerekenler:** Windows 10 veya 11, 64 bit Python 3.12 ya da 3.13 ([python.org](https://www.python.org/downloads/)), 4 GB boş disk, internet. Yönetici hakkı gerekmez.
 
 1. ZIP dosyasını kısa bir klasöre açın, örneğin `C:\Pitwall`. OneDrive içine koymayın.
-2. Eski `local` klasörünüz varsa bu klasöre kopyalayın. Yoksa yarış sayfaları kapalı kalır, diğer sayfalar çalışır.
+2. Eski `local` klasörünüz varsa bu klasöre kopyalayın. SETUP eski tabloları indirilen dosyalardan yeniden kurar ve öncekini `local\backups` içinde saklar. Yoksa yarış sayfaları kapalı kalır, diğer sayfalar çalışır.
 3. `SETUP.cmd` dosyasına çift tıklayın. Yaklaşık 1 GB indirir. Yarıda kalırsa yeniden çalıştırın, biten adımları atlar.
 4. `START.cmd` dosyasına çift tıklayın. Tarayıcıda http://127.0.0.1:8765/ açılır.
 5. Kapatmak için `STOP.cmd` dosyasını çalıştırın veya START penceresini kapatın.
@@ -34,7 +34,7 @@
 **You need** Windows 10 or 11, 64-bit Python 3.12 or 3.13 ([python.org](https://www.python.org/downloads/)), 4 GB of free disk space and internet. No administrator rights.
 
 1. Unpack the ZIP into a short path such as `C:\Pitwall`, not into OneDrive.
-2. Copy your earlier `local` folder into it if you have one. Without it the race pages stay closed and all other pages work.
+2. Copy your earlier `local` folder into it if you have one. SETUP makes the tables again from the downloads and keeps the earlier ones in `local\backups`. Without it the race pages stay closed and all other pages work.
 3. Double-click `SETUP.cmd`. It downloads about 1 GB. After an interruption run it again: finished steps are skipped.
 4. Double-click `START.cmd`. The browser opens http://127.0.0.1:8765/
 5. Run `STOP.cmd` or close the START window to end it.

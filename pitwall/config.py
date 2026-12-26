@@ -1,6 +1,7 @@
 """Paths and resource limits. Every value can be overridden by an environment variable."""
 import hashlib
 import io
+import json
 import os
 import pickle
 from pathlib import Path
@@ -17,6 +18,13 @@ THREADS = int(os.getenv("PITWALL_THREADS", str(min(8, os.cpu_count() or 1))))
 
 RULE = "v7"  # how a snapshot is taken for the pages, see features.frames. The weights were fitted with "v6"
 FORECASTS = "8"  # raise it when the published lap-by-lap forecasts change, so that SETUP.cmd rebuilds an older copy
+
+BUILD = "7"  # raise it when pitwall.etl makes other tables from the same downloads, so that SETUP.cmd rebuilds an older copy
+
+
+def tables_current():
+    file = STORE / "quality.json"
+    return file.exists() and json.loads(file.read_text(encoding="utf8")).get("version") == BUILD
 
 
 def forecasts_current():

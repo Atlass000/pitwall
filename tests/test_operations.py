@@ -447,6 +447,7 @@ def test_setup_goes_on_where_it_stopped(desk, monkeypatch, capsys):
     monkeypatch.setattr(launcher.system, "venv_python", lambda: desk / ".venv" / "python")
     monkeypatch.setattr(launcher, "works", Path.exists)
     monkeypatch.setattr(launcher, "forecasts_current", lambda: True)
+    monkeypatch.setattr(launcher, "tables_current", lambda: True)
     (desk / "pyproject.toml").write_text("x")
     (desk / "raw" / "open").mkdir(parents=True)
 
@@ -630,3 +631,21 @@ def test_the_modules_behind_the_data_and_training_files_know_their_options():
     for module, options in (("collector", ("--run", "--telemetry", "--verify")), ("train", ())):
         r = subprocess.run([sys.executable, "-m", f"pitwall.{module}", "--help"], cwd=ROOT, capture_output=True, text=True, timeout=120, check=False)  # noqa: S603 - our own modules
         assert r.returncode == 0 and all(o in r.stdout for o in options), module
+
+
+def test_an_older_data_folder_is_rebuilt_only_from_all_its_downloads(tmp_path, monkeypatch):
+    from pitwall import etl
+    store, raw = tmp_path / "store", tmp_path / "raw"
+    store.mkdir()
+    raw.mkdir()
+    (store / "quality.json").write_text(json.dumps(dict(cached_responses=3)))
+    monkeypatch.setattr(config, "STORE", store)
+    for name, value in (("STORE", store), ("RAW", raw), ("LOCAL", tmp_path)):
+        monkeypatch.setattr(etl, name, value)
+    assert not config.tables_current()
+    monkeypatch.setattr(etl.archive, "items", lambda _: iter(range(2)))
+    assert "only 2 are here" in etl.outdated() and not (tmp_path / "backups").exists()
+    monkeypatch.setattr(etl.archive, "items", lambda _: iter(range(3)))
+    assert etl.outdated() is None and (tmp_path / "backups" / "store-of-an-older-version" / "quality.json").exists()
+    (store / "quality.json").write_text(json.dumps(dict(version=config.BUILD)))
+    assert config.tables_current()

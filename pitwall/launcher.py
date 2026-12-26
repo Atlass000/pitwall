@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from . import system
-from .config import LOCAL, RAW, ROOT, STORE, forecasts_current
+from .config import LOCAL, RAW, ROOT, STORE, forecasts_current, tables_current
 
 RUN, LOGS = LOCAL / "run", LOCAL / "logs"
 NOTE = RUN / "server.json"
@@ -172,9 +172,12 @@ def prepare_data() -> None:
     if not races.exists() and (RAW / "open").exists():
         must([py, "-m", "pitwall.etl"], *fail)
         must([py, "-m", "pitwall.publish"], *fail)
-    elif races.exists() and not forecasts_current():
-        must([py, "-m", "pitwall.publish", "--if-old"], *fail)
-    elif not races.exists():
+    elif races.exists():
+        if not tables_current():  # a data folder of an earlier version. Its first tables are kept in local/backups
+            must([py, "-m", "pitwall.etl", "--if-old"], *fail)
+        if not forecasts_current():
+            must([py, "-m", "pitwall.publish", "--if-old"], *fail)
+    else:
         say("Yarış zaman verisi yok, bu yüzden yarış sayfaları kapalı kalır. Tarih, tahminler ve mühendislik sayfaları çalışır.", "No race timing data, so the race pages stay closed. History, forecasts and engineering work.")
         say("Eklemek için eski \"local\" klasörünüzü bu klasöre kopyalayın ve SETUP.cmd dosyasını yeniden çalıştırın.", "To add it, copy your earlier \"local\" folder into this folder and run SETUP.cmd again.")
     if not (STORE / "history.duckdb").exists():

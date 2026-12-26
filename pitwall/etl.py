@@ -7,6 +7,8 @@ Live gaps, car telemetry and positions are written one session at a time (teleme
 in memory. Sessions that are not Grands Prix go to tables of their own, `other_laps` and so on, so that no race study picks them up.
 """
 import json
+import shutil
+import sys
 from collections import defaultdict
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlsplit
@@ -17,7 +19,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from .config import RAW, STORE
+from .config import BUILD, LOCAL, RAW, STORE, tables_current
 from .telemetry import coverage as measured
 from .telemetry import partition
 from .telemetry import raw as archive
@@ -269,7 +271,7 @@ def build(raw=RAW, store=STORE):
         (store / "SYNTHETIC.txt").write_text(f"Some answers came from {', '.join(foreign)} and not from a provider. Not Formula 1 data.\n")
     else:
         (store / "SYNTHETIC.txt").unlink(missing_ok=True)
-    report = dict(built_utc=datetime.now(timezone.utc).isoformat(), cached_responses=len(manifest),
+    report = dict(version=BUILD, built_utc=datetime.now(timezone.utc).isoformat(), cached_responses=len(manifest),
                   hash_failures=0, rows=dict(sorted(counts.items())), issues=issues,
                   coverage=coverage(out, {k: f["rows"] for k, f in stored.items()}), sessions_reused=sum(bool(f.get("reused")) for f in stored.values()))
     (store / "quality.json").write_text(json.dumps(report, indent=2, default=str))
@@ -349,6 +351,24 @@ def load(name, store=STORE, session=None, car=None):
     return pd.concat([pd.read_parquet(f, filters=only) for f in files], ignore_index=True) if files else arrow(name).empty_table().to_pandas()
 
 
+def outdated():
+    """Why the tables of an older version are left as they are, or None when they can be made again. A rebuild from fewer downloads would lose races."""
+    file = STORE / "quality.json"
+    before = json.loads(file.read_text(encoding="utf8")).get("cached_responses", 0) if file.exists() else 0
+    now = sum(1 for _ in archive.items(RAW)) if RAW.exists() else 0
+    if now < max(before, 1):
+        return f"The tables were made by an older version from {before} downloads, but only {now} are here. They stay as they are."
+    kept = LOCAL / "backups" / "store-of-an-older-version"
+    if not kept.exists():
+        shutil.copytree(STORE, kept)
+    return None
+
+
 if __name__ == "__main__":
+    if "--if-old" in sys.argv:
+        reason = "The tables are up to date" if tables_current() else outdated()
+        if reason:
+            print(reason)
+            sys.exit()
     summary = build()
     print(json.dumps({k: v for k, v in summary.items() if k != "coverage"}, indent=2, default=str))
