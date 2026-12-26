@@ -11,12 +11,13 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 | Task | Agent | Result | Limits | Next |
 |---|---|---|---|---|
 | AUD-1 Rebuild the headline numbers | audit | All came back. Largest unexplained difference 0.0013 | Engines of the simulators and the 18 fingerprint inputs are the author's |  |
-| AUD-2 Look for facts of the future | audit | Forecasts clean. Strategy pages, tyre age and circuit marks are not | 15 laps in five races, six title cases | Run again after A1 |
-| AUD-3 78 laps and synthetic lengths | audit | 13 races, every lap forward and back. Three wrong classifications elsewhere |  |  |
+| AUD-2 Look for facts of the future | audit | Second look: forecasts, plans, titles and simulators clean. The circuit page knows a retirement up to a lap early | 20 laps in nine races, six title cases, all car-laps of 2025 and 2026 for tyres and pace | A15 |
+| AUD-3 78 laps and synthetic lengths | audit | 13 races, every lap forward and back. Classification equals F1DB in 93 of 93 races after the repair |  |  |
 | AUD-4 Rebuild the store | audit | 16 of 16 tables equal |  |  |
 | AUD-5 Endurance | audit | 35 minutes, 26,656 requests, no fault, no leak | Shared machine, load 4.1 |  |
 | AUD-6 Security | audit | Known findings still true, no new one above low | No CodeQL, no Windows |  |
-| AUD-7 Documents | audit | README, LIMITATIONS, browser report and one page text need corrections | Not every sentence was read |  |
+| AUD-7 Documents | audit | Corrected by the orchestrator and read again. One slip left, A16 | Not every sentence was read |  |
+| AUD-8 Learned policies | audit | Comparison and one stress case rebuilt | Two of three stress cases not rebuilt |  |
 | V7-00-1 Recovery point, input checks and comparison with the reference change set | Chief orchestrator | Verified |  |  |
 | T-7 Audit of the V6 agent and the V4 Double DQN | twin | V6 agent: 2.6 stops, 13% in the last six laps. V4: 79 of 288 dry races on one compound |  |  |
 
@@ -109,7 +110,7 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 
 | Task | Agent | Result | Limits | Next |
 |---|---|---|---|---|
-| AUD-8 Learned policies | audit | Comparison rebuilt | The stress table and the final text did not exist | Look again after the merge |
+| AUD-9 Installation and release archive | audit | Build 5045048395c4 verified, 693 tests in the installed environment | No Windows. No complete SETUP run of the last build ended with 0 | Compare the manifest of the last build |
 
 ## Blocked
 
@@ -123,7 +124,6 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 
 | Task | Agent | Result | Limits | Next |
 |---|---|---|---|---|
-| AUD-9 Installation and release archive | audit |  | They did not exist | The orchestrator calls again |
 | BE-13 PostgreSQL, login, tracker | backend | Decided against, see decisions | One user, read-only, one computer |  |
 | D-8 ETL tables for Q1 to Q3 and sprint results | data |  | No archived answer to take the form from. Not in the task's priorities | Add Jolpica qualifying and sprint to the plan |
 | DRV-6 UMAP and HDBSCAN pictures | drivers |  | Left out: about 20 drivers, and two PCA parts already hold only a quarter of the variation | None |

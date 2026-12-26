@@ -49,9 +49,9 @@
    "tests": [
     "python -m pytest tests/test_audit_v7.py"
    ],
-   "results": "Forecasts clean. Strategy pages, tyre age and circuit marks are not",
-   "limitations": "15 laps in five races, six title cases",
-   "next": "Run again after A1"
+   "results": "Second look: forecasts, plans, titles and simulators clean. The circuit page knows a retirement up to a lap early",
+   "limitations": "20 laps in nine races, six title cases, all car-laps of 2025 and 2026 for tyres and pace",
+   "next": "A15"
   },
   {
    "version": 7,
@@ -73,7 +73,7 @@
     "python scripts/audit_v7_replay.py <address> real|synthetic"
    ],
    "tests": [],
-   "results": "13 races, every lap forward and back. Three wrong classifications elsewhere",
+   "results": "13 races, every lap forward and back. Classification equals F1DB in 93 of 93 races after the repair",
    "limitations": "",
    "next": ""
   },
@@ -163,7 +163,7 @@
    ],
    "commands": [],
    "tests": [],
-   "results": "README, LIMITATIONS, browser report and one page text need corrections",
+   "results": "Corrected by the orchestrator and read again. One slip left, A16",
    "limitations": "Not every sentence was read",
    "next": ""
   },
@@ -178,16 +178,16 @@
    "title": "Learned policies",
    "priority": "P0",
    "dependencies": [],
-   "status": "IN_PROGRESS",
+   "status": "COMPLETE",
    "acceptance": "Own code, evidence and a way to repeat it",
    "files": [],
    "commands": [
-    "AUDIT_CODE=... AUDIT_RL=... python scripts/audit_v7.py policies"
+    "AUDIT_RL=... python scripts/audit_v7.py policies levelled"
    ],
    "tests": [],
-   "results": "Comparison rebuilt",
-   "limitations": "The stress table and the final text did not exist",
-   "next": "Look again after the merge"
+   "results": "Comparison and one stress case rebuilt",
+   "limitations": "Two of three stress cases not rebuilt",
+   "next": ""
   },
   {
    "version": 7,
@@ -200,14 +200,14 @@
    "title": "Installation and release archive",
    "priority": "P0",
    "dependencies": [],
-   "status": "NOT_STARTED",
+   "status": "IN_PROGRESS",
    "acceptance": "Own code, evidence and a way to repeat it",
    "files": [],
    "commands": [],
    "tests": [],
-   "results": "",
-   "limitations": "They did not exist",
-   "next": "The orchestrator calls again"
+   "results": "Build 5045048395c4 verified, 693 tests in the installed environment",
+   "limitations": "No Windows. No complete SETUP run of the last build ended with 0",
+   "next": "Compare the manifest of the last build"
   },
   {
    "version": 7,

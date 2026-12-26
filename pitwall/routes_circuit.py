@@ -11,7 +11,7 @@ from .limits import remembered, shared
 
 router = APIRouter(prefix="/api/v1/circuit", tags=["circuit"])
 Name = Annotated[str, Path(pattern="^[a-z_]{3,20}$")]
-SPEEDS = "Each car is placed by its gap in seconds, divided by the lap time of the first car, as if every car kept one speed all lap. Real cars are faster on straights and slower in corners. The gap comes from the car's own next time at the line, so this is a replay and not a live view."
+SPEEDS = "Each car is placed by its gap in seconds, divided by the lap time of the first car, as if every car kept one speed all lap. Real cars are faster on straights and slower in corners. The gap comes from the car's own next time at the line, so this is a replay and not a live view. For the same reason a car that retires is shown as out from its last time at the line, up to a lap before it stopped."
 
 
 def values(a, digits):

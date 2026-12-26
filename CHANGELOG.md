@@ -14,7 +14,7 @@
 - Driver fingerprint from lap and sector times, with the share that belongs to the car.
 - Championship: the points rules of every season since 1950, checked against 1,683 official totals, and the title forecast tested on 1958 to 2003.
 - Simulator: whole races from lights out, with weather, cautions, red flags, retirements and points. 10,000 races in 5 to 7 s.
-- Learning agents: a Gymnasium environment and seven methods, compared with exact planning, search, fixed rules and the real teams. Exact planning won. No learned policy is in use.
+- Learning agents: a Gymnasium environment and six methods, compared with exact planning, search, fixed rules and the real teams. Exact planning won. No learned policy is in use.
 - Engineering: 78 to 150 laps with load transfer, slip, heat and an energy balance that closes. A third CFD mesh.
 - Data: checksums of all 519 files, a coverage report for 495 sessions and a collector that can go on after a stop.
 - Server: limits for calculations and connections, a WebSocket replay, backups, a model registry with a way back, drift checks and 13 Windows files.
