@@ -43,7 +43,7 @@
     "python -m pytest tests/test_audit_v7.py"
    ],
    "results": "Second look: forecasts, plans, titles and simulators clean. The circuit page knows a retirement up to a lap early",
-   "limitations": "20 laps in nine races, six title cases, all car-laps of 2025 and 2026 for tyres and pace",
+   "limitations": "20 laps in ten races, six title cases, all car-laps of 2025 and 2026 for tyres and pace",
    "next": "A15"
   },
   {
