@@ -725,39 +725,66 @@ def whole(shift=5):
 
 # ---------------------------------------------------------------- tyre sets and lap times shown before they happened
 def early():
-    """2025 and 2026, every car at every lap: does the plan page name a tyre set before its out lap had begun, or use a lap time that was not finished?"""
-    laps, stints, races, results = table("laps"), table("stints"), table("races").dropna(subset=["session_key"]), table("results")
-    car_laps = sets = unfinished = pace_off = 0
-    worst, example = 0., []
-    for r in races[races.season >= 2025].itertuples():
-        mine = laps[laps.session_key == r.session_key]
-        end, dur, out = ends_of(mine)
-        zero = mine.date_start.min()
-        begin = {(a, b): (t - zero).total_seconds() for a, b, t in zip(mine.driver_number, mine.lap_number, mine.date_start) if pd.notna(t)}
-        ran = int(results[(results.season == r.season) & (results["round"] == r.round)].laps.max())
-        records = {c: g.sort_values("stint_number") for c, g in stints[stints.session_key == r.session_key].groupby("driver_number")}
-        for k in range(2, ran):
-            cut = min(e[k] for e in end.values() if k in e) + 30
-            for car, e in end.items():
-                done = max((a for a, t in e.items() if t <= cut), default=0)
-                if done < k - 2 and cut - e.get(done, 0) > 250 or not done or car not in records:
-                    continue
-                car_laps += 1
-                shown = records[car][records[car].lap_start <= k]
-                if len(shown) > 1:
-                    first = int(shown.lap_start.iloc[-1])
-                    real = next((q for q in (first, first + 1, first - 1) if q in out[car]), first)
-                    if begin.get((car, real), 0) > cut:
-                        sets += 1
-                        example.append((r.season, r.round, k, car, first, str(shown.compound.iloc[-1])))
-                later = [q for q in range(max(done + 1, 2), k + 1) if q in dur[car] and dur[car][q] == dur[car][q]]
-                if later:
-                    unfinished += 1
-                    v = lambda top, car=car: np.nanmedian([dur[car][q] for q in range(2, top + 1) if q in dur[car] and q not in out[car]] or [np.nan])
-                    if done >= 3:
-                        worst = max(worst, abs(v(k) - v(done)))
-                        pace_off += abs(v(k) - v(done)) > .05
-    return dict(car_laps=car_laps, set_named_too_early=sets, lap_time_from_the_future=unfinished, pace_moved_by_more_than_50_ms=pace_off, largest_move_s=worst, examples=example[:6])
+    """2025 and 2026, every running car at every lap: does the server name a tyre set before its out lap had begun, or use a lap time that was not finished?
+
+    All car-laps go through the functions the pages use, 250 of them also through the pages. `old_rule` counts what the first look found: the leader's lap taken for the car's own."""
+    from fastapi.testclient import TestClient
+
+    from pitwall import api, routes_replay
+    laps, stints, races = table("laps"), table("stints"), table("races").dropna(subset=["session_key"])
+    n = dict(car_laps=0, old_rule_set=0, old_rule_lap=0, set_too_early=0, lap_too_early=0, tyre_age_ahead=0, pit_mark_too_early=0, gone_while_running=0)
+    pick, asked, example = np.random.default_rng(4), dict(pages=0, wrong_set=0, wrong_pace=0), []
+    with TestClient(api.app, base_url="http://127.0.0.1") as web:
+        get = lambda path, **q: web.get("/api/v1" + path, params=q).json()
+        for r in races[races.season >= 2025].itertuples():
+            mine = laps[laps.session_key == r.session_key]
+            d, body, circuit = api.race_frames(r.season, r.round), get(f"/races/{r.season}/{r.round}"), get(f"/circuit/cars/{r.season}/{r.round}")
+            zero = mine.date_start.min()
+            begin = {(a, b): (t - zero).total_seconds() for a, b, t in zip(mine.driver_number, mine.lap_number, mine.date_start) if pd.notna(t)}
+            time_ = {(a, b): v for a, b, v in zip(mine.driver_number, mine.lap_number, mine.lap_duration) if v == v}
+            _, _, out = ends_of(mine)
+            over = {}
+            for a, b in zip(mine.driver_number, mine.lap_number):
+                v = [begin[a, b] + time_[a, b]] if (a, b) in begin and (a, b) in time_ else []
+                v += [begin[a, b + 1]] if (a, b + 1) in begin else []
+                if v:
+                    over.setdefault(a, {})[b] = min(v)
+            records = {c: g.sort_values("stint_number") for c, g in stints[stints.session_key == r.session_key].groupby("driver_number")}
+            place = {c["code"]: i for i, c in enumerate(circuit["cars"])}
+            for k in range(1, len(d["cut"]) + 1):
+                cut = min(e[k] for e in over.values() if k in e) + 30
+                for i, car in enumerate(d["numbers"]):
+                    j = place[d["codes"][i]]
+                    if circuit["pit"][k - 1][j]:
+                        at = max((a for a, t in over.get(car, {}).items() if t <= cut - 30), default=0) + 1
+                        n["pit_mark_too_early"] += at not in out.get(car, ()) and begin.get((car, at + 1), 0) > cut - 30
+                    if not d["alive"][k - 1, i]:
+                        continue
+                    n["car_laps"] += 1
+                    n["gone_while_running"] += circuit["behind"][k - 1][j] is None
+                    done = max((a for a, t in over.get(car, {}).items() if t <= cut), default=0)
+                    if car in records:
+                        rec = records[car][records[car].lap_start <= k]
+                        first = int(rec.lap_start.iloc[-1]) if len(rec) else 1
+                        real = next((q for q in (first, first + 1, first - 1) if q in out.get(car, ())), first)
+                        n["old_rule_set"] += len(rec) > 1 and begin.get((car, real), 0) > cut
+                    n["old_rule_lap"] += any((car, q) in time_ for q in range(max(done + 1, 2), k + 1))
+                    now = routes_replay.on_car(r.season, r.round, k, i)
+                    n["lap_too_early"] += routes_replay.known(r.season, r.round)["done"][k - 1][i] > done
+                    if now:
+                        set_ = [t for t in routes_replay.known(r.season, r.round)["tyres"][i] if t["known"] <= k][-1]
+                        if set_["start"] > 1 and begin.get((car, set_["start"]), 0) > cut:
+                            n["set_too_early"] += 1
+                            example.append((r.season, r.round, k, d["codes"][i]))
+                        n["tyre_age_ahead"] += body["tyre_age"][k - 1][i] != now["age"]
+                    if pick.random() < 250 / 52000 and now:
+                        p, s = get(f"/plan/{r.season}/{r.round}", lap=k, code=d["codes"][i]), get("/strategy", season=r.season, rd=r.round, lap=k, code=d["codes"][i])
+                        asked["pages"] += 1
+                        asked["wrong_set"] += p["tyre"]["compound"] != now["compound"] or s.get("tyre", now["compound"]) != now["compound"] or p["tyre"]["age"] != now["age"]
+                        v = [time_[car, q] for q in range(2, done + 1) if (car, q) in time_ and q not in out.get(car, ())]
+                        shown = (p["advice"].get("inputs") or {}).get("pace_s")
+                        asked["wrong_pace"] += shown is not None and abs(shown - np.median(v)) > .011
+    return dict(n, asked=asked, examples=example[:6])
 
 
 # ---------------------------------------------------------------- learned pit policies

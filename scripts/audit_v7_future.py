@@ -31,7 +31,7 @@ def world(source, target, season, rd, lap):
     shutil.copytree(source / "published", target / "published")
     f = pd.read_parquet(source / "published" / "forecasts.parquet")  # they are made again below, from the changed archive
     f[(f.season != season) | (f["round"] != rd)].to_parquet(target / "published" / "forecasts.parquet", index=False)
-    t = {f.stem: pd.read_parquet(f) for f in (source / "tables").glob("*.parquet")}
+    t = {f.stem: pd.read_parquet(f) for f in (source / "tables").iterdir()}  # the large tables are folders with one file for each session
     races = t["races"]
     key = int(races[(races.season == season) & (races["round"] == rd)].session_key.iloc[0])
     res = t["results"]

@@ -18,7 +18,7 @@ def world(source, target, year, after):
     """Every later result is turned round, final tables are removed, and lap times of later races are shuffled between the cars."""
     shutil.copytree(source / "history", target / "history", ignore=shutil.ignore_patterns("features-*"))
     (target / "tables").mkdir()
-    for f in (source / "tables").glob("*.parquet"):
+    for f in (source / "tables").iterdir():
         if f.stem not in ("laps", "results", "stints"):
             (target / "tables" / f.name).symlink_to(f)
     rng = np.random.default_rng(5)
