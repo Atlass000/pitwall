@@ -15,7 +15,7 @@
 
 | Check | Result |
 |---|---|
-| `python -m pytest`, with the private data | 833 passed, 2 skipped |
+| `python -m pytest`, with the private data | 834 passed, 2 skipped |
 | `python -m unittest`, version 4 | 36 passed |
 | `npm run check`, `npm test`, `npm run build` | no error, 31 passed, equal to `web/dist` |
 | `ruff check .`, `python -m mypy` for Linux and Windows | no finding |
@@ -25,6 +25,8 @@
 | Server under load | 117 of 118 limits. The simulator takes 2.5 s in the middle, the limit is 2 s |
 | Traffic for 35 minutes | 26,656 requests, no internal error |
 | `SETUP` from the archive in an empty folder with spaces and Turkish letters, Linux | exit code 0, 693 passed, 142 skipped without the private data |
+
+**After the last look of the auditor** one more fault was fixed: `SETUP` did not remake the tables of an earlier version. The rebuild was tried on a copy of the real data. The auditor has not seen this change. It touches `config.py`, `etl.py` and `launcher.py`.
 
 ## What is yellow, and why
 
