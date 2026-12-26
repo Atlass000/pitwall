@@ -3,14 +3,14 @@
   {
    "gate": "Complete 78-lap Monaco replay",
    "grade": "GREEN",
-   "evidence": "Own client: laps 0 to 78 and back, 2023 to 2026, no fault. browser_monaco.py rerun on the present build, 43 of 43 steps in each season",
-   "left": "Store new browser evidence after the last merge (A4)"
+   "evidence": "Own client: laps 0 to 78 and back, 2023 to 2026. Browser scenario 43 of 43, Monaco 2025 again from the unpacked archive",
+   "left": ""
   },
   {
    "gate": "Correct final classification",
-   "grade": "YELLOW",
-   "evidence": "Monaco 2023 to 2026 equals Jolpica and F1DB. Over 93 races three disqualified drivers have a place (USA 2023 HAM and LEC, Belgium 2024 RUS)",
-   "left": "A3: fix etl.py line 59, rebuild the store"
+   "grade": "GREEN",
+   "evidence": "Classified order equals F1DB in 93 of 93 races, Monaco also in points, laps, status and grid",
+   "left": ""
   },
   {
    "gate": "Correct lap 77 to lap 78 transition",
@@ -21,8 +21,8 @@
   {
    "gate": "Full-race simulation",
    "grade": "YELLOW",
-   "evidence": "Runs every distance, scores rebuilt with five seeds. Not merged. Not measurably better than the grid in 2025 and 2026, several realism checks fail and are reported",
-   "left": "Merge v7-twin, test the page, report the noise of the seed (A7)"
+   "evidence": "Merged, page opens, runs every distance, does not read the race. Scores rebuilt with five seeds: not measurably better than the grid in 2025 and 2026, several realism checks fail and are reported",
+   "left": "2027 as a clean test, passing at Monaco"
   },
   {
    "gate": "90-lap stress test",
@@ -56,9 +56,9 @@
   },
   {
    "gate": "No future-data leakage in audited pipelines",
-   "grade": "RED",
-   "evidence": "Forecasts are clean. /plan, /strategy and tyre_age in /races read laps and tyre sets the car had not reached: 26,833 and 333 of 52,316 car-laps",
-   "left": "A1, then run scripts/audit_v7_future.py again. A2 and A8 as well"
+   "grade": "YELLOW",
+   "evidence": "A1, A2 and A8 closed: 53,249 car-laps without an early set or lap, 20 changed futures. Forecasts, plans, titles and simulators are clean. The circuit page still knows a retirement up to a lap early (A15, low)",
+   "left": "A15: say it on the page or show it later"
   },
   {
    "gate": "Full prediction probability normalization",
@@ -93,8 +93,8 @@
   {
    "gate": "Strategy engine verified",
    "grade": "YELLOW",
-   "evidence": "Stop forecast rebuilt exactly, next compound within 0.0013. The advice reads unfinished laps (A1) and is not proven better than one stop at half distance. Its backtest was not rebuilt",
-   "left": "A1"
+   "evidence": "No look-ahead any more. Stop forecast rebuilt exactly. The advice is not proven better than one stop at half distance, and its backtest was not rebuilt",
+   "left": "Clean test in 2027"
   },
   {
    "gate": "Driver fingerprint evaluated",
@@ -105,14 +105,14 @@
   {
    "gate": "Championship simulation evaluated",
    "grade": "GREEN",
-   "evidence": "All 46 seasons 1958 to 2003 rebuilt with own code: -0.490 against -0.489. Points of 1,683 drivers right. No look-ahead in the app",
-   "left": "Correct README and LIMITATIONS (A5)"
+   "evidence": "All 46 seasons 1958 to 2003 rebuilt with own code: -0.490 against -0.489. Points of 1,683 drivers right. The texts agree now",
+   "left": ""
   },
   {
    "gate": "Reinforcement learning evaluated",
-   "grade": "YELLOW",
-   "evidence": "Provisional. Comparison rebuilt with other luck: PPO +0.46 places behind dynamic programming, no learner wins, rewards add up, no illegal stop",
-   "left": "Stress table, final text, merge, then one more look"
+   "grade": "GREEN",
+   "evidence": "Comparison and one stress case rebuilt with other luck: PPO +0.46 places behind dynamic programming, level when wear levels off. Rewards add up, no illegal stop. No policy is used",
+   "left": "README and CHANGELOG say seven methods, there are six (A16)"
   },
   {
    "gate": "Engineering simulation validated",
@@ -129,26 +129,26 @@
   {
    "gate": "Backend integration verified",
    "grade": "GREEN",
-   "evidence": "26,656 mixed requests, 1,533 replays, 3,000 strange requests, 763 tests. One internal error on an old synthetic archive",
-   "left": "A9 and A10, both low"
+   "evidence": "26,656 mixed requests, 1,533 replays, 3,000 strange requests, 2,400 requests at the first and last laps of all races, 833 tests. The two internal errors now give a reason",
+   "left": ""
   },
   {
    "gate": "Database integration verified",
    "grade": "GREEN",
-   "evidence": "Rebuilt from the raw files: 16 of 16 tables equal, stored forecasts equal to the last digit, DuckDB equals Parquet",
-   "left": "Rebuild after A3"
+   "evidence": "Rebuilt from the raw files: equal to the store before the repair, and three cells apart from it after, as intended. Stored forecasts equal, DuckDB equals Parquet",
+   "left": ""
   },
   {
    "gate": "Frontend rebuilt from source",
    "grade": "GREEN",
-   "evidence": "npm ci, check, 31 tests and build in an empty folder: every file equals web/dist",
-   "left": "Repeat after the last merge"
+   "evidence": "npm ci, check, 31 tests and build in an empty folder: every file equals web/dist, after the last merge",
+   "left": ""
   },
   {
    "gate": "Browser tests executed",
    "grade": "YELLOW",
-   "evidence": "Eight scenario runs and the endurance part rerun in Chromium 159, all passed. The other parts were not rerun",
-   "left": "Firefox and WebKit are blocked here. New evidence after the last merge (A4)"
+   "evidence": "New records after the last build, all passed in Chromium 159. Monaco 2025 and 24 pages at two widths rerun from the unpacked archive",
+   "left": "Firefox and WebKit are blocked here. No person with a screen reader"
   },
   {
    "gate": "Memory endurance tested",
@@ -159,20 +159,20 @@
   {
    "gate": "Security reviewed",
    "grade": "YELLOW",
-   "evidence": "Hosts, origins, sockets, paths, model files, Git history checked by own tests. LightGBM CVE-2026-92786 has no fix",
-   "left": "CodeQL, Windows file rights, pip-audit on a new install"
+   "evidence": "Hosts, origins, sockets, paths, model files and Git history checked by own tests. pip-audit on the new installation: LightGBM CVE-2026-92786 only, no fix exists",
+   "left": "CodeQL, Windows file rights, a fix for LightGBM"
   },
   {
    "gate": "Installation tested",
    "grade": "YELLOW",
-   "evidence": "Provisional. Only the author's tests of the Python part on Linux exist. No .cmd file has run on Windows",
-   "left": "See an installation from the release archive, and SETUP.cmd on Windows"
+   "evidence": "On Linux, folder with spaces and Turkish letters: SETUP of the build before the last installed everything and stopped at one test. That test is repaired, all 693 pass in that environment, START and STOP work",
+   "left": "SETUP.cmd and START.cmd on Windows, and one SETUP run of the last build that ends with 0"
   },
   {
    "gate": "Release archive verified",
-   "grade": "RED",
-   "evidence": "Provisional. There is no archive yet, and the versions still say 6.0.0",
-   "left": "Build it, unpack it in an empty folder, run it, compare hashes"
+   "grade": "GREEN",
+   "evidence": "Build 5045048395c4 from b28f043: 498 checksums right, equal to Git, no private data, runs with and without the timing data",
+   "left": "The last build with these grades: compare its manifest with this one. Only documents, reports and audit scripts may differ"
   }
  ]
 }
