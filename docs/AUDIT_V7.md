@@ -2,7 +2,9 @@
 
 By the agent `audit`, who wrote none of the code. 25 and 26 December 2026. State audited: branch `v7-audit` at f7c7e46. The whole-race simulator and the learned policies were read on branch `v7-twin`, last at e59331c.
 
-**In short.** The published scores are right: every number that was worked out again came back. The race forecasts do not look ahead. **The strategy pages do.** For half of all car-laps they use a lap time that was not finished, and now and then they name a tyre before the stop. That must be fixed before a release.
+**Two looks.** The first look and its findings stand below as they were written. What became of them, and what is new, is in [Second look](#second-look) at the end.
+
+**In short, first look.** The published scores are right: every number that was worked out again came back. The race forecasts do not look ahead. **The strategy pages do.** For half of all car-laps they use a lap time that was not finished, and now and then they name a tyre before the stop. That must be fixed before a release.
 
 ## Method
 
@@ -150,9 +152,8 @@ A graphics card, Windows, Firefox and WebKit, real providers, the CFD runs, the 
 
 ```
 export PITWALL_STORE=...
-python scripts/audit_v7.py                      # all but whole and policies need only version 7
-AUDIT_CODE=<v7-twin> python scripts/audit_v7.py whole
-AUDIT_CODE=<v7-twin> AUDIT_RL=<its local/rl> python scripts/audit_v7.py policies
+python scripts/audit_v7.py scores stops compound fingerprint points title energy simulator early whole
+AUDIT_RL=<folder of the trained policies, local/rl> python scripts/audit_v7.py policies levelled
 python scripts/audit_v7_future.py <empty folder>
 python scripts/audit_v7_titles.py <empty folder>
 python scripts/audit_v7_store.py <store> <other store>
@@ -161,3 +162,68 @@ python scripts/audit_v7_endurance.py http://127.0.0.1:8783 <process id> 35
 ```
 
 Full suite on this branch: 763 passed, 2 skipped, 5 expected failures. The 36 tests of version 4 pass. The built page equals `web/dist` file by file.
+
+# Second look
+
+26 December 2026, state b28f043: version 7 with the simulator, the learned policies and the repairs. Nothing here is taken from the reports of the others unless it says so.
+
+**In short.** The high finding is closed, and I found no other fault of that kind. Nothing I found blocks the release. Three small points are open.
+
+## What became of the findings
+
+| | State | How I checked it |
+|---|---|---|
+| A1 strategy pages look ahead | **closed** | 53,249 car-laps of 2025 and 2026 through the functions the pages now use: no tyre set and no lap too early. The old rule gives 336 and 26,831 on the same car-laps. 248 random car-laps asked from `/plan` and `/strategy`: all right. Five new cases of a changed future, two of them in the rain races Melbourne and Silverstone 2025: no difference in plan, strategy, tyre age or simulator |
+| A2 pit marks a lap early | **closed** | None in all races of 2025 and 2026 |
+| A3 disqualified cars with a place | **closed** | Classified order equals F1DB in 93 of 93 races. Against the old store three cells differ, in one column of one table. A store I had built from the raw files differs in the same three |
+| A4 old browser evidence | **closed** | The records are from after the last change of `web/dist`. A new build equals it file by file. I ran Monaco 2025 (43 steps) and all 24 pages again, from the unpacked archive |
+| A5 texts against the results | **closed** | README, LIMITATIONS and the model page say it now. One new slip, A16 |
+| A6 LightGBM advisory | open, no fix exists | `pip-audit` on the new installation finds this one only |
+| A7 luck of the simulator | **closed** | Written into SIMULATOR.md |
+| A8 median lap of the whole race | **closed** | The changed future no longer moves the mid-race simulator |
+| A9 forecasts that do not fit | **closed**, read in the code | Answer 503 with the way out |
+| A10 archive without sessions | **closed** | The old synthetic archive gets 503 with the way out |
+| A11 later teams in the constructors' study | open, no visible effect | |
+| A12 version, A13 count, A14 missing table | **closed** | 7.0.0 in all three files, the count, the table |
+
+`scripts/audit_v7.py early` counted the old formula. It now asks what the server answers, and shows the old count beside it.
+
+## New findings, all low
+
+**A15. The circuit page knows a retirement from the future.** It says "out" and "No more lap times, so not on the track" as soon as a car never reaches the line again. That can be up to a lap before the car stopped. In 255 of 53,249 car-laps the race page still counts the car as running at that lap, for example GAS on laps 8 and 9 of Monaco 2025. The page explains that its gaps come from the next time at the line. It does not say so of "out". Fix: one sentence there, or "out" only when the race page says it.
+
+**A16. "Seven methods" are six.** README.md line 29 and CHANGELOG.md line 17. The study has DQN, Double DQN, Dueling DQN, PPO, imitation and offline learning.
+
+**A17. The installation log I was given ends in a failure.** SETUP on the build before the last one stopped with exit code 1: 1 failed, 692 passed, 142 skipped. See below. Nobody has seen a complete SETUP run of the last build end with 0.
+
+## Learned policies
+
+- The comparison was rebuilt in the first look. Of the new stress table I rebuilt the case that matters most, wear that levels off, with other luck: PPO +0.02 (-0.08 to +0.11) places against dynamic programming, published -0.01 (-0.11 to +0.09). One stop at half distance +0.52, published +0.49. The other two cases were not rebuilt.
+- The text is fair. It says that PPO draws level there, that this is probably a weakness of the planner, and that nothing of it speaks about real races.
+
+## The archive
+
+Build with the checksum 5045048395c4ea4719e256d5f96aefb07fe32169972dce4152833d45aba6ec76, from commit b28f043.
+
+- 498 files, every checksum right, nothing unlisted but the manifest itself. Every file equals Git, apart from Windows line ends in the `.cmd` files.
+- No timing data, no key, no name or number of the owner, no path outside, no link. One Parquet file: forecasts made from open data.
+- Unpacked in an empty folder and run in the environment that SETUP had made (pandas 3.1, scikit-learn 1.10, DuckDB 2.0): 693 passed, 142 skipped, because the private data are missing there. It starts without the data, shows the open pages, and answers 503 with a reason elsewhere. With the data it passes the Monaco scenario.
+- The stored models give the same scores with these newer packages: win log loss and stop forecast to all printed digits. scikit-learn warns about its version. The warning is harmless today.
+- START and STOP, called through Python, open and close the server.
+
+**The changed test.** The old test fails when the shell has switched Ctrl+C off for its children, and passes otherwise. I repeated both. The new one restores the normal meaning of Ctrl+C before it starts the program and puts the old one back afterwards. It still asks for the same exit code and the same words. The change is honest: it repairs the surroundings of the test and not the result.
+
+**The last build**, with these grades inside, did not exist when this was written. It may differ from the one above only in documents, reports and audit scripts. To check:
+`python scripts/make_release.py`, then compare the `files` of both manifests.
+
+## Speed, quiet machine
+
+The published run holds 117 of 118 limits. My short run held 94 of 96: the middle time of the simulator was 2.3 s and that of the lap model 3.2 s, against 2. So the lap model is near its limit and not safely below it.
+
+## Tests
+
+833 passed, 2 skipped, with the private data. 36 of version 4 passed. 31 page tests passed.
+
+## Still not checked
+
+A graphics card, Windows and every `.cmd` file, Firefox and WebKit, a real download, CodeQL, the CFD runs, the FIA limits at their source, the backtest of the pit advice, and what the first look lists.

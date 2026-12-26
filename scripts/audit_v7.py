@@ -788,7 +788,7 @@ def early():
 
 
 # ---------------------------------------------------------------- learned pit policies
-def policies(folder=None):
+def policies(folder=None, bend=None, everyone=True):
     """Places of the learned policy PPO, of three simple plans and of the reacting plan, with other luck than in the study. Games, scores, averages and the PPO network are computed here.
 
     Also checks that rewards add up, that no stop is made on the last lap and that every policy makes only legal stops. The networks lie in AUDIT_RL, they are not in the project."""
@@ -809,7 +809,7 @@ def policies(folder=None):
     worst = [0.]
 
     def play(f, car, tyre, choose, seed):
-        g = env.Pits(rl.start(f, car, tyre, p, seed, 300), car)
+        g = env.Pits(rl.start(f, car, tyre, p, seed, 300, bend=bend), car)
         r, paid = g.race, np.zeros(300)
         while r.on.any():
             mask = g.mask()
@@ -820,7 +820,7 @@ def policies(folder=None):
         return r.places()[:, car].mean()
     rows = {}
     for n, (f, picks) in enumerate(rl.events()):
-        for car, tyre, real in picks:
+        for car, tyre, real in picks if everyone else picks[1:2]:
             seed = 8_000_000 + 1000 * n + car
             told = rl.start(f, car, tyre, p, 1, 1)
             menu = {"Dynamic programming, reacts": lambda g, m, q=rl.dynamic(told, car): q(g), "One stop at half distance": lambda g, m, q=rl.planned(rl.halfway(told, car)): q(g), "What the team did": lambda g, m, q=rl.planned(real): q(g)}
@@ -828,7 +828,7 @@ def policies(folder=None):
                 rows.setdefault(name, []).append((n, play(f, car, tyre, choose, seed)))
             for w in nets:
                 rows.setdefault("PPO", []).append((n, play(f, car, tyre, lambda g, m, w=w: np.where(m, forward(w, g.observe().astype(float)), -1e9).argmax(1), seed)))
-            r = full.run(rl.start(f, car, tyre, p, seed, 300))
+            r = full.run(rl.start(f, car, tyre, p, seed, 300, bend=bend))
             rows.setdefault("Usual habits of teams", []).append((n, r.places()[:, car].mean()))
     claimed = json.loads((ROOT / "reports" / "rl_v7.json").read_text())["comparison"]["results"]
     by = {k: pd.DataFrame(v, columns=["race", "place"]).groupby("race").place.mean() for k, v in rows.items()}
@@ -840,7 +840,13 @@ def policies(folder=None):
     return out
 
 
-CHECKS = dict(scores=scores, stops=stops, compound=compound, fingerprint=fingerprint, points=points, title=title, energy=energy, simulator=simulator, whole=whole, early=early, policies=policies)
+def levelled():
+    """The same games with tyre wear that levels off, one car per race. Compare with "wear levels off" in reports/rl_v7.json."""
+    out, r = policies(bend=20., everyone=False), json.loads((ROOT / "reports" / "rl_v7.json").read_text())["stress"]["results"]["wear levels off"]
+    return {k: dict(claimed=[r[k][x] for x in ("mean", "low", "high")] if k in r else None, rebuilt=v["rebuilt"][1], interval=v["interval"]) for k, v in out.items() if k != "reward_error"}
+
+
+CHECKS = dict(scores=scores, stops=stops, compound=compound, fingerprint=fingerprint, points=points, title=title, energy=energy, simulator=simulator, whole=whole, early=early, policies=policies, levelled=levelled)
 
 
 if __name__ == "__main__":
