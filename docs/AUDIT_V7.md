@@ -91,7 +91,7 @@ By the agent `audit`, who wrote none of the code. 25 and 26 December 2026. State
 
 ## Look-ahead
 
-15 cases in five races: Monaco 2025 and 2026 (red flag), Belgium 2025 (red flag), round 12 of 2026 (red flag), Canada 2026 (68 of 70 laps) and Italy 2023 (51 of 53). After the cut everything was deleted, the length and the result were changed and later races removed.
+15 cases in six races: Monaco 2025 and 2026 (red flag), Belgium 2025 (red flag), round 12 of 2026 (red flag), Canada 2026 (68 of 70 laps) and Italy 2023 (51 of 53). After the cut everything was deleted, the length and the result were changed and later races removed.
 
 | Answer | Result |
 |---|---|
@@ -173,7 +173,7 @@ Full suite on this branch: 763 passed, 2 skipped, 5 expected failures. The 36 te
 
 | | State | How I checked it |
 |---|---|---|
-| A1 strategy pages look ahead | **closed** | 53,249 car-laps of 2025 and 2026 through the functions the pages now use: no tyre set and no lap too early. The old rule gives 336 and 26,831 on the same car-laps. 248 random car-laps asked from `/plan` and `/strategy`: all right. Five new cases of a changed future, two of them in the rain races Melbourne and Silverstone 2025: no difference in plan, strategy, tyre age or simulator |
+| A1 strategy pages look ahead | **closed** | 53,249 car-laps of 2025 and 2026 through the functions the pages now use: no tyre set and no lap too early. The old rule gives 336 and 26,831 on the same car-laps. 248 random car-laps asked from `/plan` and `/strategy`: all right. Five new cases of a changed future, two of them in the rain races Melbourne and Silverstone 2025: no difference in plan, strategy, tyre age or simulator. The 15 cases of the first look, run again: the same |
 | A2 pit marks a lap early | **closed** | None in all races of 2025 and 2026 |
 | A3 disqualified cars with a place | **closed** | Classified order equals F1DB in 93 of 93 races. Against the old store three cells differ, in one column of one table. A store I had built from the raw files differs in the same three |
 | A4 old browser evidence | **closed** | The records are from after the last change of `web/dist`. A new build equals it file by file. I ran Monaco 2025 (43 steps) and all 24 pages again, from the unpacked archive |
@@ -190,7 +190,7 @@ Full suite on this branch: 763 passed, 2 skipped, 5 expected failures. The 36 te
 
 ## New findings, all low
 
-**A15. The circuit page knows a retirement from the future.** It says "out" and "No more lap times, so not on the track" as soon as a car never reaches the line again. That can be up to a lap before the car stopped. In 255 of 53,249 car-laps the race page still counts the car as running at that lap, for example GAS on laps 8 and 9 of Monaco 2025. The page explains that its gaps come from the next time at the line. It does not say so of "out". Fix: one sentence there, or "out" only when the race page says it.
+**A15. The circuit page knows a retirement from the future.** It says "out" and "No more lap times, so not on the track" as soon as a car never reaches the line again. That can be up to a lap before the car stopped. In 255 of 53,249 car-laps the race page still counts the car as running at that lap, for example GAS on laps 8 and 9 of Monaco 2025. The page explains that its gaps come from the next time at the line. It does not say so of "out". Early places on that page also shift a little with the usual lap time of the whole race, when lap 1 has no start time (round 12 of 2026). Fix: one sentence there, or "out" only when the race page says it.
 
 **A16. "Seven methods" are six.** README.md line 29 and CHANGELOG.md line 17. The study has DQN, Double DQN, Dueling DQN, PPO, imitation and offline learning.
 

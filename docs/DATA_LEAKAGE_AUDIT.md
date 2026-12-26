@@ -53,7 +53,7 @@ By the agent `audit`, 26 December 2026. Method, evidence and all findings: [AUDI
 
 **The race forecasts are clean. The strategy pages are not.** The author's statement "No other leak found" holds for what it covers: inputs, models and published forecasts. It does not cover `/plan` and `/strategy`.
 
-How it was tested: a second archive with another future, 15 laps in five races, among them three with a red flag and two that were shorter than planned. The real server answered for the same lap from both archives.
+How it was tested: a second archive with another future, 15 laps in six races, among them three with a red flag and two that were shorter than planned. The real server answered for the same lap from both archives.
 
 | Part | Result |
 |---|---|
@@ -70,4 +70,4 @@ The test `test_the_future_cannot_change_the_plan` could not see the fault, becau
 
 ## Second look
 
-26 December 2026, after the repairs. **The strategy pages are clean now.** All 53,249 car-laps of 2025 and 2026 were compared with the times in the archive: no tyre set, no lap time, no tyre age and no pit mark is early. 20 changed futures in nine races leave forecasts, plans, strategy, replay and both simulators as they were. Still different: the gaps of the circuit page, which are declared there, and the old championship simulation of 2023, which that season trained. One low point is left: the circuit page calls a car "out" up to a lap early (A15 in [AUDIT_V7.md](AUDIT_V7.md)).
+26 December 2026, after the repairs. **The strategy pages are clean now.** All 53,249 car-laps of 2025 and 2026 were compared with the times in the archive: no tyre set, no lap time, no tyre age and no pit mark is early. 20 changed futures in ten races leave forecasts, plans, strategy, replay and both simulators as they were. Still different: the gaps of the circuit page, which are declared there, and the old championship simulation of 2023, which that season trained. One low point is left: the circuit page calls a car "out" up to a lap early (A15 in [AUDIT_V7.md](AUDIT_V7.md)).
