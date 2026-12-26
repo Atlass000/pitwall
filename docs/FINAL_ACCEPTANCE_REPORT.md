@@ -24,7 +24,7 @@
 | Page memory and frame times | 9 of 9 limits |
 | Server under load | 117 of 118 limits. The simulator takes 2.5 s in the middle, the limit is 2 s |
 | Traffic for 35 minutes | 26,656 requests, no internal error |
-| Installation from the archive into an empty folder, Linux | see [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md) |
+| `SETUP` from the archive in an empty folder with spaces and Turkish letters, Linux | exit code 0, 693 passed, 142 skipped without the private data |
 
 ## What is yellow, and why
 

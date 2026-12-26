@@ -11,7 +11,7 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 | Task | Agent | Result | Limits | Next |
 |---|---|---|---|---|
 | AUD-1 Rebuild the headline numbers | audit | All came back. Largest unexplained difference 0.0013 | Engines of the simulators and the 18 fingerprint inputs are the author's |  |
-| AUD-2 Look for facts of the future | audit | Second look: forecasts, plans, titles and simulators clean. The circuit page knows a retirement up to a lap early | 20 laps in nine races, six title cases, all car-laps of 2025 and 2026 for tyres and pace | A15 |
+| AUD-2 Look for facts of the future | audit | Second look: forecasts, plans, titles and simulators clean. The circuit page knows a retirement up to a lap early | 20 laps in ten races, six title cases, all car-laps of 2025 and 2026 for tyres and pace | A15 |
 | AUD-3 78 laps and synthetic lengths | audit | 13 races, every lap forward and back. Classification equals F1DB in 93 of 93 races after the repair |  |  |
 | AUD-4 Rebuild the store | audit | 16 of 16 tables equal |  |  |
 | AUD-5 Endurance | audit | 35 minutes, 26,656 requests, no fault, no leak | Shared machine, load 4.1 |  |
