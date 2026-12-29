@@ -12,6 +12,8 @@ import pytest
 
 from pitwall import config, etl, launcher, planner, strategy, system
 from pitwall.config import ROOT
+from pitwall.features import FEATURES
+from pitwall.predict import lift
 from pitwall.telemetry import raw
 
 
@@ -111,3 +113,17 @@ def test_legacy_advice_and_shifted_windows(monkeypatch):
     assert m["plans"] and all([s["lap"] for s in p["stops"]] == [76, 77] for p in m["plans"])
     with pytest.raises(config.InputError, match="No legal plan"):
         strategy.advise(2025, "monaco", 77, "SOFT", 8, 85., total=78, draws=20)
+
+
+def test_the_late_correction_uses_only_the_lap_itself():
+    left = np.array([7, 6, 5, 2, 1])
+    x = np.zeros((5, 3, len(FEATURES)))
+    x[..., FEATURES.index("laps_left")] = left[:, None]
+    alive = np.array([[True, True, False]] * 5)
+    p = np.tile([.6, .4, 0.], (5, 1))
+    d = dict(X=x, alive=alive, order=np.array([[2, 1, 3]] * 5))
+    q = lift(p, d)
+    np.testing.assert_allclose(q.sum(1), 1)
+    np.testing.assert_array_equal(q[:2], p[:2])
+    assert not q[:, 2].any() and (np.diff(q[1:, 1]) > 0).all()
+    np.testing.assert_array_equal(q[:3], lift(p[:3], dict(X=x[:3], alive=alive[:3], order=d["order"][:3])))

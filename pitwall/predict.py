@@ -322,6 +322,14 @@ def fit_temperature(pairs):
     return float(min(grid, key=lambda T: np.mean([nll(temper(p, d["alive"], T), d).mean() for p, d in pairs])))
 
 
+def lift(p, d):
+    """Move win chance to the car in the lead over the last five planned laps, where the network is too careful. The rule and its one trial: docs/LATE_RACE.md."""
+    left = d["X"][..., FEATURES.index("laps_left")].max(1)
+    w = np.where(left <= 5, .85 / (1 + left) ** 2, 0.)[:, None]
+    lead = np.arange(p.shape[1])[None] == np.where(d["alive"], d["order"], 10_000).argmin(1)[:, None]
+    return (1 - w) * p + w * lead
+
+
 def nll(p, d):
     # A winner that looked retired is charged the floor. It is never dropped from scoring.
     return -np.log(np.maximum(p[:, d["win"]], 1e-4))

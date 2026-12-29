@@ -9,7 +9,7 @@ from .config import FORECASTS, REPORTS, RULE, STORE, forecasts_current, load_mod
 from .features import dataset
 from .pits import PitModel, PitTable, pit_scores, study_v6
 from .pits import study as pit_study
-from .predict import FACTORY, FOLDS, apply_temperature, fit_temperature, paired, race_scores, temper
+from .predict import FACTORY, FOLDS, apply_temperature, fit_temperature, lift, paired, race_scores, temper
 
 
 def nest(p, floor, alive, mass):
@@ -31,7 +31,7 @@ def coherent(p, win, alive):
 
 
 def rows(d, p, T, b, base_T, stop, source):
-    win, ref = temper(p["win"], d["alive"], T), temper(b["win"], d["alive"], base_T)
+    win, ref = lift(temper(p["win"], d["alive"], T), d), temper(b["win"], d["alive"], base_T)
     podium, points = coherent(p, win, d["alive"])
     t, m = d["alive"].shape
     return pd.DataFrame(dict(season=d["season"], round=d["round"], lap=np.repeat(np.arange(1, t + 1), m), code=np.tile(d["codes"], t),
