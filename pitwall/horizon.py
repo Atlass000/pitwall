@@ -11,6 +11,7 @@ from .features import FEATURES, NOMINAL, race_arrays
 from .pits import SITUATION, PitModel, PitTable, situation
 from .stats.survival import stint_lives
 from .strategy import DRY
+from .trees import plain
 
 HORIZONS = (1, 2, 3, 5, 10)
 REACH = max(HORIZONS)
@@ -134,8 +135,8 @@ class TreesChained:
 
 def trees(x, y, w):
     from lightgbm import LGBMClassifier
-    return LGBMClassifier(num_leaves=7, n_estimators=250, learning_rate=.03, min_child_samples=200, subsample=.7, subsample_freq=1, colsample_bytree=.6, reg_lambda=20,
-                          verbose=-1, n_jobs=THREADS, random_state=0, deterministic=True, force_row_wise=True).fit(x, y, sample_weight=w)
+    return plain(LGBMClassifier(num_leaves=7, n_estimators=250, learning_rate=.03, min_child_samples=200, subsample=.7, subsample_freq=1, colsample_bytree=.6, reg_lambda=20,
+                          verbose=-1, n_jobs=THREADS, random_state=0, deterministic=True, force_row_wise=True).fit(x, y, sample_weight=w))
 
 
 class Hazard:

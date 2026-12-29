@@ -10,6 +10,7 @@ import numpy as np
 from .config import REPORTS, THREADS
 from .features import FEATURES, NOMINAL
 from .predict import FOLDS, paired
+from .trees import plain
 
 I = {n: i for i, n in enumerate(FEATURES)}
 
@@ -71,8 +72,8 @@ class PitModel:
             x.append(situation(d)[m])
             y.append(d["pit_next"][m])
             w.append(np.full(m.sum(), 1000 / m.sum()))
-        self.model = LGBMClassifier(num_leaves=7, n_estimators=250, learning_rate=.03, min_child_samples=200, subsample=.7, subsample_freq=1, colsample_bytree=.6, reg_lambda=20,
-                                    verbose=-1, n_jobs=THREADS, random_state=0, deterministic=True, force_row_wise=True).fit(np.concatenate(x), np.concatenate(y), sample_weight=np.concatenate(w))
+        self.model = plain(LGBMClassifier(num_leaves=7, n_estimators=250, learning_rate=.03, min_child_samples=200, subsample=.7, subsample_freq=1, colsample_bytree=.6, reg_lambda=20,
+                                    verbose=-1, n_jobs=THREADS, random_state=0, deterministic=True, force_row_wise=True).fit(np.concatenate(x), np.concatenate(y), sample_weight=np.concatenate(w)))
         return self
 
     def predict(self, d):

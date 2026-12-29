@@ -1,6 +1,6 @@
 {
  "race_frozen.pkl": {
-  "active": 1,
+  "active": 2,
   "versions": [
    {
     "version": 1,
@@ -14,6 +14,19 @@
     },
     "note": "The default race model since version 5. All six candidates are inside, the network is in use. reports/race_model.json",
     "code": "e00cd47"
+   },
+   {
+    "version": 2,
+    "sha256": "549de826559b6a7a650f672b7655ab6021778610a1d4d37d801cb1f5a3f32256",
+    "bytes": 261498,
+    "created_utc": "2026-12-29T12:46:51+00:00",
+    "data": "46 races of 2023 and 2024",
+    "scores": {
+     "log loss 2025": 0.5579,
+     "log loss 2026": 0.9445
+    },
+    "note": "Version 1 with its trees as plain arrays. Largest difference 2e-16",
+    "code": "f014edf59caf"
    }
   ],
   "switches": [
@@ -21,11 +34,16 @@
     "at": "2026-12-22T21:18:43+00:00",
     "version": 1,
     "why": "first entry"
+   },
+   {
+    "at": "2026-12-29T12:46:51+00:00",
+    "version": 2,
+    "why": "Version 1 with its trees as plain arrays. Largest difference 2e-16"
    }
   ]
  },
  "race_refit.pkl": {
-  "active": 1,
+  "active": 2,
   "versions": [
    {
     "version": 1,
@@ -38,6 +56,18 @@
     },
     "note": "The same candidates with 2025 added. Kept for comparison, no page uses it. reports/race_model.json",
     "code": "e00cd47"
+   },
+   {
+    "version": 2,
+    "sha256": "005f912126a6cc4ef56f80de33100a940f5e8924aeee8ec363eb05946c3c6973",
+    "bytes": 261498,
+    "created_utc": "2026-12-29T12:46:54+00:00",
+    "data": "70 races of 2023 to 2025",
+    "scores": {
+     "log loss 2026": 0.9191
+    },
+    "note": "Version 1 with its trees as plain arrays. Largest difference 2e-16",
+    "code": "f014edf59caf"
    }
   ],
   "switches": [
@@ -45,6 +75,11 @@
     "at": "2026-12-22T21:18:43+00:00",
     "version": 1,
     "why": "first entry"
+   },
+   {
+    "at": "2026-12-29T12:46:54+00:00",
+    "version": 2,
+    "why": "Version 1 with its trees as plain arrays. Largest difference 2e-16"
    }
   ]
  },
@@ -75,7 +110,7 @@
   ]
  },
  "pit_agent.pkl": {
-  "active": 1,
+  "active": 2,
   "versions": [
    {
     "version": 1,
@@ -89,6 +124,19 @@
     },
     "note": "Lost to a fixed stop at mid-race. Shown as an experiment. The date is that of its commit. reports/pit_agent.json",
     "code": "e290abf"
+   },
+   {
+    "version": 2,
+    "sha256": "dcdc8fddcb956e1839e148ba5a0aa6e4b0eb7dd94c80b0e0cc929d5053c6cccd",
+    "bytes": 514357,
+    "created_utc": "2026-12-29T12:46:56+00:00",
+    "data": "32 simulated races from 2023 and 2024",
+    "scores": {
+     "mean finish": 9.33,
+     "best fixed stop": 8.45
+    },
+    "note": "Version 1 with its trees as plain arrays. Largest difference 0e+00",
+    "code": "f014edf59caf"
    }
   ],
   "switches": [
@@ -96,11 +144,16 @@
     "at": "2026-12-24T13:20:58+00:00",
     "version": 1,
     "why": "first entry"
+   },
+   {
+    "at": "2026-12-29T12:46:56+00:00",
+    "version": 2,
+    "why": "Version 1 with its trees as plain arrays. Largest difference 0e+00"
    }
   ]
  },
  "stop_horizon.pkl": {
-  "active": 1,
+  "active": 2,
   "versions": [
    {
     "version": 1,
@@ -114,6 +167,19 @@
     },
     "note": "Chance of a stop within 1 to 10 laps. docs/STRATEGY_V7.md",
     "code": "da52ac4"
+   },
+   {
+    "version": 2,
+    "sha256": "d95b6752789b588c011a94623485b7eb6a30c443060b81c0d094024bfc42db3c",
+    "bytes": 461335,
+    "created_utc": "2026-12-29T12:47:08+00:00",
+    "data": "races of 2023 and 2024",
+    "scores": {
+     "log loss 2025, stop on the next lap": 0.1342,
+     "log loss 2026, stop on the next lap": 0.1473
+    },
+    "note": "Version 1 with its trees as plain arrays. Largest difference 2e-16",
+    "code": "f014edf59caf"
    }
   ],
   "switches": [
@@ -121,6 +187,11 @@
     "at": "2026-12-25T08:00:26+00:00",
     "version": 1,
     "why": "chance of a stop within 1 to 10 laps, docs/STRATEGY_V7.md"
+   },
+   {
+    "at": "2026-12-29T12:47:08+00:00",
+    "version": 2,
+    "why": "Version 1 with its trees as plain arrays. Largest difference 2e-16"
    }
   ]
  },

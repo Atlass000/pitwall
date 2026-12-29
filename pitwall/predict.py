@@ -14,6 +14,7 @@ from scipy.stats import rankdata
 
 from .config import REPORTS, THREADS, save_model
 from .features import FEATURES, dataset
+from .trees import plain
 
 EPS = 1e-6
 I = {name: i for i, name in enumerate(FEATURES)}
@@ -130,14 +131,14 @@ class GBM:
             y = np.concatenate([np.broadcast_to(d["final"] if head == "position" else targets(d)[head], d["alive"].shape)[d["alive"]]
                                 for d in races]).astype(float)
             objective = "l2" if head == "position" else "binary"
-            self.models[head] = lgb.train(dict(self.params, objective=objective), lgb.Dataset(X, y, weight=w, feature_name=FEATURES), self.rounds)
+            self.models[head] = plain(lgb.train(dict(self.params, objective=objective), lgb.Dataset(X, y, weight=w, feature_name=FEATURES), self.rounds))
         return self
 
     def predict(self, d):
         t, m, f = d["X"].shape
         flat = d["X"].reshape(-1, f)
-        out = {h: fill_to(self.models[h].predict(flat, num_threads=THREADS).reshape(t, m), d["alive"], MASS[h]) for h in HEADS}
-        out["position"] = self.models["position"].predict(flat, num_threads=THREADS).reshape(t, m)
+        out = {h: fill_to(self.models[h].predict(flat).reshape(t, m), d["alive"], MASS[h]) for h in HEADS}
+        out["position"] = self.models["position"].predict(flat).reshape(t, m)
         return out
 
 
