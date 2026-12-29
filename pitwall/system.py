@@ -110,7 +110,7 @@ def gpus() -> list[dict[str, str]]:
         return []
     ask = lambda *a: subprocess.run([tool, *a], capture_output=True, text=True, timeout=30, check=False).stdout  # noqa: S603 - fixed arguments
     try:
-        cuda = re.search(r"CUDA Version:\s*([\d.]+)", ask())
+        cuda = re.search(r"CUDA (?:UMD )?Version:\s*([\d.]+)", ask())
         rows = [r.split(", ") for r in ask("--query-gpu=name,driver_version,memory.total,memory.free", "--format=csv,noheader").splitlines() if r.count(", ") == 3]
     except (OSError, subprocess.TimeoutExpired):
         return []

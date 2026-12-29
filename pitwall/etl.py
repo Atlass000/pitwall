@@ -355,9 +355,13 @@ def outdated():
     """Why the tables of an older version are left as they are, or None when they can be made again. A rebuild from fewer downloads would lose races."""
     file = STORE / "quality.json"
     before = json.loads(file.read_text(encoding="utf8")).get("cached_responses", 0) if file.exists() else 0
-    now = sum(1 for _ in archive.items(RAW)) if RAW.exists() else 0
+    here = [i.record["url"] for i in archive.items(RAW)] if RAW.exists() else []
+    now, manifest = len(here), STORE / "tables" / "manifest.parquet"
     if now < max(before, 1):
         return f"The tables were made by an older version from {before} downloads, but only {now} are here. They stay as they are."
+    gone = set(pd.read_parquet(manifest, columns=["url"]).url) - set(here) if manifest.exists() else ()
+    if gone:  # as many files as before, but not the same ones
+        return f"{len(gone)} downloads that the tables were made from are missing. The tables stay as they are."
     kept = LOCAL / "backups" / "store-of-an-older-version"
     if not kept.exists():
         shutil.copytree(STORE, kept)

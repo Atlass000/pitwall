@@ -13,7 +13,8 @@
      "log loss 2026": 0.9445
     },
     "note": "The default race model since version 5. All six candidates are inside, the network is in use. reports/race_model.json",
-    "code": "e00cd47"
+    "code": "e00cd47",
+    "retired": "It holds LightGBM objects, which this program no longer opens. Version 2 gives the same answers. The file is in release 7.0.0"
    },
    {
     "version": 2,
@@ -55,7 +56,8 @@
      "log loss 2026": 0.9191
     },
     "note": "The same candidates with 2025 added. Kept for comparison, no page uses it. reports/race_model.json",
-    "code": "e00cd47"
+    "code": "e00cd47",
+    "retired": "It holds LightGBM objects, which this program no longer opens. Version 2 gives the same answers. The file is in release 7.0.0"
    },
    {
     "version": 2,
@@ -123,7 +125,8 @@
      "best fixed stop": 8.45
     },
     "note": "Lost to a fixed stop at mid-race. Shown as an experiment. The date is that of its commit. reports/pit_agent.json",
-    "code": "e290abf"
+    "code": "e290abf",
+    "retired": "It holds LightGBM objects, which this program no longer opens. Version 2 gives the same answers. The file is in release 7.0.0"
    },
    {
     "version": 2,
@@ -166,7 +169,8 @@
      "log loss 2026, stop on the next lap": 0.1473
     },
     "note": "Chance of a stop within 1 to 10 laps. docs/STRATEGY_V7.md",
-    "code": "da52ac4"
+    "code": "da52ac4",
+    "retired": "It holds LightGBM objects, which this program no longer opens. Version 2 gives the same answers. The file is in release 7.0.0"
    },
    {
     "version": 2,

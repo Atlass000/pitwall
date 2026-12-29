@@ -157,7 +157,8 @@ def install(gpu: bool) -> None:
         say("Bu proje için ayrı bir Python ortamı hazırlanıyor (.venv).", "Creating a separate Python environment for this project (.venv).")
         must([sys.executable, "-m", "venv", "--clear", str(ROOT / ".venv")], "Python ortamı oluşturulamadı.", "The Python environment could not be created.")
     py = str(system.venv_python())
-    if done.exists() and done.read_text() == fingerprint() and not gpu:
+    broken = Path(sys.prefix).resolve() == (ROOT / ".venv").resolve() and bool(system.packages()[1])  # the mark is there, but packages were lost
+    if done.exists() and done.read_text() == fingerprint() and not gpu and not broken:
         return say("Paketler zaten kurulu.", "The packages are already installed.")
     must([py, "-m", "pip", "install", "--upgrade", "pip"], "pip güncellenemedi. İnternet bağlantısını kontrol edin.", "pip could not be updated. Check the internet connection.")
     if gpu:
@@ -215,6 +216,8 @@ def setup(args: list[str]) -> int:
 # ---------------------------------------------------------------- start and stop
 def start(args: list[str]) -> int:
     py, browse = python(), "--no-browser" not in args
+    if Path(sys.prefix).resolve() == (ROOT / ".venv").resolve() and (missing := system.packages()[1]):
+        raise Halt(f"Kurulum yarım kalmış, eksik paketler: {', '.join(missing)}. SETUP.cmd dosyasını yeniden çalıştırın.", f"Setup is incomplete. Missing packages: {', '.join(missing)}. Run SETUP.cmd again.", 2)
     show = lambda port: webbrowser.open(f"http://127.0.0.1:{port}/") if browse else None
     now = server()
     if now:

@@ -155,7 +155,7 @@ def foreign(item):
 def problem(item):
     """Why a stored answer cannot be trusted, or None."""
     r = item.record
-    if set(r) < {"url", "sha256", "bytes", "retrieved_utc"}:
+    if not {"url", "sha256", "bytes", "retrieved_utc"} <= set(r):
         return "latest.json lacks a field"
     if tag(r["url"]) != item.folder.name:
         return "the folder name is not the hash of the URL"

@@ -353,7 +353,7 @@ def strategy_advice(season: Season, rd: Round, lap: int, code: Code, reveal: boo
     gaps = d["X"][lap - 1, :, 1]
     behind = gaps[(gaps > gaps[i]) & d["alive"][lap - 1]] - gaps[i]
     pace = routes_replay.pace_so_far(season, rd, lap, i)
-    out = strategy.advise(season, e.circuit, lap, now["compound"], max(now["age"] - 1, 0), pace, used=now["used"], gaps_behind=behind, round_=rd, total=row["distance"])
+    out = strategy.advise(season, e.circuit, lap, now["compound"], max(now["age"] - 1, 0), pace, used=now["used"], gaps_behind=behind, round_=rd, total=row["distance"], completed_age=now["age"])
     # Shown as laps completed on the set, like the replay and the pit plan. The model above counts from 0 at the first lap.
     out |= dict(code=code, tyre=now["compound"], tyre_age=now["age"], laps_to_go=row["laps_to_go"])
     if not reveal:

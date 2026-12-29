@@ -7,6 +7,7 @@ python -m pitwall.registry experiments           the log, checked line by line
 
 The model in use is models/<name>. Versions that were replaced are kept in models/versions, so going back needs no training.
 """
+import contextlib
 import hashlib
 import json
 import os
@@ -105,6 +106,8 @@ def rollback(name: str, to: int | None = None) -> dict[str, Any]:
     if target is None or target not in numbers:
         raise LookupError(f"{name} has the versions {', '.join(map(str, numbers))}. Version {entry['active']} is in use" + (", and there is none before it" if to is None else ""))
     wanted = _version(entry, target)
+    if wanted.get("retired"):
+        raise LookupError(f"{name} version {target} is no longer kept: {wanted['retired']}")
     kept = _kept(name, target)  # a switch that was interrupted leaves the good copy here, also of the version that counts as active
     raw = next((r for r in (f.read_bytes() for f in (kept, config.MODELS / name) if f.exists()) if digest(r) == wanted["sha256"]), None)
     if raw is None and kept.exists():
@@ -146,6 +149,8 @@ def verify() -> list[str]:
     for name, entry in book.items():
         for v in entry["versions"]:
             used = v["version"] == entry["active"]
+            if v.get("retired") and not used:
+                continue
             file = config.MODELS / name if used else _kept(name, v["version"])
             if not file.exists():
                 bad.append(f"{name} version {v['version']}: the file is missing")
@@ -200,8 +205,9 @@ def record(name: str, result: str, scores: dict[str, Any], settings: dict[str, A
             os.close(os.open(lock, os.O_CREAT | os.O_EXCL))
             break
         except FileExistsError:
-            if time.time() - lock.stat().st_mtime > 60:  # left by a program that was stopped
-                lock.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):  # the other writer may finish between the two lines
+                if time.time() - lock.stat().st_mtime > 60:  # left by a program that was stopped
+                    lock.unlink(missing_ok=True)
             time.sleep(.1)
     else:
         raise RuntimeError(f"{lock} is still there. Delete it if no training is running")

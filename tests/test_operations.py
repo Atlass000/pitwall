@@ -14,6 +14,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -643,9 +644,9 @@ def test_an_older_data_folder_is_rebuilt_only_from_all_its_downloads(tmp_path, m
     for name, value in (("STORE", store), ("RAW", raw), ("LOCAL", tmp_path)):
         monkeypatch.setattr(etl, name, value)
     assert not config.tables_current()
-    monkeypatch.setattr(etl.archive, "items", lambda _: iter(range(2)))
+    monkeypatch.setattr(etl.archive, "items", lambda _: iter([SimpleNamespace(record={"url": str(i)}) for i in range(2)]))
     assert "only 2 are here" in etl.outdated() and not (tmp_path / "backups").exists()
-    monkeypatch.setattr(etl.archive, "items", lambda _: iter(range(3)))
+    monkeypatch.setattr(etl.archive, "items", lambda _: iter([SimpleNamespace(record={"url": str(i)}) for i in range(3)]))
     assert etl.outdated() is None and (tmp_path / "backups" / "store-of-an-older-version" / "quality.json").exists()
     (store / "quality.json").write_text(json.dumps(dict(version=config.BUILD)))
     assert config.tables_current()
