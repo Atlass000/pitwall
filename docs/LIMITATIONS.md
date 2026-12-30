@@ -19,4 +19,4 @@
 - **Results after the flag** (disqualifications, penalties) cannot be forecast from timing.
 - **Slow under full load.** With six readers who never pause on two cores, half of all simulations take longer than 2.5 s. When other programs use the computer too, it was 10 s.
 - **Tested on GitHub's computers only** ([run](https://github.com/Atlass000/pitwall/actions/runs/52782134760)): the Windows setup files, the Docker image, and the race pages in Firefox and WebKit, on invented races. WebKit on Windows is not Safari on a Mac.
-- **Not tested:** any NVIDIA card, Windows with the private race data, screen readers, and every download from a real provider.
+- **Not tested:** any NVIDIA card, screen readers, and every download from a real provider.
