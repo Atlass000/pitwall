@@ -5,6 +5,7 @@ import { net } from './store'
 export type Kind = 'measured' | 'estimated' | 'predicted' | 'simulated'
 export const COLOURS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)']
 export { lapTime, pct, signed } from './format'
+import { onResize } from './resize'
 export const venue = (c: string) => ({ red_bull_ring: 'Red Bull Ring', americas: 'Austin', rodriguez: 'Mexico City', villeneuve: 'Montréal', vegas: 'Las Vegas', madring: 'Madrid', catalunya: 'Barcelona', losail: 'Lusail', albert_park: 'Melbourne', marina_bay: 'Singapore' })[c] ?? c.replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase())
 
 /** An answer of the server. `data` always belongs to the question asked now. `last` may belong to an older one and is only for pages that say which.
@@ -44,9 +45,7 @@ export function useSize() {
   const ref = useCallback((node: HTMLDivElement | null) => {
     el.current = node
     if (!node) return
-    const o = new ResizeObserver(([e]) => { const w = Math.floor(e.contentRect.width), h = Math.floor(e.contentRect.height); set((s) => (s[0] === w && s[1] === h ? s : [w, h])) })
-    o.observe(node)
-    return () => o.disconnect()
+    return onResize([node], (r) => { const w = Math.floor(r.width), h = Math.floor(r.height); set((s) => (s[0] === w && s[1] === h ? s : [w, h])) })
   }, [])
   return [ref, size[0], size[1], el] as const
 }
@@ -56,9 +55,8 @@ export const useWidth = () => { const [ref, w, , el] = useSize(); return [ref, w
 export function Scroll({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   const box = useRef<HTMLDivElement>(null), [hides, set] = useState(false)
   useEffect(() => {
-    const el = box.current!, look = () => set(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1), o = new ResizeObserver(look)
-    o.observe(el); if (el.firstElementChild) o.observe(el.firstElementChild)
-    return () => o.disconnect()
+    const el = box.current!, look = () => set(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
+    return onResize(el.firstElementChild ? [el, el.firstElementChild] : [el], look)
   }, [])
   return <div className="scroll" ref={box} style={style} {...(hides ? { tabIndex: 0, 'data-scroll': true } : {})}>{children}</div>
 }

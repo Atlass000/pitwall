@@ -6,6 +6,7 @@
 - Security: CI and the container install only Python packages with a known checksum.
 - Fixed: the strategy page did not know the special tyre rules of Monaco 2025 and Qatar 2025.
 - Fixed: a setup that stopped halfway is recognised and finished, a new NVIDIA driver text is read, two programs can use the model registry at once, and tables are not rebuilt while downloads are missing. Partly from the owner's work with Codex.
+- Fixed: charts were drawn again inside the notice of a size change, which WebKit reported as an error.
 - Tests: the race pages run in Chromium, Firefox and WebKit on Linux and Windows for every change. Random inputs for the calculations of the page.
 
 ## 7.0.0, 26 December 2026

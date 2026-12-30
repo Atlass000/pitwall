@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Panel, Pick, State, pct, signed, useApi } from './ui'
+import { onResize } from './resize'
 
 type Value = { value: number; low: number; high: number }
 type Measure = 'nll' | 'brier' | 'top1' | 'top3' | 'place_error' | 'rank' | 'ece'
@@ -31,11 +32,7 @@ const SEASONS: [string, string][] = [['2025', '2025, 24 races'], ['2026', '2026,
 function Stages({ rows, measure }: { rows: { name: string; races: number; values: { name: string; color: string; v: Value }[] }[]; measure: Measure }) {
   const box = useRef<HTMLDivElement>(null)
   const [w, setW] = useState(800), [at, setAt] = useState<number | null>(null)
-  useEffect(() => {
-    const o = new ResizeObserver(([e]) => setW(Math.max(300, e.contentRect.width)))
-    o.observe(box.current!)
-    return () => o.disconnect()
-  }, [])
+  useEffect(() => onResize([box.current!], (r) => setW(Math.max(300, r.width))), [])
   const m = MEASURES[measure], H = 330, L = 46, T = 10, B = 64
   const most = m.top ?? Math.max(...rows.flatMap((r) => r.values.map((x) => x.v.high)))
   const unit = 10 ** Math.floor(Math.log10(most / 4)), tick = [1, 2, 2.5, 5, 10].map((k) => k * unit).find((k) => k * 5 >= most)!, top = m.top ?? tick * Math.ceil(most / tick)

@@ -6,6 +6,7 @@ import { SPEEDS, type Sel } from './player'
 import { clock, useClock } from './store'
 import { CAUTION, JUMPS, cautions, events, follow, next, pan, steps, whole, zoom, type Jump, type Span } from './timeline'
 import { Pick, useApi } from './ui'
+import { onResize } from './resize'
 
 /** The chosen race, for every page that needs it. The answer is shared, so changing the page does not load it again. */
 export function useRace({ season, round }: Sel) {
@@ -126,7 +127,7 @@ function Track({ d, lap, range, total, flag, car, list, missing, view, setView, 
   const lapAt = (x: number) => view[0] + (x - (box.current?.getBoundingClientRect().left ?? 0) - side - 13) / px
   const cap = (v: number) => within(Math.round(v), [range[0], total])
 
-  useEffect(() => { const o = new ResizeObserver(([e]) => setW(e.contentRect.width)); o.observe(box.current!); return () => o.disconnect() }, [])
+  useEffect(() => onResize([box.current!], (r) => setW(r.width)), [])
   // The wheel zooms here, unless it is already scrolling the page or there is nothing left to zoom. React cannot stop the page from scrolling, so this one is added by hand.
   const turn = (e: WheelEvent) => {
     if (e.timeStamp - scrolled.current < 250) return
