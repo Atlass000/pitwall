@@ -14,3 +14,4 @@
 | 2026-12-29 | The late-race correction is on by default | Its rule, data and pass mark were written before any score, and it passed on 2024. It was not chosen by its 2025 or 2026 score | Wait for 2027 |
 | 2026-12-29 | Turkish messages stay | The Codex copy removed them. The owner's working language is Turkish | Take the change |
 | 2026-12-30 | Version 7.1 goes to GitHub as a pull request, merged by the owner | The owner asked for the upload on 29 December | Push to main |
+| 2026-12-31 | The code gets the MIT licence | The owner chose it. Data and derived models keep the terms of their sources | Apache 2.0, no licence |
