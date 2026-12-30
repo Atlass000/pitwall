@@ -4,6 +4,7 @@
 - Fixed: SETUP.cmd opened from inside the ZIP file now stops with an explanation. On the owner's computer Windows removed files from that temporary folder during setup, and 23 tests then failed.
 - Fixed: one test needed a right that ordinary Windows users do not have.
 - Fixed: one leakage test asked for equality to the last digit, which differs between processors. It now allows 1e-6 and proves that one race too many still fails.
+- The code is now under the MIT licence. Race data and what was made from it keep their own terms.
 - First full setup on the owner's Windows computer with the private race data: 847 tests passed, that one failed, 5 skipped.
 
 ## 7.1.0, 30 December 2026

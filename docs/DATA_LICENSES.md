@@ -15,4 +15,4 @@ What this means for the project:
 - Other trained weights and reports derive from OpenF1 and Jolpica data. Treat them as non-commercial too.
 - F1, Formula 1 and team names belong to their owners. No logos, broadcast footage or team artwork are used.
 - The Archivo typeface is under the SIL Open Font License.
-- **The project code has no licence yet.** Until the owner chooses one, nobody else may reuse it.
+- **The project code is under the [MIT licence](../LICENSE).** It covers the code and the texts written for this project. It does not cover the race data, or the trained weights, tracks and reports derived from it: for those the terms above still hold.

@@ -82,4 +82,4 @@ Training uses CUDA with mixed precision when PyTorch can see a GPU. The default 
 | `PROGRESS.md`, `TASKS.json` | What is done and what is not |
 | `docs/legacy_v4/` and the root `.py`, `.js` files | The original V4 demo, unchanged. Its races and scores are simulated. Open `Dashboard.html` |
 
-Data licence: see [docs/DATA_LICENSES.md](docs/DATA_LICENSES.md) before publishing anything.
+**Licence:** the code is under the [MIT licence](LICENSE). Race data, and the trained models and reports made from it, keep the terms of their sources, mostly non-commercial: see [docs/DATA_LICENSES.md](docs/DATA_LICENSES.md) before you use or publish them.
