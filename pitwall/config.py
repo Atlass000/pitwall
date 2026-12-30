@@ -35,6 +35,10 @@ def forecasts_current():
 class InputError(ValueError):
     """A request that cannot be answered. Its text is written for the user and may be shown."""
 
+    def __init__(self, text: str) -> None:
+        super().__init__(text)
+        self.text = text  # pages show this sentence and nothing else of the exception
+
 
 # What a model file may name. A pickle can name anything Python can import, and opening it runs that. Whatever is not listed here is refused, even when the
 # checksum is right: a checksum shows that a file is unchanged, not that it can be trusted. A new kind of model needs a line here before it can be saved.

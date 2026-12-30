@@ -80,7 +80,7 @@ def forecast(d, lap, row, car, tyre, slow, season, rd):
         chance, n = horizon.next_compound(past_stops(), season, rd, tyre["compound"], left / row["distance"], must, slow, scores()["compound"]["chosen"])
         out["next_compound"] = dict(chances={k: round(v, 3) for k, v in chance.items()}, stops_learned_from=n, note="If the team stops around now for dry tyres.")
     except InputError as e:
-        out["refused"].append(str(e))
+        out["refused"].append(e.text)
     on = tyre["laps_on"]  # laps in this race, as in the study
     life = tyres.remaining(life_model(season, rd), on, row["distance"], left)
     if life["to_the_flag"] == life["to_the_flag"]:
@@ -157,7 +157,7 @@ def advice(d, lap, row, car, tyre, slow, season, rd, wet, rain):
     try:
         q = strategy.parameters(season, d["circuit"], rd)
     except InputError as e:
-        return no(str(e))
+        return no(e.text)
     done = d["X"][:lap, car, I["last_lap"]]
     pace = d["pace_so_far"](lap)
     if not np.isfinite(pace) or not len(done):
