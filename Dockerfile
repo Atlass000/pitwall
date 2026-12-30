@@ -8,10 +8,10 @@ RUN npm run build
 FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY pyproject.toml ./
-COPY pitwall ./pitwall
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && pip install --no-cache-dir -e .
+COPY requirements/app.txt requirements/app.txt
+RUN pip install --no-cache-dir --require-hashes -r requirements/app.txt
 COPY . .
+RUN pip install --no-cache-dir --no-deps --no-build-isolation -e .
 COPY --from=web /web/dist ./web/dist
 RUN useradd --system pitwall
 USER pitwall

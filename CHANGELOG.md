@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.1.0, 30 December 2026
+- Forecast: over the last five planned laps the leader gets back the chance the network withheld. The rule was written before any score and passed on the 24 races of 2024: the last forecast of a race went from 0.272 to 0.215. 2025 and 2026 agree, but they are used test seasons. See docs/LATE_RACE.md.
+- Security: trained trees are plain number arrays. The app no longer installs or loads LightGBM, which has an advisory without a fix. The answers differ by less than 1e-15.
+- Security: CI and the container install only Python packages with a known checksum.
+- Fixed: the strategy page did not know the special tyre rules of Monaco 2025 and Qatar 2025.
+- Fixed: a setup that stopped halfway is recognised and finished, a new NVIDIA driver text is read, two programs can use the model registry at once, and tables are not rebuilt while downloads are missing. Partly from the owner's work with Codex.
+- Tests: the race pages run in Chromium, Firefox and WebKit on Linux and Windows for every change. Random inputs for the calculations of the page.
+
 ## 7.0.0, 26 December 2026
 - Fixed: Monaco stopped at lap 77. Distance, laps run, forecasts and simulation were one number. `pitwall/state.py` now owns them, with explicit race states from the grid to the classification. Every page, endpoint and model runs to the real last lap. Tested on 93 real races and on invented ones of 44 to 150 laps.
 - Fixed: the first lap of a replay carried the final result in the answer. The result now has its own endpoint, asked for at the flag.

@@ -1791,6 +1791,81 @@
   },
   {
    "version": 7,
+   "agent": "Chief orchestrator",
+   "roles": [
+    "00",
+    "01"
+   ],
+   "id": "V71-1",
+   "title": "Take LightGBM out of the app",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Own tests and the full suite pass",
+   "files": [
+    "pitwall/trees.py",
+    "requirements/app.txt"
+   ],
+   "commands": [
+    "python -m pytest tests/test_v71.py"
+   ],
+   "tests": "Full suite: 849 passed, 2 skipped",
+   "results": "pip-audit finds nothing in requirements/app.txt",
+   "limitations": "Training still uses it",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "Chief orchestrator",
+   "roles": [
+    "00",
+    "01"
+   ],
+   "id": "V71-2",
+   "title": "Correct the last five laps of the forecast",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Written before the work, see docs/LATE_RACE.md",
+   "files": [
+    "pitwall/predict.py",
+    "docs/LATE_RACE.md"
+   ],
+   "commands": [
+    "python scripts/late_race.py"
+   ],
+   "tests": "Full suite: 849 passed, 2 skipped",
+   "results": "reports/late_race.json",
+   "limitations": "One season of evidence, 2025 and 2026 are used",
+   "next": "Clean test on 2027"
+  },
+  {
+   "version": 7,
+   "agent": "Chief orchestrator",
+   "roles": [
+    "00",
+    "01"
+   ],
+   "id": "V71-3",
+   "title": "Checksums for every package, three browser engines, random inputs",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "Own tests and the full suite pass",
+   "files": [
+    ".github/workflows/ci.yml",
+    "web/test/random.test.ts"
+   ],
+   "commands": [
+    "cd web && npm test"
+   ],
+   "tests": "Full suite: 849 passed, 2 skipped",
+   "results": "GitHub runs of the pull request",
+   "limitations": "WebKit on Windows is not Safari",
+   "next": ""
+  },
+  {
+   "version": 7,
    "agent": "physics",
    "roles": [
     "12",

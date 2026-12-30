@@ -18,3 +18,6 @@ Times are UTC+3, 24 December 2026. The newest entry is last.
 14. 26 December: store rebuilt beside the old one. 15 of 16 tables equal, three cells of `classified` changed as intended. Published forecasts identical.
 15. 26 December: 833 tests pass with the private data, 2 skipped. 36 original tests and 31 page tests pass. All browser tests and the load test repeated on the final build.
 16. 26 December: installation from the release archive into an empty folder with spaces and Turkish letters. It showed two tests that depended on this workspace. Both were corrected.
+17. 29 December: the owner asked for eight open items. The Codex copy on the owner's computer was compared with 7.0.0. Its setup had failed because its session had no internet access.
+18. 29 December: LightGBM objects converted, late-race correction written down, scored and passed. 849 tests pass with the private data, 2 skipped.
+19. 30 December: package checksums made by a workflow, because this workspace cannot reach the PyTorch server. The whole suite was run with LightGBM blocked: only the tests that train a model need it.

@@ -8,6 +8,8 @@
 - **Model files are Python pickles, which can run code when opened.** The app opens a model only if it matches `models/SHA256SUMS` and names nothing outside a short list in `pitwall/config.py`. The checksum shows only that a file is unchanged. It does not show that a file can be trusted.
 - No credentials are needed or stored. `.env` and tokens are ignored by Git.
 
-One dependency has an open advisory, CVE-2026-92786 in LightGBM, without a fixed version. It needs a crafted model file.
+LightGBM has an open advisory without a fixed version, CVE-2026-92786. The app does not install or load it. Only training uses it, on models made on the same computer.
+
+CI and the container install only packages whose checksums are in `requirements/`.
 
 All checks, results and open findings: [docs/SECURITY_REPORT.md](docs/SECURITY_REPORT.md).

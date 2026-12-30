@@ -8,16 +8,23 @@ Date: 25 December 2026. Written by the agent that built this part. The independe
 
 | ID | Severity | Finding and impact | Mitigation today | How to check |
 |---|---|---|---|---|
-| S1 | Medium | **LightGBM 4.7.0, CVE-2026-92786, no fixed version.** A crafted model file can harm the process that opens it. | Only model files with a known checksum are opened. No request can name or send a file. | `pip-audit`, see below. Remove the exception as soon as a fix exists. |
-| S2 | Medium | **The bundled checksums do not prove trust.** Whoever can change a model can usually change `SHA256SUMS` too. | The reader opens only 20 listed names, so a pickle cannot reach `os`, `eval` or project functions that write. LightGBM still parses its own text, see S1. A format without pickle would remove the rest. | `pytest tests/test_security.py -k pickle` |
+| S2 | Medium | **The bundled checksums do not prove trust.** Whoever can change a model can usually change `SHA256SUMS` too. | The reader opens only 20 listed names, so a pickle cannot reach `os`, `eval` or project functions that write. A format without pickle would remove the rest. | `pytest tests/test_security.py -k pickle` |
 | S3 | Low | **No login.** Every program of this user can ask the server. If someone sets `PITWALL_HOST=0.0.0.0` outside Docker, the network can too, after guessing a host name. | Listens on 127.0.0.1. Host names are checked. The documents warn. | `netstat -an`, port 8765 must show 127.0.0.1 |
-| S4 | Low | **Python packages have version ranges, not hashes.** A new or hijacked release would be installed. | Weekly audit and Dependabot with seven days of delay. CI tools, actions and container images are pinned by hash. | `pyproject.toml` |
+| S4 | Low | **On the owner's computer, Python packages have version ranges, not hashes.** A new or hijacked release would be installed. | Weekly audit and Dependabot with seven days of delay. Since 7.1, CI, the container, tools and actions use fixed checksums (`requirements/`). | `pyproject.toml` |
 | S5 | Low | **A reader who never reads keeps one socket and up to 64 kB** after a replay was given up, until the connection breaks. | 32 replays and 200 connections at most. | `pytest tests/test_backend.py -k stream` |
 | S6 | Low | **A calculation that has started cannot be cancelled** when its reader leaves. | One or two run at once, 16 wait in each of two lanes, waiting ones are dropped when the reader leaves, 300 s of calculation per address. | `pytest tests/test_backend.py -k flood` |
 | S7 | Info | **`/api/docs` loads Swagger UI from a CDN.** The app itself loads nothing from elsewhere. | Fixed version, integrity checksums from the npm package, own content policy. Tried in Chromium with the npm files in place of the CDN: 38 operations appear, and one changed byte is refused. The CDN itself could not be reached from here. | Open the page once with internet access |
 | S8 | Info | **The V4 research scripts in the main folder are not hardened.** They are kept unchanged and the app does not use them. | Outside Bandit, mypy and this report. | `git ls-files '*.py'` |
 
-## Fixed in this version
+## Fixed in 7.1
+
+| What | Before |
+|---|---|
+| S1: trained trees are stored as plain number arrays and read by `pitwall/trees.py`. LightGBM is no longer installed with the app, only for training | LightGBM 4.7.0 (CVE-2026-92786, no fixed version) parsed the bundled model files |
+| Checksums for every Python package in CI and the container | Version ranges |
+| Random input tests for the calculations of the page | None |
+
+## Fixed in 7.0
 
 | What | Before |
 |---|---|

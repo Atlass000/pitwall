@@ -72,6 +72,9 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 | V7-00-4 Podium and top ten chances add up exactly | Chief orchestrator | 848 of 4,203 laps were off by more than 0.05 in version 6. Now none. Win chances unchanged |  | Independent audit |
 | V7-00-5 Findings of the independent audit | Chief orchestrator | Plan, strategy and simulator give the same answer in all 15 cases. A1, A2, A3, A4, A5, A8, A9, A10, A12, A13 and A14 are closed, A7 is written down | A6 waits for a new LightGBM. A11 stays, it changes only the 0.5% that is shared evenly. The gaps on the circuit page use the next crossing, as the page says | Independent audit |
 | V7-00-6 Installation from the release archive into an empty folder | Chief orchestrator | docs/INSTALLATION_GUIDE.md | Done on Linux. The .cmd files have not run on Windows | Independent audit |
+| V71-1 Take LightGBM out of the app | Chief orchestrator | pip-audit finds nothing in requirements/app.txt | Training still uses it |  |
+| V71-2 Correct the last five laps of the forecast | Chief orchestrator | reports/late_race.json | One season of evidence, 2025 and 2026 are used | Clean test on 2027 |
+| V71-3 Checksums for every package, three browser engines, random inputs | Chief orchestrator | GitHub runs of the pull request | WebKit on Windows is not Safari |  |
 | P-1 Audit of the version 6 lap model | physics | Closed forms agree. Motor share of braking too high (0.60 against about 0.40) | Lap model left unchanged | Decide whether to correct the share and republish the lap results |
 | P-2 Four-wheel limits, load transfer, ellipse, slip | physics | All closed-form tests pass | Steady state, no transients, no ride height | None |
 | P-3 Full race with carried states | physics | 10 of 10 runs pass. 78 laps: 6154.5 s and 6252.6 s | Estimated line, assumed heat constants, not validated against real races | Real telemetry and height of Monaco |

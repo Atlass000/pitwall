@@ -1,16 +1,17 @@
 [project]
 name = "pitwall"
-version = "7.0.0"
+version = "7.1.0"
 description = "Independent race analysis on archived timing data"
 requires-python = ">=3.12"
 readme = "README.md"
-dependencies = ["numpy>=2,<3", "pandas>=2.2,<4", "scipy>=1.13", "scikit-learn>=1.5,<2", "pyarrow>=26.0.1", "duckdb>=1.1", "lightgbm>=4.5", "torch>=2.6", "fastapi>=0.121", "uvicorn>=0.32", "websockets>=13", "setuptools>=84.1"]
+dependencies = ["numpy>=2,<3", "pandas>=2.2,<4", "scipy>=1.13", "scikit-learn>=1.5,<2", "pyarrow>=26.0.1", "duckdb>=1.1", "torch>=2.6", "fastapi>=0.121", "uvicorn>=0.32", "websockets>=13", "setuptools>=84.1"]
 
 [project.optional-dependencies]
 study = ["xgboost>=2.1", "catboost>=1.2.7", "statsmodels>=0.14.4", "hmmlearn>=0.3.3", "lifelines>=0.30"]
 cfd = ["gmsh>=4.13"]
 rl = ["gymnasium>=1.0,<2"]
-dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.8", "mypy>=1.13", "playwright>=1.48"]
+train = ["lightgbm>=4.5"] # only to train models. The app reads its own plain copies, see pitwall/trees.py
+dev = ["lightgbm>=4.5", "pytest>=8", "httpx>=0.27", "ruff>=0.8", "mypy>=1.13", "playwright>=1.48"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
