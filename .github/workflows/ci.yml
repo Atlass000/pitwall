@@ -145,7 +145,14 @@ jobs:
         with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements/dev.txt }
       - run: pip install --require-hashes -r requirements/dev.txt
       - run: pip install --no-deps --no-build-isolation -e .
-      - run: python -m playwright install --with-deps ${{ matrix.engine }}
+      - name: Download the browser
+        # This download once stood still for 20 minutes. Three tries of five minutes, and then the job fails.
+        run: |
+          for try in 1 2 3; do
+            timeout -k 10 300 python -m playwright install --with-deps ${{ matrix.engine }} && exit 0
+            echo "Try $try did not finish"
+          done
+          exit 1
       - run: python scripts/make_synthetic.py synthetic
       - name: Walk the races
         run: |
