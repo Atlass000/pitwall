@@ -40,6 +40,24 @@ sequenceDiagram
   A-->>B: effect of each group
 ```
 
+## Version 7: who owns what
+
+| Module | Owns |
+|---|---|
+| `state.py` | Distance, laps run, race state from grid to classification. Nothing else may guess a race length |
+| `checks.py`, `limits.py` | Which seasons, laps and cars exist. How many calculations may run |
+| `live.py` | WebSocket replay of an archived race |
+| `horizon.py`, `undercut.py`, `planner.py` | Next stop, stopping first, pit plan |
+| `sequence.py`, `serving.py`, `train.py` | Race networks of any length, lap-by-lap forecasts, training on your computer |
+| `fingerprint.py`, `points.py`, `title_study.py` | Driver fingerprint, points rules since 1950, title forecasts |
+| `sim/` | Whole races and pit policies |
+| `engineering/race.py` | One car over a full race distance |
+| `telemetry/`, `collector.py` | Schema, coverage, download plan and resumable collector |
+| `registry.py`, `drift.py`, `backup.py`, `launcher.py` | Model versions, drift, backups, the Windows files |
+| `web/src/store.ts`, `clock.tsx`, `net.ts` | One clock and one request layer for all race pages |
+
+A race page asks for `/races/{season}/{round}` first, which holds no result. `/races/{season}/{round}/result` is asked for at the flag, or when the reader wants to see it.
+
 ## Decisions
 
 | Choice | Reason |

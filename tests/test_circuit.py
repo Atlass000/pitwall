@@ -121,7 +121,7 @@ def test_real_races_place_the_cars():
     assert web.get("/api/v1/circuit/cars/2025/40").status_code == 404
     d = web.get("/api/v1/circuit/cars/2025/1").json()
     b, gap = np.array(d["behind"], float), np.array(d["gap"], float)
-    assert len(b) == d["distance"] == len(d["cuts"]) and b.shape[1] == len(d["cars"])
+    assert len(b) == d["laps"] == len(d["cuts"]) and b.shape[1] == len(d["cars"])
     assert (np.nanmin(b, axis=1) == 0).all() and (np.nan_to_num(np.diff(b, axis=0)) <= 1.0001).all()
     for row, g in zip(b, gap):  # a longer gap is never placed ahead
         on = np.isfinite(g) & (row < .999)

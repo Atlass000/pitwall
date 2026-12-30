@@ -1,22 +1,21 @@
 """History since 1950 and pre-race forecasts. Data: F1DB (CC BY 4.0)."""
 import json
-from functools import lru_cache
-from typing import Annotated
 
 import numpy as np
 import pandas as pd
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, HTTPException, Query
 
 from . import forecast
+from .checks import Round, Year
 from .config import REPORTS
 from .history import DB, table
+from .limits import brief, remembered, shared
 
 router = APIRouter(prefix="/api/v1/history", tags=["history"])
-Year = Annotated[int, Path(ge=1950, le=2026)]
 SOURCE = dict(kind="measured", source="F1DB", licence="CC BY 4.0")
 
 
-@lru_cache(maxsize=1)
+@shared(1)
 def store():
     if not DB.exists():
         raise HTTPException(503, "History is not built. Run: python -m pitwall.history --download")
@@ -26,7 +25,7 @@ def store():
     return t, {str(k): str(v) for k, v in names.items()}
 
 
-@lru_cache(maxsize=1)
+@shared(1)
 def prerace_rows():
     file = REPORTS / "prerace_v6.parquet"
     return {k: g.set_index("driver_id") for k, g in pd.read_parquet(file).groupby("race_id")} if file.exists() else {}
@@ -44,6 +43,7 @@ def named(frame, *columns):
 
 
 @router.get("/seasons")
+@remembered(1)
 def seasons():
     t, _ = store()
     first = t["driver_standings"][t["driver_standings"].position_number == 1].drop_duplicates("year")
@@ -56,6 +56,7 @@ def seasons():
 
 
 @router.get("/seasons/{year}")
+@remembered(100)  # all of them, 8 kB each
 def season(year: Year):
     t, _ = store()
     pick = lambda n, c: rows(named(t[n][t[n].year == year].sort_values("position_display_order")[["position_text", c, "points"]].copy(), c))
@@ -70,7 +71,8 @@ def season(year: Year):
 
 
 @router.get("/races/{year}/{rd}")
-def race(year: Year, rd: Annotated[int, Path(ge=1, le=30)]):
+@remembered(256)  # about 6 kB each
+def race(year: Year, rd: Round):
     t, _ = store()
     m = t["races"][(t["races"].year == year) & (t["races"]["round"] == rd)]
     if m.empty:
@@ -85,19 +87,23 @@ def race(year: Year, rd: Annotated[int, Path(ge=1, le=30)]):
                 forecast=None if f is None else dict(kind="predicted", known="on the grid, before the start", trained_on=f"{year - forecast.WINDOW} to {year - 1}", winner=forecast.DECISION["winner"], retirement=forecast.DECISION["retirement"]))
 
 
-@router.get("/drivers")
-def drivers(q: str = Query("", max_length=40), limit: int = Query(20, ge=1, le=100)):
+@shared(1)
+def careers():
     t, _ = store()
     r = t["results"][t["results"].started]
     s = r.groupby("driver_id").agg(starts=("race_id", "nunique"), wins=("position_number", lambda v: int((v == 1).sum())), podiums=("position_number", lambda v: int((v <= 3).sum())), first=("year", "min"), last=("year", "max"))
     champions = t["driver_standings"][t["driver_standings"].position_number == 1].groupby("driver_id").year.nunique()
     s["titles"] = champions.reindex(s.index).fillna(0).astype(int)
-    s = named(s.reset_index(), "driver_id")
-    s = s[s.driver.str.contains(q, case=False, regex=False)].sort_values(["wins", "podiums", "starts"], ascending=False)
-    return dict(SOURCE, drivers=rows(s.head(limit)))
+    return named(s.reset_index(), "driver_id").sort_values(["wins", "podiums", "starts"], ascending=False)
 
 
-@lru_cache(maxsize=128)
+@router.get("/drivers")
+def drivers(q: str = Query("", max_length=40), limit: int = Query(20, ge=1, le=100)):
+    s = careers()
+    return dict(SOURCE, drivers=rows(s[s.driver.str.contains(q, case=False, regex=False)].head(limit)))
+
+
+@shared(256)  # about 5 kB each
 def title_chances(year, after, out=()):
     names = store()[1]
     sim = forecast.title(year, after, 3000, forecast.SETTINGS["drift"], forecast.SETTINGS["team_drift"], out=out)
@@ -110,15 +116,21 @@ def title_chances(year, after, out=()):
                 kind=dict(chance="predicted", simulated="simulated", points="measured"), note="The points-gap rule cannot answer this question, so only the simulation is shown." if out else forecast.DECISION["note"])
 
 
-@router.get("/title/{year}/{after}")
-def title(year: Annotated[int, Path(ge=2004, le=2026)], after: Annotated[int, Path(ge=1, le=30)], out: str = Query("", pattern="^[a-z-]{0,60}$")):
+@router.get("/title/{year}/{after}", dependencies=[brief])
+def title(year: Year, after: Round, out: str = Query("", pattern="^[a-z-]*$", max_length=60)):
     t, _ = store()
+    first = forecast.DEV[0]
+    if year < first:
+        raise HTTPException(404, f"Title chances start in {first}. The seasons before it only taught the model.")
     last = int(t["races"][t["races"].year == year]["round"].max())
     if after > last:
         raise HTTPException(404, f"The season has {last} rounds")
+    if out and not ((t["results"].year == year) & (t["results"].driver_id == out)).any():
+        raise HTTPException(404, "That driver is not in the results of this season")
     return title_chances(year, after, (out,) if out else ())
 
 
 @router.get("/forecast-report")
+@remembered(1)
 def report():
     return json.loads((REPORTS / "forecast_v6.json").read_text())

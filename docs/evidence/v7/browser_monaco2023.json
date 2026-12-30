@@ -1,0 +1,195 @@
+{
+ "kind": "real race data, real browser, real server",
+ "season": 2023,
+ "race": "Monaco Grand Prix",
+ "laps": 78,
+ "engine": "chromium",
+ "version": "159.0.8154.112",
+ "when": "2026-12-25T23:19:22Z",
+ "passed": true,
+ "steps": [
+  {
+   "step": "open, season, Monaco, lap 1",
+   "ok": true
+  },
+  {
+   "step": "played every lap once, in order",
+   "ok": true,
+   "laps": 78,
+   "seconds": 77.9
+  },
+  {
+   "step": "lap 30 is a forecast lap, no result on the page",
+   "ok": true,
+   "state": "RACING"
+  },
+  {
+   "step": "lap 60 is a forecast lap, no result on the page",
+   "ok": true,
+   "state": "RACING"
+  },
+  {
+   "step": "lap 72 is a forecast lap, no result on the page",
+   "ok": true,
+   "state": "RACING"
+  },
+  {
+   "step": "lap 76 is a forecast lap, no result on the page",
+   "ok": true,
+   "state": "RACING"
+  },
+  {
+   "step": "lap 77 is a forecast lap, no result on the page",
+   "ok": true,
+   "state": "FINAL_LAP"
+  },
+  {
+   "step": "the lap before the flag is the last lap",
+   "ok": true,
+   "known_distance": 78
+  },
+  {
+   "step": "lap 78 is the flag",
+   "ok": true
+  },
+  {
+   "step": "all rows of the official result match",
+   "ok": true,
+   "rows": 20
+  },
+  {
+   "step": "points match",
+   "ok": true
+  },
+  {
+   "step": "the button says it can play again",
+   "ok": true
+  },
+  {
+   "step": "back on the lap before the flag",
+   "ok": true
+  },
+  {
+   "step": "restart shows lap 1",
+   "ok": true
+  },
+  {
+   "step": "40 rapid driver changes end on the last one",
+   "ok": true,
+   "driver": "PIA"
+  },
+  {
+   "step": "no result was requested before the flag",
+   "ok": true
+  },
+  {
+   "step": "a race change during playback resets the clock",
+   "ok": true
+  },
+  {
+   "step": "strategy without tyre data says so",
+   "ok": true
+  },
+  {
+   "step": "simulation from the last forecast lap has the laps known then",
+   "ok": true
+  },
+  {
+   "step": "a stop slider only when a stop is possible",
+   "ok": true
+  },
+  {
+   "step": "3D circuit reaches the flag",
+   "ok": true
+  },
+  {
+   "step": "selected lap survives a page change",
+   "ok": true
+  },
+  {
+   "step": "1920x1080 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1920x1080 lap 77 fits",
+   "ok": true
+  },
+  {
+   "step": "1920x1080 lap 78 fits",
+   "ok": true
+  },
+  {
+   "step": "1536x864 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1536x864 lap 77 fits",
+   "ok": true
+  },
+  {
+   "step": "1536x864 lap 78 fits",
+   "ok": true
+  },
+  {
+   "step": "1440x900 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1440x900 lap 77 fits",
+   "ok": true
+  },
+  {
+   "step": "1440x900 lap 78 fits",
+   "ok": true
+  },
+  {
+   "step": "1366x768 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1366x768 lap 77 fits",
+   "ok": true
+  },
+  {
+   "step": "1366x768 lap 78 fits",
+   "ok": true
+  },
+  {
+   "step": "1024x768 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1024x768 lap 77 fits",
+   "ok": true
+  },
+  {
+   "step": "1024x768 lap 78 fits",
+   "ok": true
+  },
+  {
+   "step": "768x1024 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "768x1024 lap 77 fits",
+   "ok": true
+  },
+  {
+   "step": "768x1024 lap 78 fits",
+   "ok": true
+  },
+  {
+   "step": "390x844 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "390x844 lap 77 fits",
+   "ok": true
+  },
+  {
+   "step": "390x844 lap 78 fits",
+   "ok": true
+  }
+ ],
+ "problems": []
+}

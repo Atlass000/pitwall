@@ -34,3 +34,28 @@ Recent form through a Plackett-Luce model, plus a season-long random error and r
 
 ## Driver rating
 Ridge regression of clean-lap pace on driver and car-season. Drivers who never changed team are hard to separate from their car, and the errors shown do not fully cover that.
+
+## New in version 7
+
+2025 and 2026 are used seasons, so scores on them are development work.
+
+### Stop within 1 to 10 laps (`stop_horizon.pkl`)
+Boosted trees, one model per horizon, from the same inputs as the next-lap pit model. Trained on 2023 and 2024. Mean log loss 0.314 against 0.331 for a tyre-age table on the folds. In 2025 and 2026 the gain at five laps is 0.007 and 0.011, and both intervals include zero. It forecasts what teams do and is no advice. It sees no weather. Details: [STRATEGY_V7.md](STRATEGY_V7.md).
+
+### Gain of stopping first (`first_stop.pkl`)
+A robust line in the laps between two stops, from 2023 and 2024. Mean error 6.1 s on the folds, 3.4 s in 2025 and 4.5 s in 2026. For 2026 the interval against "no gain" includes zero.
+
+### Next compound and tyre life
+Counts by present compound and laps left, and a curve of how long teams keep a set. Only 2025 and 2026 have tyre records, so the choice was made on 2025. The life curve says when teams change a set, not when it fails.
+
+### Pit plan
+Dynamic programming over lap, compound and tyre age with the rules of each race, a pit loss per circuit and random cautions. One car, dry tyres, no reaction of rivals. Not shown to beat one stop at half distance.
+
+### Driver fingerprint
+18 numbers per car and race from lap and sector times, with linear discriminant analysis on the difference to the team-mate. Use it to look at a season. Do not use it to rank drivers or to say how somebody drives. Details: [DRIVER_FINGERPRINT.md](DRIVER_FINGERPRINT.md).
+
+### Title forecast since 1958
+The points-gap rule is the default, the season simulation is a candidate. Details: [CHAMPIONSHIP.md](CHAMPIONSHIP.md).
+
+### Race networks that were tried
+Fourteen model types on the same races, none in use: [MODEL_COMPARISON_REPORT.md](MODEL_COMPARISON_REPORT.md). Networks from `python -m pitwall.train` stay in `local/train`.

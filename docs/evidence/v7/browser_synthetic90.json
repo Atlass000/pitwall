@@ -1,0 +1,196 @@
+{
+ "kind": "SYNTHETIC, real browser, real server",
+ "season": 2026,
+ "race": "SYNTHETIC 90 laps, full distance",
+ "laps": 90,
+ "engine": "chromium",
+ "version": "159.0.8154.112",
+ "when": "2026-12-25T23:27:13Z",
+ "passed": true,
+ "steps": [
+  {
+   "step": "open, season, Monaco, lap 1",
+   "ok": true
+  },
+  {
+   "step": "played every lap once, in order",
+   "ok": true,
+   "laps": 90,
+   "seconds": 89.9
+  },
+  {
+   "step": "lap 30 is a forecast lap, no result on the page",
+   "ok": true,
+   "state": "SAFETY_CAR"
+  },
+  {
+   "step": "lap 60 is a forecast lap, no result on the page",
+   "ok": true,
+   "state": "RACING"
+  },
+  {
+   "step": "lap 72 is a forecast lap, no result on the page",
+   "ok": true,
+   "state": "RACING"
+  },
+  {
+   "step": "lap 76 is a forecast lap, no result on the page",
+   "ok": true,
+   "state": "RACING"
+  },
+  {
+   "step": "lap 77 is a forecast lap, no result on the page",
+   "ok": true,
+   "state": "RACING"
+  },
+  {
+   "step": "the lap before the flag is the last lap",
+   "ok": true,
+   "known_distance": 90
+  },
+  {
+   "step": "lap 90 is the flag",
+   "ok": true
+  },
+  {
+   "step": "all rows of the official result match",
+   "ok": true,
+   "rows": 22
+  },
+  {
+   "step": "points match",
+   "ok": true
+  },
+  {
+   "step": "the button says it can play again",
+   "ok": true
+  },
+  {
+   "step": "back on the lap before the flag",
+   "ok": true
+  },
+  {
+   "step": "restart shows lap 1",
+   "ok": true
+  },
+  {
+   "step": "40 rapid driver changes end on the last one",
+   "ok": true,
+   "driver": "SAR"
+  },
+  {
+   "step": "no result was requested before the flag",
+   "ok": true
+  },
+  {
+   "step": "a race change during playback resets the clock",
+   "ok": true
+  },
+  {
+   "step": "strategy from the last forecast lap",
+   "ok": true
+  },
+  {
+   "step": "simulation from the last forecast lap has the laps known then",
+   "ok": true
+  },
+  {
+   "step": "a stop slider only when a stop is possible",
+   "ok": true
+  },
+  {
+   "step": "3D circuit",
+   "ok": null,
+   "skipped": "a synthetic race has no circuit"
+  },
+  {
+   "step": "1920x1080 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1920x1080 lap 89 fits",
+   "ok": true
+  },
+  {
+   "step": "1920x1080 lap 90 fits",
+   "ok": true
+  },
+  {
+   "step": "1536x864 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1536x864 lap 89 fits",
+   "ok": true
+  },
+  {
+   "step": "1536x864 lap 90 fits",
+   "ok": true
+  },
+  {
+   "step": "1440x900 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1440x900 lap 89 fits",
+   "ok": true
+  },
+  {
+   "step": "1440x900 lap 90 fits",
+   "ok": true
+  },
+  {
+   "step": "1366x768 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1366x768 lap 89 fits",
+   "ok": true
+  },
+  {
+   "step": "1366x768 lap 90 fits",
+   "ok": true
+  },
+  {
+   "step": "1024x768 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1024x768 lap 89 fits",
+   "ok": true
+  },
+  {
+   "step": "1024x768 lap 90 fits",
+   "ok": true
+  },
+  {
+   "step": "768x1024 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "768x1024 lap 89 fits",
+   "ok": true
+  },
+  {
+   "step": "768x1024 lap 90 fits",
+   "ok": true
+  },
+  {
+   "step": "390x844 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "390x844 lap 89 fits",
+   "ok": true
+  },
+  {
+   "step": "390x844 lap 90 fits",
+   "ok": true
+  },
+  {
+   "step": "strategy refused for the first race",
+   "ok": true
+  }
+ ],
+ "problems": []
+}

@@ -23,6 +23,8 @@ AUS26_PRESS = ("https://www.autosport.com/f1/news/"
 APRIL = "https://fia.com/news/refinements-2026-fia-formula-1-regulations-agreed-all-stakeholders"
 HONDA_K = "https://global.honda/en/tech/motorsports/Formula-1/Powertrain_MGU-H_MGU-K/"
 HONDA_ES = "https://global.honda/en/tech/motorsports/Formula-1/Powertrain_ESS/"
+MONACO26 = _FIA + "decision-document/2026_monaco_grand_prix_-_power_unit_information.pdf"
+MONACO26_PRESS = "https://the-race.com/formula-1/new-f1-engine-mode-to-cap-top-speed-potential-in-monaco/"
 LEAFLET = "https://www.fia.com/sites/default/files/news/files/FIA-leaflet-2014-A5-light.pdf"
 
 
@@ -48,11 +50,33 @@ SOURCES = [
     _s("2026", "Melbourne recharge", "7 qualifying, 8 race, 8.5 practice (MJ)", "FIA PU information, 2026-03-05",
        "verified", AUS26, "The FIA table lists the values; which session is which comes from " + AUS26_PRESS +
        ". Set before the April changes"),
+    _s("2026", "Monaco propulsion curve, Rev 1", "350 kW to 200 km/h, 0 at 300; overtake 150 kW at 300, 0 at 310",
+       "FIA PU information, document 4, 2026-06-03", "verified (press)", MONACO26, "The FIA document names the curve "
+       "and shows it as a picture that could not be read. The corner points come from " + MONACO26_PRESS +
+       ". The straight lines between them are assumed"),
+    _s("2026", "Monaco recharge", "8.5 once and 9.0 four times (MJ)", "FIA PU information, document 4, 2026-06-03",
+       "verified", MONACO26, "The table layout was lost in the text. The model takes 8.5 for the race without "
+       "overtake, which matches C5.2.10 and its extra 0.5 MJ. That reading is an inference"),
+    _s("2026", "Monaco active aerodynamics", "no activation zone, so corner mode all lap", "press report on the FIA decision",
+       "verified (press)", MONACO26_PRESS),
+    _s("2026", "Active aerodynamics", "two modes, change within 400 ms, straight mode only in activation zones",
+       "C3.10.10, C3.11.6, Issue 21", "verified", REG26, "Drag and downforce of each mode are not regulated"),
+    _s("2026", "Minimum mass without fuel", "726 kg qualifying, 724 kg race, each plus the nominal tyre mass", "C4.1, Issue 21",
+       "verified", REG26, "C4.7 gives no number for the tyre mass"),
+    _s("2026", "MGU-K torque", "500 Nm at crankshaft speed", "C5.2.11, Issue 21", "verified", REG26, "Not simulated: no gears"),
+    _s("2026", "MGU-K at the start", "only above 50 km/h, with exceptions", "C5.2.12, Issue 21", "verified", REG26),
+    _s("2026", "Brake discs", "34 mm thick; 325-345 mm front, 260-280 mm rear", "C11.3.2-3, Issue 21", "verified", REG26),
+    _s("2026", "Race distance", "fewest laps above 305 km, Monaco 260 km", "B2.5.2, Section B Issue 09 (2026-10-01)", "verified",
+       _FIA + "documents/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf"),
+    _s("2025", "Minimum mass without fuel", "800 kg", "4.1, Issue 03", "verified", REG25),
+    _s("2025", "Fuel flow", "100 kg/h; below 10,500 rpm 0.009 rpm + 5.5", "5.2.3-4, Issue 03", "verified", REG25),
+    _s("2025", "MGU-K torque", "200 Nm at crankshaft speed", "5.3.3, Issue 03", "verified", REG25, "Not simulated: no gears"),
+    _s("2025", "Energy store mass", "20 to 25 kg", "5.5.3, Issue 03", "verified", REG25),
     _s("2026", "Full-throttle recharge (superclip) power", "250 kW, raised to 350 kW", "FIA news, April 2026",
        "verified", APRIL),
     _s("2026", "DC to shaft correction", "0.97", "C5.2.21, Issue 21", "verified", REG26,
        "A fixed policing factor; the model uses it as the MGU-K efficiency (assumption)"),
-    _s("2026", "Fuel energy flow", "3000 MJ/h", "C5.2.3, Issue 21", "verified", REG26, "Not simulated"),
+    _s("2026", "Fuel energy flow", "3000 MJ/h", "C5.2.3, Issue 21", "verified", REG26, "The race run compares the fuel power of its engine with this"),
     _s("2026", "MGU-H", "none", "F1 / FIA summary", "verified",
        "https://www.formula1.com/en/latest/article/"
        "the-inside-scoop-on-the-2026-power-unit-regulations.68izKQ2tn1voQPWvgLVMXN"),
@@ -90,9 +114,16 @@ class Limits:
 
 
 def deploy_limit_kw(kmh: float, era="2026", mode="normal") -> float:
-    """Maximum DC propulsion power of the MGU-K. 2026: Art. C5.2.7-8. Mode: normal, overtake, race_sector."""
+    """Maximum DC propulsion power of the MGU-K. 2026: Art. C5.2.7-8.
+
+    Mode: normal, overtake, race_sector, and rev1 / rev1_overtake for Monaco 2026.
+    """
     if era != "2026":
         return 120. / 0.95                                # 120 kW at the shaft
+    if mode == "rev1":                                    # straight line between the published corner points
+        return max(0., min(350., 3.5 * (300. - kmh)))
+    if mode == "rev1_overtake":
+        return max(0., min(350., 750. - 2. * kmh)) if kmh < 300 else max(0., 15. * (310. - kmh))
     if mode == "overtake":
         return max(0., min(350., 7100. - 20. * kmh))
     cap = 250. if mode == "race_sector" else 350.
@@ -103,6 +134,8 @@ ALBERT_PARK_RECHARGE = dict(qualifying=7.0e6, race=8.0e6, practice=8.5e6)
 
 
 def limits(era="2026", track="", session="qualifying") -> Limits:
+    if era == "2026" and track == "monaco":
+        return Limits("2026", 8.5e6 if session == "race" else 9.0e6, math.inf, mode="rev1")
     if era == "2026":
         table = ALBERT_PARK_RECHARGE if track == "albert_park" else {}
         return Limits("2026", table.get(session, 8.5e6), math.inf)

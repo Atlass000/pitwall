@@ -26,3 +26,10 @@ def toy():
             rows.append(dict(session_key=1, driver_number=c + 1, lap_number=k, date_start=t, lap_duration=d, is_pit_out_lap=k == 21 + c))
             t += pd.Timedelta(seconds=d)
     return results, pd.DataFrame(rows)
+
+
+@pytest.fixture(scope="session")
+def archive():
+    """The private race data by (season, round), as the models see it. Tests that need it are skipped without it."""
+    from pitwall.features import dataset
+    return {(d["season"], d["round"]): d for d in dataset()}

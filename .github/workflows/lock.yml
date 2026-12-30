@@ -1,0 +1,30 @@
+name: Lock files
+# Makes the lists of exact packages with checksums that CI and the Docker image install. Start it by hand, download the result and commit it.
+on:
+  workflow_dispatch:
+  push: { branches: ["chore/lock-*"] }
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - run: pip install --require-hashes -r .github/tools/lock.txt
+      - name: The app alone, and the app with its test tools
+        run: |
+          mkdir -p requirements
+          # Only PyTorch comes from its own server, as the small build without graphics card files. Everything else comes from PyPI.
+          printf '\n[[tool.uv.index]]\nname = "cpu"\nurl = "https://download.pytorch.org/whl/cpu"\nexplicit = true\n[tool.uv.sources]\ntorch = { index = "cpu" }\n' >> pyproject.toml
+          args="--universal --python-version 3.12 --generate-hashes --emit-index-url --exclude-newer P7D"
+          uv pip compile pyproject.toml $args -o requirements/app.txt
+          uv pip compile pyproject.toml .github/tools/cov.in --extra dev $args -c requirements/app.txt -o requirements/dev.txt
+          sed -i 's#^--index-url.*#&\n--extra-index-url https://download.pytorch.org/whl/cpu#' requirements/*.txt # safe, because every file must have its checksum
+      - name: Show them in the log too
+        run: for f in app dev; do sed "s/^/$f /" requirements/$f.txt; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: requirements, path: requirements, retention-days: 7 }

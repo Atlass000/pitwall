@@ -1,6 +1,6 @@
 # Wing and airflow study
 
-Code: `pitwall/cfd/`. Results: `engineering/cfd/results.json`. Every number here is **simulated**, from finished runs of SU2 8.1.0. The V4 wing files in `engineering/` are geometry only and were never solved.
+Code: `pitwall/cfd/`. Results: `engineering/cfd/results.json`. Every number here is **simulated**, from solved runs of SU2 8.1.0. The V4 wing files in `engineering/` are geometry only and were never solved.
 
 ## Method
 
@@ -46,6 +46,24 @@ Bringing the wing down from free air to 0.2 chords raises downforce by about 70%
 
 **How far to trust it.** Above 0.3 chords the two meshes agree within 2%. At 0.2 they differ by 6%, and below that by up to 14%, so the exact values and the exact height of the peak are not settled: the coarse mesh puts it at 0.15 and the fine mesh at 0.15 to 0.2. A steady method is also least reliable there, where the flow separates.
 
+### Version 7: a third mesh close to the road
+
+About 55,000 cells, every size 1.4 times smaller again. Same method and same rule. Stored in `engineering/cfd/refinement.json`.
+
+| Height, chords | Coarse | Fine | Finest | Last change | Drag, fine | Drag, finest |
+|---|---|---|---|---|---|---|
+| 0.06 | 1.393 | 1.197 | 1.133 | -5.3% | 0.0718 | 0.0674 |
+| 0.1 | 1.456 | 1.298 | 1.261 | -2.9% | 0.0595 | 0.0547 |
+
+- The mesh error shrinks, from 14% to 5% and from 11% to 3%. It is not gone. The values still fall, so read the downforce
+  of the fine mesh below 0.15 chords as **too high by at least 3 to 5%**.
+- The finest mesh keeps the shape: less downforce at 0.06 than at 0.1. It was not run at 0.15 and 0.2, so the place of the peak
+  is still open.
+- The run at 0.06 was cut by a restart of the machine after 3,088 iterations. It had met the rule, though barely: the residual
+  had fallen by 4.002 orders where 4 are needed. 600 more iterations from its solution moved downforce by 0.03%.
+- **Repeat:** the coarse case at 0.06 was solved again from nothing, with the same solver file. Lift and drag agree with the stored
+  values to all ten digits, so the stored study can be reproduced on this machine.
+
 ## What it is not
 
 Two-dimensional, one element, no end plates, wheels or car. It shows why ride height matters. It does not describe any real front wing, and no other model in Pitwall uses these numbers.
@@ -60,3 +78,7 @@ python -m pitwall.cfd.study 2
 ```
 
 Finished cases are skipped, so it can stop and resume. The full study took 4.6 hours of solver time on a busy two-core machine. Without SU2 it stops with a message and writes nothing.
+
+**Other tools.** Gmsh makes the meshes. CadQuery 2.8.0 built the same wing as a solid with a span of 1.8 m: valid, with a volume equal to section
+area times span. OpenFOAM (free) is the next step for a wing in three dimensions and was **not run**. ANSYS Fluent and SolidWorks
+need a licence and were **not run**.

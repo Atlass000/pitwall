@@ -1,0 +1,172 @@
+{
+ "kind": "SYNTHETIC, real browser, real server",
+ "season": 2026,
+ "race": "SYNTHETIC 78 laps, stopped after 51 laps",
+ "laps": 51,
+ "engine": "chromium",
+ "version": "159.0.8154.112",
+ "when": "2026-12-25T23:33:24Z",
+ "passed": true,
+ "steps": [
+  {
+   "step": "open, season, Monaco, lap 1",
+   "ok": true
+  },
+  {
+   "step": "played every lap once, in order",
+   "ok": true,
+   "laps": 51,
+   "seconds": 50.6
+  },
+  {
+   "step": "lap 30 is a forecast lap, no result on the page",
+   "ok": true,
+   "state": "SAFETY_CAR"
+  },
+  {
+   "step": "the lap before the flag is the last lap",
+   "ok": true,
+   "known_distance": 78
+  },
+  {
+   "step": "lap 51 is the flag",
+   "ok": true
+  },
+  {
+   "step": "all rows of the official result match",
+   "ok": true,
+   "rows": 22
+  },
+  {
+   "step": "points match",
+   "ok": true
+  },
+  {
+   "step": "the button says it can play again",
+   "ok": true
+  },
+  {
+   "step": "back on the lap before the flag",
+   "ok": true
+  },
+  {
+   "step": "restart shows lap 1",
+   "ok": true
+  },
+  {
+   "step": "40 rapid driver changes end on the last one",
+   "ok": true,
+   "driver": "SAR"
+  },
+  {
+   "step": "no result was requested before the flag",
+   "ok": true
+  },
+  {
+   "step": "a race change during playback resets the clock",
+   "ok": true
+  },
+  {
+   "step": "strategy from the last forecast lap",
+   "ok": true
+  },
+  {
+   "step": "simulation from the last forecast lap has the laps known then",
+   "ok": true
+  },
+  {
+   "step": "a stop slider only when a stop is possible",
+   "ok": true
+  },
+  {
+   "step": "3D circuit",
+   "ok": null,
+   "skipped": "a synthetic race has no circuit"
+  },
+  {
+   "step": "1920x1080 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1920x1080 lap 50 fits",
+   "ok": true
+  },
+  {
+   "step": "1920x1080 lap 51 fits",
+   "ok": true
+  },
+  {
+   "step": "1536x864 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1536x864 lap 50 fits",
+   "ok": true
+  },
+  {
+   "step": "1536x864 lap 51 fits",
+   "ok": true
+  },
+  {
+   "step": "1440x900 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1440x900 lap 50 fits",
+   "ok": true
+  },
+  {
+   "step": "1440x900 lap 51 fits",
+   "ok": true
+  },
+  {
+   "step": "1366x768 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1366x768 lap 50 fits",
+   "ok": true
+  },
+  {
+   "step": "1366x768 lap 51 fits",
+   "ok": true
+  },
+  {
+   "step": "1024x768 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "1024x768 lap 50 fits",
+   "ok": true
+  },
+  {
+   "step": "1024x768 lap 51 fits",
+   "ok": true
+  },
+  {
+   "step": "768x1024 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "768x1024 lap 50 fits",
+   "ok": true
+  },
+  {
+   "step": "768x1024 lap 51 fits",
+   "ok": true
+  },
+  {
+   "step": "390x844 lap 1 fits",
+   "ok": true
+  },
+  {
+   "step": "390x844 lap 50 fits",
+   "ok": true
+  },
+  {
+   "step": "390x844 lap 51 fits",
+   "ok": true
+  }
+ ],
+ "problems": []
+}

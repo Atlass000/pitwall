@@ -11,7 +11,7 @@ import pandas as pd
 
 from .config import REPORTS, InputError
 from .etl import load
-from .features import NOMINAL
+from .features import NOMINAL, scheduled
 
 DRY = ("SOFT", "MEDIUM", "HARD")
 MAX_AGE = 45
@@ -167,7 +167,7 @@ def caution_rate(before=(9999, 0)):
     races = load("races")
     races = races[(races.season >= 2025) & (races.season * 100 + races["round"] < before[0] * 100 + before[1])]
     counts = load("neutral").merge(races[["session_key"]], on="session_key").groupby("kind").size()
-    distance = sum(NOMINAL[c] for c in races.circuit)
+    distance = sum(scheduled(c, p) for c, p in zip(races.circuit, races.get("planned", [None] * len(races))))
     return {k: float((counts.get(k, 0) + 300 * a) / (distance + 300)) for k, a in (("SC", .01), ("VSC", .01), ("RED", .001))}
 
 
@@ -196,7 +196,7 @@ def parameters(season, circuit, round_):
         se = np.std([v["beta"] for v in era.values()], 0) if len(era) > 2 else np.abs(prior) * .5
         source = f"median of {len(era)} earlier race fits, no earlier race here"
     table, overall, caution = pit_table(k["stops"], season)
-    return dict(beta=np.array(beta), se=np.array(se), sigma=sigma, source=source, pit_loss=float(table.get(circuit, overall)),
+    return dict(beta=np.array(beta), se=np.array(se), sigma=sigma, source=source, races=len(era), pit_loss=float(table.get(circuit, overall)),
                 pit_loss_caution=caution, caution=caution_rate((season, round_)))
 
 
@@ -226,18 +226,58 @@ def candidates(start, total, used, stops_max=2):
     return out
 
 
-def advise(season, circuit, lap, tyre, age, pace, used=None, gaps_behind=(), round_=1, draws=1500, seed=5):
+def allowed_plan(plan, start, total, used, completed_age, rules):
+    """Check actual sets, distinct dry compounds and the age of every stint."""
+    if len(used) + len(plan) < rules.sets:
+        return False
+    kinds = set(used) & set(DRY)
+    previous, age = start, completed_age
+    for lap, compound in plan:
+        if not previous < lap < total or compound not in DRY:
+            return False
+        if rules.max_laps is not None and age + lap - previous > rules.max_laps:
+            return False
+        previous, age = lap, 0
+        kinds.add(compound)
+    return len(kinds) >= rules.kinds and (rules.max_laps is None or age + total - previous <= rules.max_laps)
+
+
+def event_candidates(start, total, used, completed_age, rules):
+    """The comparison page models up to two further stops, on fresh dry tyres."""
+    if rules.sets == 1 and rules.max_laps is None:
+        return candidates(start, total, used)
+    # Event-specific requirements can force a stop, even on the penultimate lap.
+    # Enumerate legal laps first, then compounds. Never let a coarse grid hide the only legal stop.
+    options = [[]]
+    for a in range(start + 1, total):
+        if rules.max_laps is not None and completed_age + a - start > rules.max_laps:
+            break
+        for c in DRY:
+            options.append([(a, c)])
+            for b in range(a + 1, total):
+                if rules.max_laps is not None and b - a > rules.max_laps:
+                    break
+                options.extend([(a, c), (b, e)] for e in DRY)
+    return [q for q in options if allowed_plan(q, start, total, used, completed_age, rules)]
+
+
+def advise(season, circuit, lap, tyre, age, pace, used=None, gaps_behind=(), round_=1, draws=1500, seed=5, total=None, completed_age=None):
     """Rank strategies. Returns time relative to the best plan with Monte Carlo uncertainty."""
     if tyre not in DRY:
         raise InputError("Dry-weather model only. Wet tyres have too few comparable laps.")
     if not np.isfinite(pace):
         raise InputError("Too early: this car has no normal lap time yet.")
-    total = NOMINAL[circuit]
+    total = total or NOMINAL[circuit]
     if not 0 <= lap < total:
         raise InputError(f"Lap must be between 0 and {total - 1}")
     p = parameters(season, circuit, round_)
     used = list(used or [tyre])
-    plans = candidates(lap, total, used)
+    from .planner import rules_for
+    rules = rules_for(season, circuit, used)
+    completed_age = age + 1 if completed_age is None else completed_age
+    plans = event_candidates(lap, total, used, completed_age, rules)
+    if not plans and (rules.sets > 1 or rules.max_laps is not None):
+        raise InputError("No legal plan with up to two further stops fits the event tyre limits and laps remaining.")
     if not plans:
         raise InputError("No plan fits: this car has used one dry compound and too few laps remain for a normal stop.")
     unit = pace / 100
@@ -285,7 +325,8 @@ def advise(season, circuit, lap, tyre, age, pace, used=None, gaps_behind=(), rou
         for shift in range(-8, 9):
             when = first[0][0] + shift
             q = [(when, first[0][1])] + first[1:]
-            if lap < when < total - 2 and (len(q) == 1 or when < q[1][0] - 3):
+            special = rules.sets > 1 or rules.max_laps is not None
+            if (special or (when < total - 2 and (len(q) == 1 or when < q[1][0] - 3))) and allowed_plan(q, lap, total, used, completed_age, rules):
                 window.append(dict(lap=when, loss_s=float(plan_cost(q, lap, total, tyre, age, p["beta"]) * unit + len(q) * now - point[keep[0]])))
     return dict(season=season, circuit=circuit, lap=lap, total=total, plans=result, window=window, pit_loss_s=now, pit_loss_caution_s=p["pit_loss_caution"],
                 cars_passed_if_stop_now=int(np.sum(np.asarray(gaps_behind, float) < now)), wear_source=p["source"],
@@ -294,7 +335,7 @@ def advise(season, circuit, lap, tyre, age, pace, used=None, gaps_behind=(), rou
                     "Compares one car's total time. Traffic, overtaking difficulty and rival reactions are not simulated.",
                     "Wear is a straight line in tyre age. Measured wear levels off after about 25 laps, so the cost of very long stints is probably overstated.",
                     "Safety car rates come from earlier races, steadied by an assumed rate of 1 per 100 laps.",
-                    "Special tyre rules for single events, such as Monaco in 2025, are not applied.",
+                    "Checks the 2025 Monaco minimum of three sets and 2025 Qatar limit of 25 laps per set. Other special rules require review.",
                     "SOFT, MEDIUM and HARD are weekend labels. The underlying C1 to C5 compound is not in the data."])
 
 

@@ -13,7 +13,7 @@ import pandas as pd
 from scipy.optimize import minimize
 
 from .config import REPORTS, THREADS
-from .history import FEATURES, prerace, table
+from .history import FEATURES, stored_features, table
 from .predict import fill_to, paired, plackett, softmax
 
 WINDOW = 8
@@ -196,7 +196,7 @@ STATE = ["form", "team_form", "pace_form", "team_pace", "points_share"]
 
 @lru_cache(maxsize=2)
 def sources():
-    return prerace(), table("results"), table("sprint"), table("races").sort_values(["year", "round"]), table("driver_standings")
+    return stored_features(), table("results"), table("sprint"), table("races").sort_values(["year", "round"]), table("driver_standings")
 
 
 @lru_cache(maxsize=64)

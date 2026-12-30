@@ -164,3 +164,18 @@ def test_the_app_opens_without_the_private_timing_data(monkeypatch, tmp_path):
         assert client.get("/api/v1/history/seasons/1976").status_code == 200
         r = client.get("/api/v1/races")
         assert r.status_code == 503 and "licence" in r.json()["detail"]
+
+
+@built
+def test_stored_features_are_the_calculated_ones_and_never_old(monkeypatch, tmp_path):
+    import shutil
+    folder = tmp_path / "history"
+    shutil.copytree(history.H, folder)
+    for f in folder.glob("features-*"):
+        f.unlink()
+    monkeypatch.setattr(history, "H", folder)
+    fresh = history.prerace()
+    history.store_features()
+    pd.testing.assert_frame_equal(history.stored_features(), fresh, check_dtype=False)
+    monkeypatch.setattr(history, "prerace", lambda first=1994: "calculated again")  # other code, so the stored file no longer counts
+    assert history.stored_features() == "calculated again"

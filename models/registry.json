@@ -1,0 +1,253 @@
+{
+ "race_frozen.pkl": {
+  "active": 2,
+  "versions": [
+   {
+    "version": 1,
+    "sha256": "dbbe324fa6769c38f7637d9d77acc6cf1dcefbda6e8ca117b112cf79f7be4aa4",
+    "bytes": 544585,
+    "created_utc": "2026-12-22T21:18:43+00:00",
+    "data": "46 races of 2023 and 2024",
+    "scores": {
+     "log loss 2025": 0.5579,
+     "log loss 2026": 0.9445
+    },
+    "note": "The default race model since version 5. All six candidates are inside, the network is in use. reports/race_model.json",
+    "code": "e00cd47",
+    "retired": "It holds LightGBM objects, which this program no longer opens. Version 2 gives the same answers. The file is in release 7.0.0"
+   },
+   {
+    "version": 2,
+    "sha256": "549de826559b6a7a650f672b7655ab6021778610a1d4d37d801cb1f5a3f32256",
+    "bytes": 261498,
+    "created_utc": "2026-12-29T12:46:51+00:00",
+    "data": "46 races of 2023 and 2024",
+    "scores": {
+     "log loss 2025": 0.5579,
+     "log loss 2026": 0.9445
+    },
+    "note": "Version 1 with its trees as plain arrays. Largest difference 2e-16",
+    "code": "f014edf59caf"
+   }
+  ],
+  "switches": [
+   {
+    "at": "2026-12-22T21:18:43+00:00",
+    "version": 1,
+    "why": "first entry"
+   },
+   {
+    "at": "2026-12-29T12:46:51+00:00",
+    "version": 2,
+    "why": "Version 1 with its trees as plain arrays. Largest difference 2e-16"
+   }
+  ]
+ },
+ "race_refit.pkl": {
+  "active": 2,
+  "versions": [
+   {
+    "version": 1,
+    "sha256": "ce0197d48fb05126421157a02509782a16842bbaaeda8aee16ba573dfb4f376f",
+    "bytes": 545075,
+    "created_utc": "2026-12-22T21:18:43+00:00",
+    "data": "70 races of 2023 to 2025",
+    "scores": {
+     "log loss 2026": 0.9191
+    },
+    "note": "The same candidates with 2025 added. Kept for comparison, no page uses it. reports/race_model.json",
+    "code": "e00cd47",
+    "retired": "It holds LightGBM objects, which this program no longer opens. Version 2 gives the same answers. The file is in release 7.0.0"
+   },
+   {
+    "version": 2,
+    "sha256": "005f912126a6cc4ef56f80de33100a940f5e8924aeee8ec363eb05946c3c6973",
+    "bytes": 261498,
+    "created_utc": "2026-12-29T12:46:54+00:00",
+    "data": "70 races of 2023 to 2025",
+    "scores": {
+     "log loss 2026": 0.9191
+    },
+    "note": "Version 1 with its trees as plain arrays. Largest difference 2e-16",
+    "code": "f014edf59caf"
+   }
+  ],
+  "switches": [
+   {
+    "at": "2026-12-22T21:18:43+00:00",
+    "version": 1,
+    "why": "first entry"
+   },
+   {
+    "at": "2026-12-29T12:46:54+00:00",
+    "version": 2,
+    "why": "Version 1 with its trees as plain arrays. Largest difference 2e-16"
+   }
+  ]
+ },
+ "simulator.pkl": {
+  "active": 1,
+  "versions": [
+   {
+    "version": 1,
+    "sha256": "8e887f85996be7efdbdfd201098e2e48a6e28923d2c53feeb2bee6860c3bbea1",
+    "bytes": 2149,
+    "created_utc": "2026-12-24T13:20:58+00:00",
+    "data": "46 races of 2023 and 2024",
+    "scores": {
+     "2024 folds": 0.9575,
+     "2025": 0.8729,
+     "2026": 0.9502
+    },
+    "note": "No measurable difference from the position-and-gap rule. The date is that of its commit. reports/simulator.json",
+    "code": "e290abf"
+   }
+  ],
+  "switches": [
+   {
+    "at": "2026-12-24T13:20:58+00:00",
+    "version": 1,
+    "why": "first entry"
+   }
+  ]
+ },
+ "pit_agent.pkl": {
+  "active": 2,
+  "versions": [
+   {
+    "version": 1,
+    "sha256": "6720ac841d718d47a325adf75fc0b1dc0f24f4d1f46b589ea950eeea613d6b68",
+    "bytes": 917822,
+    "created_utc": "2026-12-24T13:20:58+00:00",
+    "data": "32 simulated races from 2023 and 2024",
+    "scores": {
+     "mean finish": 9.33,
+     "best fixed stop": 8.45
+    },
+    "note": "Lost to a fixed stop at mid-race. Shown as an experiment. The date is that of its commit. reports/pit_agent.json",
+    "code": "e290abf",
+    "retired": "It holds LightGBM objects, which this program no longer opens. Version 2 gives the same answers. The file is in release 7.0.0"
+   },
+   {
+    "version": 2,
+    "sha256": "dcdc8fddcb956e1839e148ba5a0aa6e4b0eb7dd94c80b0e0cc929d5053c6cccd",
+    "bytes": 514357,
+    "created_utc": "2026-12-29T12:46:56+00:00",
+    "data": "32 simulated races from 2023 and 2024",
+    "scores": {
+     "mean finish": 9.33,
+     "best fixed stop": 8.45
+    },
+    "note": "Version 1 with its trees as plain arrays. Largest difference 0e+00",
+    "code": "f014edf59caf"
+   }
+  ],
+  "switches": [
+   {
+    "at": "2026-12-24T13:20:58+00:00",
+    "version": 1,
+    "why": "first entry"
+   },
+   {
+    "at": "2026-12-29T12:46:56+00:00",
+    "version": 2,
+    "why": "Version 1 with its trees as plain arrays. Largest difference 0e+00"
+   }
+  ]
+ },
+ "stop_horizon.pkl": {
+  "active": 2,
+  "versions": [
+   {
+    "version": 1,
+    "sha256": "238f2e5f72d66c36648a5c982259f578f8b05ac16e50d99041713afc84d1a4bf",
+    "bytes": 1160275,
+    "created_utc": "2026-12-24T20:54:21+00:00",
+    "data": "races of 2023 and 2024",
+    "scores": {
+     "log loss 2025, stop on the next lap": 0.1342,
+     "log loss 2026, stop on the next lap": 0.1473
+    },
+    "note": "Chance of a stop within 1 to 10 laps. docs/STRATEGY_V7.md",
+    "code": "da52ac4",
+    "retired": "It holds LightGBM objects, which this program no longer opens. Version 2 gives the same answers. The file is in release 7.0.0"
+   },
+   {
+    "version": 2,
+    "sha256": "d95b6752789b588c011a94623485b7eb6a30c443060b81c0d094024bfc42db3c",
+    "bytes": 461335,
+    "created_utc": "2026-12-29T12:47:08+00:00",
+    "data": "races of 2023 and 2024",
+    "scores": {
+     "log loss 2025, stop on the next lap": 0.1342,
+     "log loss 2026, stop on the next lap": 0.1473
+    },
+    "note": "Version 1 with its trees as plain arrays. Largest difference 2e-16",
+    "code": "f014edf59caf"
+   }
+  ],
+  "switches": [
+   {
+    "at": "2026-12-25T08:00:26+00:00",
+    "version": 1,
+    "why": "chance of a stop within 1 to 10 laps, docs/STRATEGY_V7.md"
+   },
+   {
+    "at": "2026-12-29T12:47:08+00:00",
+    "version": 2,
+    "why": "Version 1 with its trees as plain arrays. Largest difference 2e-16"
+   }
+  ]
+ },
+ "first_stop.pkl": {
+  "active": 1,
+  "versions": [
+   {
+    "version": 1,
+    "sha256": "0fc4442c4aa2af6b0dec53ab222d01ce062b0b3f4082676af1407be16cf22249",
+    "bytes": 20806,
+    "created_utc": "2026-12-24T20:54:21+00:00",
+    "data": "stops of 2023 and 2024",
+    "scores": {
+     "error in seconds 2025": 3.433,
+     "error in seconds 2026": 4.495
+    },
+    "note": "Seconds gained by stopping first. docs/STRATEGY_V7.md",
+    "code": "da52ac4"
+   }
+  ],
+  "switches": [
+   {
+    "at": "2026-12-25T08:00:26+00:00",
+    "version": 1,
+    "why": "gain of stopping first, docs/STRATEGY_V7.md"
+   }
+  ]
+ },
+ "full_race.pkl": {
+  "active": 1,
+  "versions": [
+   {
+    "version": 1,
+    "sha256": "60c766dbd73b565f07df47d8f6e626bdece1fae549d103ea7dcd7437a07176b2",
+    "bytes": 26307,
+    "created_utc": "2026-12-25T20:10:18+00:00",
+    "data": "2023 and 2024 races",
+    "scores": {
+     "2023 and 2024, used to choose": 1.3578335475968477,
+     "2025, development": 1.1084684520084853,
+     "2026, development": 1.3893572794318811
+    },
+    "note": "Whole-race simulator of version 7. Simulated output only",
+    "code": "8cfa9d83f6bb"
+   }
+  ],
+  "switches": [
+   {
+    "at": "2026-12-25T20:10:18+00:00",
+    "version": 1,
+    "why": "Whole-race simulator of version 7. Simulated output only"
+   }
+  ]
+ }
+}

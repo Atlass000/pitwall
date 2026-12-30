@@ -11,6 +11,7 @@ import numpy as np
 
 from ..config import REPORTS, THREADS, save_model
 from ..predict import paired
+from ..trees import plain
 from .race import STATE, simulate
 
 
@@ -55,7 +56,7 @@ class Agent:
                     A.append(a)
                     G.append(finish - s["position"])
             state, stop, places = np.concatenate(S), np.concatenate(A), np.concatenate(G).astype(float)
-            self.models = [LGBMRegressor(num_leaves=31, n_estimators=150, learning_rate=.07, min_child_samples=80, reg_lambda=5, verbose=-1, n_jobs=THREADS, random_state=0).fit(state[stop == a], places[stop == a]) for a in (False, True)]
+            self.models = [plain(LGBMRegressor(num_leaves=31, n_estimators=150, learning_rate=.07, min_child_samples=80, reg_lambda=5, verbose=-1, n_jobs=THREADS, random_state=0).fit(state[stop == a], places[stop == a])) for a in (False, True)]
             # Older rounds followed worse strategies, so only the last two are kept.
             keep = 2 * len(S) // (turn + 1) if turn else len(S)
             S, A, G = S[-keep:], A[-keep:], G[-keep:]

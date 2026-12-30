@@ -21,6 +21,11 @@ FEATURES = ["pos", "gap", "gap_ahead", "gap_behind", "grid", "progress", "laps_l
 FORM_RACES = 6
 
 
+def scheduled(circuit, planned=None):
+    """The published distance. A race may carry its own in `planned`, otherwise the circuit's is used."""
+    return int(planned) if planned is not None and np.isfinite(planned) else NOMINAL[circuit]
+
+
 def form_table(results):
     """Point-in-time form: mean of the previous FORM_RACES starts, before each event."""
     r = results.sort_values(["season", "round"]).copy()
@@ -44,8 +49,12 @@ def form_table(results):
     return f.fillna({"form_driver": .4, "form_team": .4, "form_grid": .4})
 
 
-def race_arrays(laps, cars):
-    """Lap-end times (s from first start), durations and pit-out flags as [car, lap] arrays."""
+def race_arrays(laps, cars, either=False):
+    """Lap-end times (s from first start), durations and pit-out flags as [car, lap] arrays.
+
+    A lap ends when the next one starts. Its own start plus duration is used only if no next lap exists, and that depends on what comes later.
+    With `either` the earlier of the two counts, because each of them is known at its own moment. See docs/DATA_LEAKAGE_AUDIT.md.
+    """
     laps = laps[laps.driver_number.isin(cars)]
     n = int(laps.lap_number.max())
     index = {c: i for i, c in enumerate(cars)}
@@ -62,24 +71,32 @@ def race_arrays(laps, cars):
     out[:, 1] = False
     end = np.where(np.isfinite(start[:, 1:]), start[:, 1:], np.nan)  # start of lap k+1 is the end of lap k
     fallback = start[:, :-1] + dur
-    end = np.where(np.isfinite(end), end, fallback)
+    end = np.fmin(end, fallback) if either else np.where(np.isfinite(end), end, fallback)
     end[:, 0] = np.nan
     end[~seen] = np.nan
     dur = np.where(np.isfinite(dur), dur, end - start[:, :-1])
     return end, dur, out
 
 
-def frames(entries, laps, circuit, form, upto=None):
-    """Return X [cut, car, feature], order [cut, car], alive mask and metadata for one race."""
+def frames(entries, laps, circuit, form, upto=None, total=None, rule="v6"):
+    """`total` is the scheduled distance, by default the circuit's. Return X [cut, car, feature], order [cut, car], alive mask and metadata for one race.
+
+    `rule` says which cars still count as running. The frozen models were fitted with "v6": a car without a finished lap does not count.
+    With "v7" its clock starts at lights out, a car once judged out stays out until it finishes another lap, and the end of a lap never waits
+    for a later row (`either` above). See docs/PROTOCOL_V7_MODELS.md.
+    """
+    if rule not in ("v6", "v7"):
+        raise ValueError(f"Unknown rule {rule}")
     entries = entries.sort_values("driver_number", ignore_index=True)
     cars = entries.driver_number.tolist()
     m = len(cars)
     grid = entries.grid.where(entries.grid > 0, m).to_numpy(float)
     f = entries[["driver_id"]].merge(form, on="driver_id", how="left")
-    end, dur, out = race_arrays(laps, cars)
-    total = NOMINAL[circuit]
+    end, dur, out = race_arrays(laps, cars, either=rule == "v7")
+    total = total or NOMINAL[circuit]
     last = end.shape[1] - 1
     X, orders, alive, cuts = [], [], [], []
+    gone, before = np.zeros(m, bool), np.zeros(m, int)
     for k in range(1, last + 1):
         if not np.isfinite(end[:, k]).any():
             break
@@ -100,6 +117,12 @@ def frames(entries, laps, circuit, form, upto=None):
         lead = order[0]
         lead_lap = d[lead, done[lead]] if np.isfinite(d[lead, done[lead]]) else 90.0
         stale = np.where(done > 0, (cut - crossing) / max(lead_lap, 60), 9.0)
+        if rule == "v7":
+            waiting = done == 0
+            gap[waiting] = cut - first[1]  # at least this far behind
+            stale[waiting] = cut / max(lead_lap, 60)
+            gone = (gone & (done == before)) | (stale >= 2.1)
+            before = done
         lo = max(1, k - 11)
         window = d[:, lo:k + 1]
         counts = np.isfinite(window).sum(0)
@@ -138,7 +161,7 @@ def frames(entries, laps, circuit, form, upto=None):
         x[:, 8:11] = np.clip(x[:, 8:11], -10, 10)
         X.append(x)
         orders.append(pos + 1)
-        alive.append((done > 0) & (stale < 2.1))
+        alive.append(~gone if rule == "v7" else (done > 0) & (stale < 2.1))
         cuts.append(cut)
     pit_next = np.full((len(X), m), np.nan)
     for t in range(len(X)):  # label: does the car's next lap end in the pits?
@@ -147,19 +170,32 @@ def frames(entries, laps, circuit, form, upto=None):
             if h and h + 2 <= last and np.isfinite(end[i, h + 1]):
                 pit_next[t, i] = float(out[i, h + 2])
     return dict(X=np.asarray(X, np.float32), order=np.asarray(orders), alive=np.asarray(alive), cut=np.asarray(cuts),
-                pit_next=pit_next, codes=entries.code.tolist(), numbers=cars, teams=entries.constructor.tolist(),
+                pit_next=pit_next, total=total, codes=entries.code.tolist(), numbers=cars, teams=entries.constructor.tolist(),
                 names=entries.driver.tolist())
 
 
-def dataset(store=STORE):
+def announced(total, laps, messages):
+    """The distance as known at lights out. An aborted start or an extra formation lap has taken a lap off by then."""
+    from .state import distance
+    at = (messages.date - laps.date_start.min()).dt.total_seconds()
+    m = messages[at > -4 * 3600]  # one session also carries messages of the day before
+    return distance(total, list(zip(at[m.index], m.category, m.message))).known(0.)
+
+
+def dataset(store=STORE, rule="v6", at_start=False):
+    """Every archived race. `at_start` counts laps to go from the distance known at lights out where race control messages exist (2025 and 2026)."""
     results, laps, races = load("results", store), load("laps", store), load("races", store)
+    messages = dict(tuple(load("race_control", store).sort_values("date").groupby("session_key"))) if at_start else {}
     form = form_table(results)
     data = []
     by_key = dict(tuple(laps.groupby("session_key")))
     for r in races.dropna(subset=["session_key"]).sort_values(["season", "round"]).itertuples():
         entries = results[(results.season == r.season) & (results["round"] == r.round)]
         entries = entries[~entries.status.isin(["Did not start", "Withdrew"])]
-        race = frames(entries, by_key[r.session_key], r.circuit, form[form.order == r.season * 100 + r.round])
+        total = scheduled(r.circuit, getattr(r, "planned", None))
+        if r.session_key in messages:
+            total = announced(total, by_key[r.session_key], messages[r.session_key])
+        race = frames(entries, by_key[r.session_key], r.circuit, form[form.order == r.season * 100 + r.round], total=total, rule=rule)
         final = entries.sort_values("driver_number")
         race.update(season=int(r.season), round=int(r.round), race=r.race, circuit=r.circuit, session_key=int(r.session_key),
                     date=r.date, final=final.position.to_numpy(), classified=final.classified.to_numpy(),

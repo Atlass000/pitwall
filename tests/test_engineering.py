@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pitwall import engineering as eng
-from pitwall.engineering import energy, track, vehicle
+from pitwall.engineering import energy, race, track, vehicle
 
 CARS = {"2025": vehicle.CAR_2025, "2026": vehicle.CAR_2026}
 
@@ -214,3 +214,174 @@ def test_lap_survives_the_corners_of_its_bounds():
             assert math.isfinite(r["lap_time_s"]) and min(r["speed_kmh"]) > 0
             assert -1e-4 <= min(r["soc_mj"]) and max(r["soc_mj"]) <= 4.0001
             assert abs(r["energy_mj"]["wheel_residual"]) < 0.01 * r["energy_mj"]["engine_shaft"]
+
+
+# ---- four-wheel limits and tyre slip
+
+def test_four_wheel_limits_reduce_to_the_point_mass():
+    """With the mass on the road and constant friction, load transfer has no effect: mu g sideways, mu g plus drag when braking."""
+    car = replace(vehicle.CAR_2025, h=0.0, mu_load=0.0, mu_long=1.0, cl_a=0.0)
+    e = vehicle.envelope(car, np.array([10., 60.]))
+    assert e["lateral"] == pytest.approx(car.mu * 9.81)
+    assert e["brake"] == pytest.approx(car.mu * 9.81)
+    assert e["drive"] == pytest.approx(car.mu * 9.81 * car.a / car.wheelbase)
+
+
+def test_load_transfer_balances_moments_and_costs_grip():
+    car, v = vehicle.CAR_2025, np.array([50.])
+    e = vehicle.envelope(car, v)
+    low = vehicle.envelope(replace(car, h=1e-9), v)
+    assert e["lateral"] < low["lateral"]
+    # Both axles must carry their share of the side force with the transfer that this force causes.
+    ay, share = e["lateral"][0], (car.wheelbase - car.a) / car.wheelbase
+    grip = [float(vehicle.axle_grip(car, e[n][0], roll * car.mass * ay * car.h / car.track_width)) for n, roll in (("front_n", car.roll_front), ("rear_n", 1 - car.roll_front))]
+    need = car.mass * ay * share, car.mass * ay * (1 - share)
+    assert min(g / n for g, n in zip(grip, need)) == pytest.approx(1)
+    # Braking moves m a h / L forward: solve the two axles by hand and compare.
+    drag = .5 * car.rho * car.cd_a * 2500 + car.crr * (e["front_n"][0] + e["rear_n"][0])
+    t = (e["brake"][0] * car.mass + drag) * car.h / car.wheelbase
+    hand = car.mu_long * (vehicle.axle_grip(car, e["front_n"][0] + t) + vehicle.axle_grip(car, e["rear_n"][0] - t))
+    assert e["brake"][0] * car.mass == pytest.approx(float(hand), rel=1e-9)
+    assert e["brake_rear"][0] < share                     # the front does more under braking
+
+
+def test_axle_grip_is_the_sum_of_two_wheels():
+    car = vehicle.CAR_2025
+    for load, move in ((8000, 0), (8000, 1500), (12000, 3000)):
+        wheels = np.array([load / 2 - move, load / 2 + move])
+        assert vehicle.axle_grip(car, load, move) == pytest.approx(float(np.sum(vehicle.friction(car, wheels) * wheels)))
+
+
+def test_slip_inverts_the_magic_formula():
+    for use in (0.05, 0.4, 0.8, 0.99, 1.0):
+        slip = vehicle.slip_norm(use) * math.radians(8.5)
+        assert float(vehicle.pacejka_fy(slip, 4000, 1.6)) == pytest.approx(use * 6400, rel=1e-6)
+
+
+# ---- the estimated line
+
+def test_racing_line_stays_in_its_road_and_opens_corners():
+    line = track.outline("monaco", half_width=0.0)
+    for width in (1.5, 3.0):
+        best = track.outline("monaco", half_width=width)
+        assert best.provenance["furthest_m"] <= width + 0.01
+        assert np.sum(best.kappa ** 2) * best.ds < np.sum(line.kappa ** 2) * line.ds
+    assert abs(np.sum(best.kappa) * best.ds) == pytest.approx(2 * math.pi, rel=0.01)
+    assert "estimated" in best.provenance["line"]
+
+
+def test_racing_line_of_a_circle_uses_the_outside():
+    """The flattest circle inside a ring is the outer edge."""
+    a = np.arange(600) * 2 * np.pi / 600
+    ring = track.from_line("ring", 100 * np.cos(a), 100 * np.sin(a), n=600)
+    assert 1 / track.racing_line(ring, 4.0).kappa == pytest.approx(104, rel=3e-3)  # 0.1 m of ripple from resampling
+
+
+# ---- a whole race
+
+@pytest.fixture(scope="module")
+def monaco():
+    return {era: race.run("monaco", era) for era in CARS}
+
+
+def test_distance_follows_the_fia_rule():
+    assert race.laps_for("monaco") == 78
+    assert race.laps_for("albert_park") == 58 and race.laps_for("spa") == 44
+
+
+def test_monaco_runs_78_laps_inside_every_limit(monaco):
+    for era, r in monaco.items():
+        assert r["finished"] and [x["lap"] for x in r["laps"]] == list(range(1, 79))
+        c = race.checks(r)
+        assert c["ok"], (era, c)
+        assert c["lap_residual_j"] < 1e-3 and c["store_residual_j"] < 1e-3
+        assert 0 < r["laps"][-1]["fuel_kg"] < 3            # near the 1 kg reserve that was planned
+        fuel = [x["fuel_kg"] for x in r["laps"]]
+        assert all(a > b for a, b in zip(fuel, fuel[1:]))
+
+
+@pytest.mark.parametrize("laps", [1, 44, 90, 100, 150])
+def test_any_distance(laps):
+    r = race.run("monaco", "2026", laps)
+    assert len(r["laps"]) == laps and race.checks(r)["ok"]
+
+
+def test_no_numerical_drift():
+    """Weightless fuel and lasting tyres: once warm, a lap 100 laps later must take the same time."""
+    r = race.run("monaco", "2025", 150, fuel_kg=20., fuel_mj=1e9, wear_grip=0.0, trace=False)
+    assert abs(r["laps"][149]["time_s"] - r["laps"][49]["time_s"]) < 1e-6
+
+
+def test_energy_of_a_lap_from_the_other_side(monaco):
+    """Fuel energy times efficiency is engine work, and drag work equals the integral over the stored speeds."""
+    for era, r in monaco.items():
+        x, body, line = r["laps"][-1], r["body"], r["line"]
+        assert x["fuel_mj"] * body.engine_eff == pytest.approx(x["engine_mj"], rel=1e-6)
+        v = r["traces"][78][:, 0]
+        mid = (v + np.roll(v, -1)) / 2
+        car = r["car"]
+        assert np.sum(.5 * car.rho * car.cd_a * mid ** 2) * line.ds / 1e6 == pytest.approx(x["drag_mj"], rel=2e-3)
+        assert np.sum(line.ds / mid) == pytest.approx(x["time_s"], rel=2e-3)
+
+
+def test_fuel_can_run_out():
+    r = race.run("monaco", "2025", 10, fuel_kg=5.)
+    assert not r["finished"] and "ran out on lap 5" in r["why"] and len(r["laps"]) == 4
+
+
+def test_a_stop_renews_the_tyres():
+    r = race.run("monaco", "2025", 30, stops=(15,))
+    t = [x["time_s"] for x in r["laps"]]
+    assert r["laps"][14]["stop"] and t[14] - t[13] > r["body"].pit_loss
+    assert r["laps"][15]["grip_rear"] > r["laps"][13]["grip_rear"]
+    assert race.checks(r)["ok"]
+    with pytest.raises(ValueError):
+        race.run("monaco", "2025", 30, stops=(30,))
+
+
+def test_heat_step_is_exact():
+    """Constant power: T = T_end + (T0 - T_end) exp(-t/tau). One long step equals many short ones, and no cooling gives E / C."""
+    end, tau = 25 + 40e3 / 200, 15e3 / 200
+    assert race.heat(80, 40e3, 200, 25, 15e3, 60) == pytest.approx(end + (80 - end) * math.exp(-60 / tau))
+    t = 80
+    for _ in range(60):
+        t = race.heat(t, 40e3, 200, 25, 15e3, 1)
+    assert t == pytest.approx(race.heat(80, 40e3, 200, 25, 15e3, 60))
+    assert race.heat(300, 1e6, 1e-6, 25, 6440, 2) == pytest.approx(300 + 2e6 / 6440, rel=1e-6)
+
+
+def test_wear_curve_has_the_measured_shape(monaco):
+    """docs/TYRES.md: 1.36 % after 22 laps and 1.95 % after 40. The two constants were set to this, so it only guards them."""
+    old = monaco["2025"]
+    never = race.run("monaco", "2025", fuel_kg=old["fuel_start_kg"], wear_grip=0.0, trace=False)
+    loss = [100 * (old["laps"][k]["time_s"] / never["laps"][k]["time_s"] - 1) for k in (8, 22, 40)]
+    assert loss == pytest.approx([.55, 1.36, 1.95], abs=.25)
+
+
+def test_monaco_2026_curve_and_active_aero(monaco):
+    f = energy.deploy_limit_kw
+    assert [f(v, mode="rev1") for v in (100, 200, 270, 300, 330)] == pytest.approx([350, 350, 105, 0, 0])
+    assert [f(v, mode="rev1_overtake") for v in (200, 299.999, 310)] == pytest.approx([350, 150, 0], abs=.01)
+    assert monaco["2026"]["lim"].mode == "rev1" and monaco["2026"]["zones"] is None
+    wings = race.run("monza", "2026", 3, trace=False)
+    shut = race.run("monza", "2026", 3, trace=False, straight_cd=1.0, straight_cl=1.0)
+    assert wings["zones"].any()
+    assert max(x["top_kmh"] for x in wings["laps"]) > max(x["top_kmh"] for x in shut["laps"])
+
+
+def test_race_endpoint():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from pitwall import routes_physics
+    app = FastAPI()
+    app.include_router(routes_physics.router)
+    client, url = TestClient(app), "/api/v1/engineering/race"
+    d = client.get(url, params=dict(circuit="monaco", era="2026", laps=5, stops="2")).json()
+    assert d["kind"] == "simulated" and d["lap"] == [1, 2, 3, 4, 5] and d["checks"]["ok"]
+    assert all(len(v) == 5 for v in d["columns"].values()) and d["limitations"] and d["line"]["kind"] == "estimated"
+    assert all(p["source"] for p in d["body"] + d["car"])
+    for bad in (dict(laps=0), dict(laps=201), dict(stops="1;2"), dict(laps=5, stops="5"), dict(era="1999"), dict(half_width=9)):
+        assert client.get(url, params=bad).status_code == 422, bad
+    assert client.get(url, params=dict(circuit="atlantis")).status_code == 404
+    assert client.get(url + "/options").json()["max_laps"] == 200

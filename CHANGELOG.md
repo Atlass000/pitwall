@@ -1,5 +1,35 @@
 # Changelog
 
+## 7.1.0, 30 December 2026
+- Forecast: over the last five planned laps the leader gets back the chance the network withheld. The rule was written before any score and passed on the 24 races of 2024: the last forecast of a race went from 0.272 to 0.215. 2025 and 2026 agree, but they are used test seasons. See docs/LATE_RACE.md.
+- Security: trained trees are plain number arrays. The app no longer installs or loads LightGBM, which has an advisory without a fix. The answers differ by less than 1e-15.
+- Security: CI and the container install only Python packages with a known checksum.
+- Fixed: the strategy page did not know the special tyre rules of Monaco 2025 and Qatar 2025.
+- Fixed: a setup that stopped halfway is recognised and finished, a new NVIDIA driver text is read, two programs can use the model registry at once, and tables are not rebuilt while downloads are missing. Partly from the owner's work with Codex.
+- Fixed: charts were drawn again inside the notice of a size change, which WebKit reported as an error.
+- Tests: the race pages run in Chromium, Firefox and WebKit on Linux and Windows for every change. Random inputs for the calculations of the page.
+
+## 7.0.0, 26 December 2026
+- Fixed: Monaco stopped at lap 77. Distance, laps run, forecasts and simulation were one number. `pitwall/state.py` now owns them, with explicit race states from the grid to the classification. Every page, endpoint and model runs to the real last lap. Tested on 93 real races and on invented ones of 44 to 150 laps.
+- Fixed: the first lap of a replay carried the final result in the answer. The result now has its own endpoint, asked for at the flag.
+- Fixed: 37 of 5,506 forecasts depended slightly on a later row. The pages no longer do. The published scores are the same within rounding.
+- Fixed: podium chances could add up to 3.37. All chances now add up and are nested.
+- Fixed after the independent audit: strategy pages used the leader's lap for every car. For half of all car-laps the pace took in an unfinished lap, and in 333 cases a tyre was named before the stop.
+- Fixed: three disqualified drivers were listed with a place.
+- Fixed: red flags without an end, a lost safety car in Mexico 2026, and tyre sets shown before the stop.
+- New pages: timeline with zoom, one clock for all race pages, charts by lap, multiview with saved layouts, pit plan, forecast by stage, driver fingerprint, race simulation of the car, data coverage.
+- Strategy: forecasts of the next stop, the next compound and tyre life, and an exact planner that knows the rules of each race.
+- Models: 14 model types on the same races. None replaced the network. A training command with checkpoints for the owner's computer.
+- Driver fingerprint from lap and sector times, with the share that belongs to the car.
+- Championship: the points rules of every season since 1950, checked against 1,683 official totals, and the title forecast tested on 1958 to 2003.
+- Simulator: whole races from lights out, with weather, cautions, red flags, retirements and points. 10,000 races in 5 to 7 s.
+- Learning agents: a Gymnasium environment and six methods, compared with exact planning, search, fixed rules and the real teams. Exact planning won. No learned policy is in use.
+- Engineering: 78 to 150 laps with load transfer, slip, heat and an energy balance that closes. A third CFD mesh.
+- Setup makes the tables of an earlier version again, so that the fixes above reach an existing data folder.
+- Data: checksums of all 519 files, a coverage report for 495 sessions and a collector that can go on after a stop.
+- Server: limits for calculations and connections, a WebSocket replay, backups, a model registry with a way back, drift checks and 13 Windows files.
+- Security: model files are opened by a reader that knows 20 names and refuses everything else.
+
 ## 6.0.0, 24 December 2026
 - Independent audit in docs/AUDIT_V6.md, with a script that rebuilds the scores. Every headline number matched. Its findings are fixed below.
 - Fixed: title chances counted the races left from the final calendar. They now use the races planned at each date. Both sets of scores are published.

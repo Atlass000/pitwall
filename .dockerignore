@@ -1,4 +1,8 @@
 local/
-web/node_modules/
+release/
 .git/
 .venv/
+.validation-env/
+.env
+**/__pycache__/
+web/node_modules/

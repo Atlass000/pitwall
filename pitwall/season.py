@@ -9,6 +9,7 @@ from scipy.optimize import minimize
 from .config import REPORTS, InputError
 from .etl import load
 from .features import form_table
+from .forecast import races_planned
 from .predict import paired, softmax
 
 POINTS = np.array([25, 18, 15, 12, 10, 8, 6, 4, 2, 1])
@@ -80,16 +81,19 @@ def prerace_study():
 def season_model(before=2025):
     e = entries()
     dev = [d for k, d in e.groupby("order") if 202306 <= k < before * 100]
+    if not dev:
+        raise InputError("Title chances are learned from the seasons 2023 and 2024, which are not in this archive.")
     order = fit_order(dev, False)
     dnf = np.mean([d.status.isin(["Retired", "Accident", "Undertray"]).mean() for d in dev])
     return order, float(dnf)
 
 
-def simulate(season, after, draws=4000, seed=9, drift=.35, out=(), remaining=None, bonus=None):
+def simulate(season, after, draws=4000, seed=9, drift=.35, out=(), remaining=None, bonus=None, gains=None):
     """Title chances after a round. Only results up to that round are read.
 
     Strength = recent form through a Plackett-Luce model, plus a season-long random error (drift).
     'out' lists drivers assumed to miss every remaining race. 'bonus' adds points, for example a penalty.
+    'gains' holds one simulated race as points per draw for each code, see sim/title.py.
     """
     results = load("results")
     past = results[(results.season == season) & (results["round"] <= after)]
@@ -97,7 +101,8 @@ def simulate(season, after, draws=4000, seed=9, drift=.35, out=(), remaining=Non
         raise InputError("No results for that round")
     calendar = load("races")
     rounds = calendar[(calendar.season == season)]["round"]
-    left = int((rounds > after).sum()) if remaining is None else int(remaining)
+    # The races planned at that moment, not the ones that were run in the end: the calendar changed during 2023 and 2026.
+    left = max(races_planned(season, after, int(rounds.max())) - after, 0) if remaining is None else int(remaining)
     # Everyone who has raced keeps their points. A driver missing for up to three rounds is assumed to return,
     # a longer absence is treated as permanent.
     grid = past.sort_values("round").drop_duplicates("driver_id", keep="last")
@@ -117,25 +122,36 @@ def simulate(season, after, draws=4000, seed=9, drift=.35, out=(), remaining=Non
     rng = np.random.default_rng(seed)
     m = len(field)
     total = np.repeat(points[None], draws, 0).astype(float)
+    # Equal points are settled by the number of wins, then second and third places, as the rules say.
+    settle = np.array([1e-3, 1e-6, 1e-9])
+    place = np.stack([past[past.position == k].groupby("driver_id").size().reindex(field.driver_id).fillna(0).to_numpy() for k in (1, 2, 3)], 1)
+    tie = np.repeat((place @ settle)[None], draws, 0)
+    if gains is not None:
+        total += np.column_stack([gains.get(c, np.zeros(draws)) for c in field.code])
     level = s + rng.normal(0, drift, (draws, m))
     for _ in range(left):
         fail = rng.random((draws, m)) < dnf
         key = np.where(fail, -1e4, level) + rng.gumbel(size=(draws, m))
         rank = np.argsort(np.argsort(-key, 1), 1)
         gain = np.where(rank < 10, np.append(POINTS, 0)[np.minimum(rank, 10)], 0)
-        total += np.where(fail | (level < -500), 0, gain)
+        running = ~fail & (level > -500)
+        total += np.where(running, gain, 0)
+        tie += np.where(running & (rank < 3), settle[np.minimum(rank, 2)], 0)
     title = np.zeros(m)
-    np.add.at(title, (total + rng.random(total.shape) * 1e-3).argmax(1), 1 / draws)
+    np.add.at(title, (total + tie + rng.random(total.shape) * 1e-12).argmax(1), 1 / draws)
     teams = sorted(field.constructor.unique())
     team_now = past.groupby("constructor").points.sum()
     team_total = np.stack([total[:, (field.constructor == t).to_numpy()].sum(1) + team_now.get(t, 0) - points[(field.constructor == t).to_numpy()].sum() for t in teams], 1)
-    team_title = np.bincount(team_total.argmax(1), minlength=len(teams)) / draws
+    team_place = np.stack([past[past.position == k].groupby("constructor").size().reindex(teams).fillna(0).to_numpy() for k in (1, 2, 3)], 1) @ settle
+    team_tie = np.stack([(tie - (place @ settle))[:, (field.constructor == t).to_numpy()].sum(1) for t in teams], 1) + team_place
+    team_title = np.bincount((team_total + team_tie + rng.random(team_total.shape) * 1e-12).argmax(1), minlength=len(teams)) / draws
     # Sprint results are unknown, so allow the most they could ever swing. Nobody is ruled out wrongly.
     sessions = load("sessions")
-    sprints = int(((sessions.year == season) & (sessions.session_name == "Sprint")).sum())
+    sprints = int(((sessions.year == season) & (sessions.session_name == "Sprint") & ~sessions.is_cancelled.fillna(False).astype(bool)).sum())
+    most = 26 if season <= 2024 else 25  # the fastest lap gave a point until 2024
     lead = points.max()
     drivers = [dict(code=r.code, driver=r.driver, team=r.constructor, points=float(points[i]), title=float(title[i]), mean=float(total[:, i].mean()),
-                    low=float(np.percentile(total[:, i], 5)), high=float(np.percentile(total[:, i], 95)), can_win=bool(points[i] + 25 * left + 8 * sprints >= lead))
+                    low=float(np.percentile(total[:, i], 5)), high=float(np.percentile(total[:, i], 95)), can_win=bool(points[i] + most * left + 8 * sprints >= lead))
                for i, r in enumerate(field.itertuples())]
     constructors = [dict(team=t, points=float(team_now.get(t, 0)), title=float(team_title[i]), mean=float(team_total[:, i].mean()),
                          low=float(np.percentile(team_total[:, i], 5)), high=float(np.percentile(team_total[:, i], 95))) for i, t in enumerate(teams)]
@@ -172,6 +188,8 @@ def reconcile():
     out = {}
     for season in (2025, 2026):
         official = s[(s.season == season) & (s.kind == "driver")].set_index("entrant").points
+        if official.empty:
+            continue  # this archive has no official table of the season
         ours = r[r.season == season].groupby("driver_id").points.sum()
         gap = (official - ours.reindex(official.index).fillna(0))
         sprints = int(((sessions.year == season) & (sessions.session_name == "Sprint") & ~sessions.is_cancelled.fillna(False).astype(bool)).sum())

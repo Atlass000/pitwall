@@ -3,13 +3,20 @@
 - **Replay, not live.** Snapshots are rebuilt from archived lap times. The archive does not record when each value first became public, so real live forecasts could be slightly worse.
 - **Small sample for the live forecast.** 46 training races and 47 test races. One unusual race moves a season average. The forecasts before the start use history back to 1996 and do not have this problem.
 - **Tyre compounds, pit records, weather and race control cover 2025 and 2026 only.** Forecast models therefore use none of them. Tyre age is known for all seasons.
-- **Telemetry is five minutes of one race.** No driver fingerprint, braking comparison or tyre temperature model can be learned from it.
+- **Telemetry is five minutes of one race**, 40 whole laps of Melbourne 2025. No braking style or tyre temperature model can be learned from it. The driver fingerprint uses lap and sector times only, and it is not shown to move with a driver to another car.
+- **Only races are in the lap archive.** No practice, qualifying or sprint timing.
+- **Known faults in the source data** are listed in DECISIONS.md and on the Data coverage page. The recorded tyre age is one lap too high after a stop in six races, which the pages correct. The stored tables were not repaired, because published models and studies used them.
 - **Miami 2025, laps 2 to 24** come from Jolpica. Lap times are recorded, start times are reconstructed.
 - **Sprint results are missing from the lap archive.** The championship and history pages use F1DB, which includes them.
+- **The network alone is too careful near the flag.** One lap from the end it is worse than position and gap, by 0.110 in 2025 and 0.231 in 2026. Since 7.1 a fixed rule corrects the last five planned laps. It passed on 2024 only, a clean test needs 2027. See [LATE_RACE.md](LATE_RACE.md).
+- **The pit plan is not shown to beat one stop at half distance** (0.9 s better, from 3.0 better to 0.9 worse). It ignores rivals' answers and knows nothing about wet races.
+- **The whole-race simulator** is not measurably better than the grid in 2025 and 2026, has too many overtakes, above all at Monaco, and too large winning margins.
 - **The race simulator is no better than a simple baseline at naming the winner.** Rivals do not react to a stop, and one wear rate serves every tyre and circuit. The trained pit agent lost to a fixed stop.
-- **Title chances** use the number of races planned at each date, but sprints as they were finally run. The simple points-gap rule is the default because the simulation did not beat it.
+- **Title chances** use the number of races planned at each date, but sprints as they were finally run. The simple points-gap rule is the default because the simulation did not beat it on 2014 to 2022 by Brier score. By log loss the simulation was better on 1958 to 2003 and is a candidate.
 - **The winner forecast has an easy baseline.** Grid position alone is weak. Against grid and form the gain is a third as large.
 - **CFD is two-dimensional and drag is 8 to 13% too high.** Values below 0.2 chords depend on the mesh.
-- **Lap simulation is not validated.** It runs about 5 to 6 s slower than real dry laps. Aerodynamic inputs are assumptions and do not come from the CFD study. MATLAB scripts were not run.
+- **Lap simulation is not validated.** It is 4 to 8% slower than real fastest laps at Monaco and 14 to 15% slower at Melbourne. Aerodynamic inputs are assumptions and do not come from the CFD study. MATLAB scripts were not run.
 - **Results after the flag** (disqualifications, penalties) cannot be forecast from timing.
-- **Not tested:** GPU training, `SETUP.cmd` and `START.cmd` on Windows, screen readers, browsers other than Chromium. GitHub runs the tests on Windows and builds the Docker image.
+- **Slow under full load.** With six readers who never pause on two cores, half of all simulations take longer than 2.5 s. When other programs use the computer too, it was 10 s.
+- **Tested on GitHub's computers only** ([run](https://github.com/Atlass000/pitwall/actions/runs/52782134760)): the Windows setup files, the Docker image, and the race pages in Firefox and WebKit, on invented races. WebKit on Windows is not Safari on a Mac.
+- **Not tested:** any NVIDIA card, Windows with the private race data, screen readers, and every download from a real provider.

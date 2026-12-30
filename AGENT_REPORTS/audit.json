@@ -1,0 +1,184 @@
+{
+ "agent": "audit",
+ "roles": [
+  "23",
+  "24"
+ ],
+ "tasks": [
+  {
+   "id": "AUD-1",
+   "title": "Rebuild the headline numbers",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [
+    "scripts/audit_v7.py"
+   ],
+   "commands": [
+    "python scripts/audit_v7.py"
+   ],
+   "tests": [],
+   "results": "All came back. Largest unexplained difference 0.0013",
+   "limitations": "Engines of the simulators and the 18 fingerprint inputs are the author's",
+   "next": ""
+  },
+  {
+   "id": "AUD-2",
+   "title": "Look for facts of the future",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [
+    "scripts/audit_v7_future.py",
+    "scripts/audit_v7_titles.py"
+   ],
+   "commands": [
+    "python scripts/audit_v7_future.py <empty folder>",
+    "python scripts/audit_v7_titles.py <empty folder>",
+    "python scripts/audit_v7.py early"
+   ],
+   "tests": [
+    "python -m pytest tests/test_audit_v7.py"
+   ],
+   "results": "Second look: forecasts, plans, titles and simulators clean. The circuit page knows a retirement up to a lap early",
+   "limitations": "20 laps in ten races, six title cases, all car-laps of 2025 and 2026 for tyres and pace",
+   "next": "A15"
+  },
+  {
+   "id": "AUD-3",
+   "title": "78 laps and synthetic lengths",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [
+    "scripts/audit_v7_replay.py"
+   ],
+   "commands": [
+    "python scripts/audit_v7_replay.py <address> real|synthetic"
+   ],
+   "tests": [],
+   "results": "13 races, every lap forward and back. Classification equals F1DB in 93 of 93 races after the repair",
+   "limitations": "",
+   "next": ""
+  },
+  {
+   "id": "AUD-4",
+   "title": "Rebuild the store",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [
+    "scripts/audit_v7_store.py"
+   ],
+   "commands": [
+    "python scripts/audit_v7_store.py <store> <other>"
+   ],
+   "tests": [],
+   "results": "16 of 16 tables equal",
+   "limitations": "",
+   "next": ""
+  },
+  {
+   "id": "AUD-5",
+   "title": "Endurance",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [
+    "scripts/audit_v7_endurance.py"
+   ],
+   "commands": [
+    "python scripts/audit_v7_endurance.py <address> <process id> 35"
+   ],
+   "tests": [],
+   "results": "35 minutes, 26,656 requests, no fault, no leak",
+   "limitations": "Shared machine, load 4.1",
+   "next": ""
+  },
+  {
+   "id": "AUD-6",
+   "title": "Security",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "Known findings still true, no new one above low",
+   "limitations": "No CodeQL, no Windows",
+   "next": ""
+  },
+  {
+   "id": "AUD-7",
+   "title": "Documents",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [
+    "docs/AUDIT_V7.md"
+   ],
+   "commands": [],
+   "tests": [],
+   "results": "Corrected by the orchestrator and read again. One slip left, A16",
+   "limitations": "Not every sentence was read",
+   "next": ""
+  },
+  {
+   "id": "AUD-8",
+   "title": "Learned policies",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "COMPLETE",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [],
+   "commands": [
+    "AUDIT_RL=... python scripts/audit_v7.py policies levelled"
+   ],
+   "tests": [],
+   "results": "Comparison and one stress case rebuilt",
+   "limitations": "Two of three stress cases not rebuilt",
+   "next": ""
+  },
+  {
+   "id": "AUD-9",
+   "title": "Installation and release archive",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "IN_PROGRESS",
+   "acceptance": "Own code, evidence and a way to repeat it",
+   "files": [],
+   "commands": [],
+   "tests": [],
+   "results": "Build 5045048395c4 verified, 693 tests in the installed environment",
+   "limitations": "No Windows. No complete SETUP run of the last build ended with 0",
+   "next": "Compare the manifest of the last build"
+  }
+ ],
+ "blockers": [
+  {
+   "what": "Graphics card, Windows, Firefox and WebKit",
+   "evidence": "Not on this machine, see BLOCKERS.md",
+   "tried": "torch.cuda.is_available() and nvidia-smi",
+   "resume": "On the owner's PC"
+  }
+ ],
+ "decisions": [
+  {
+   "decision": "The leakage gate is RED",
+   "reason": "A page that says it reads nothing after the chosen lap does so",
+   "alternatives": "YELLOW, because the forecasts are clean"
+  },
+  {
+   "decision": "Tests of open faults are expected failures",
+   "reason": "They must not stop the suite of the others",
+   "alternatives": "Let them fail"
+  }
+ ]
+}
