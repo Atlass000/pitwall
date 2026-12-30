@@ -13,6 +13,7 @@ import shutil
 import signal
 import subprocess  # every call below has a fixed command and no shell  # nosec B404
 import sys
+import tempfile
 import time
 import webbrowser
 from collections.abc import Callable, Iterator
@@ -147,6 +148,12 @@ def alone(task: str) -> Iterator[None]:
 
 
 # ---------------------------------------------------------------- setup
+def inside_zip(folder: Path, temp: Path) -> bool:
+    """True if a file was opened from inside a ZIP. Windows and archive programs then unpack to a temporary folder and may empty it at any time."""
+    f, t = folder.resolve(), temp.resolve()
+    return f.is_relative_to(t) and any(re.search(r"\.(zip|7z|rar)|^7zO|^Rar\$", p, re.I) for p in f.relative_to(t).parts)
+
+
 def fingerprint() -> str:
     return hashlib.sha256((ROOT / "pyproject.toml").read_bytes() + sys.version.encode()).hexdigest()[:16]
 
@@ -188,6 +195,9 @@ def prepare_data() -> None:
 
 
 def setup(args: list[str]) -> int:
+    if inside_zip(ROOT, Path(tempfile.gettempdir())):
+        raise Halt("Bu pencere ZIP dosyasının içinden açıldı. Windows bu geçici klasörü kurulum sırasında silebilir. ZIP dosyasına sağ tıklayın, \"Tümünü ayıkla\" seçin ve SETUP.cmd dosyasını çıkan klasörden açın.",
+                   "This was opened from inside the ZIP file. Windows may delete this temporary folder during setup. Right-click the ZIP, choose \"Extract all\" and open SETUP.cmd in the new folder.", 2)
     gpu, tests = "gpu" in args, "--no-tests" not in args
     steps = 4 if tests else 3
     if sys.version_info[:2] not in system.PYTHONS or sys.maxsize < 2 ** 32:

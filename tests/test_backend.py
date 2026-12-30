@@ -7,6 +7,7 @@ import json
 import os
 import random
 import re
+import shutil
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -555,8 +556,8 @@ def test_the_app_starts_without_any_private_data(tmp_path):
         with pytest.raises(RuntimeError, match="Database missing"):
             Server(tmp_path)
         return
-    os.symlink(history.DB, tmp_path / "history.duckdb")
-    os.symlink(history.H, tmp_path / "history")
+    shutil.copy(history.DB, tmp_path / "history.duckdb")  # a copy: Windows refuses links to ordinary users
+    shutil.copytree(history.H, tmp_path / "history")
     begin = time.monotonic()
     with Server(tmp_path) as s:
         assert time.monotonic() - begin < 20

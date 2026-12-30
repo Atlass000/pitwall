@@ -239,8 +239,12 @@ def test_scaling_was_fitted_on_the_training_races_only(archive):
         b = load_model(f"{file}.pkl")["models"]
         train = [d for d in archive.values() if d["season"] <= last]
         flat = np.concatenate([b["GRU"].scale(d["X"])[d["alive"]] for d in train])
-        np.testing.assert_array_equal(b["GRU"].mean, flat.mean(0))
-        np.testing.assert_array_equal(b["GRU"].std, flat.std(0) + 1e-3)
+        # Processors round the last digit differently, by 7e-8 on the owner's computer. One race too many changes some value by more than 1e-2, so 1e-6 still finds it.
+        np.testing.assert_allclose(b["GRU"].mean, flat.mean(0), rtol=1e-6)
+        np.testing.assert_allclose(b["GRU"].std, flat.std(0) + 1e-3, rtol=1e-6)
+        later = next(d for d in archive.values() if d["season"] > last)
+        more = np.concatenate([flat, b["GRU"].scale(later["X"])[later["alive"]]])
+        assert max(np.abs(more.mean(0) / b["GRU"].mean - 1).max(), np.abs((more.std(0) + 1e-3) / b["GRU"].std - 1).max()) > 1e-3
         for m in ("RankGap", "CLogit"):
             basis = np.concatenate([b[m].basis(d["X"])[d["alive"]] for d in train])
             np.testing.assert_allclose(b[m].mean, basis.mean(0), rtol=1e-6)
