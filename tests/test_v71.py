@@ -132,3 +132,14 @@ def test_the_late_correction_uses_only_the_lap_itself():
 def test_the_memory_of_this_process_is_known_on_every_system():
     from pitwall import system
     assert 20 < system.peak_mb() < 100_000
+
+
+def test_setup_does_not_run_inside_a_zip(tmp_path, monkeypatch):
+    for name in ("881a_PITWALL-V7.1.zip.PITWALL-V7.1.zip", "Temp1_PITWALL.zip", "7zO4F2A", "Rar$EXa12.7"):
+        assert launcher.inside_zip(tmp_path / name / "PITWALL-V7.1", tmp_path)
+    assert not launcher.inside_zip(tmp_path / "PITWALL-V7.1", tmp_path) and not launcher.inside_zip(tmp_path / "my.zip files" / "PITWALL", tmp_path / "Temp")
+    monkeypatch.setattr(launcher, "ROOT", tmp_path / "x.zip" / "PITWALL")
+    monkeypatch.setattr(launcher.tempfile, "gettempdir", lambda: str(tmp_path))
+    with pytest.raises(launcher.Halt, match="ZIP"):
+        launcher.setup([])
+    assert not (tmp_path / "x.zip").exists()

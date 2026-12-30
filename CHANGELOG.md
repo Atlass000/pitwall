@@ -1,5 +1,9 @@
 # Changelog
 
+## 7.1.1, 31 December 2026
+- Fixed: SETUP.cmd opened from inside the ZIP file now stops with an explanation. On the owner's computer Windows removed files from that temporary folder during setup, and 23 tests then failed.
+- Fixed: one test needed a right that ordinary Windows users do not have.
+
 ## 7.1.0, 30 December 2026
 - Forecast: over the last five planned laps the leader gets back the chance the network withheld. The rule was written before any score and passed on the 24 races of 2024: the last forecast of a race went from 0.272 to 0.215. 2025 and 2026 agree, but they are used test seasons. See docs/LATE_RACE.md.
 - Security: trained trees are plain number arrays. The app no longer installs or loads LightGBM, which has an advisory without a fix. The answers differ by less than 1e-15.
