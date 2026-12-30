@@ -21,3 +21,4 @@ Times are UTC+3, 24 December 2026. The newest entry is last.
 17. 29 December: the owner asked for eight open items. The Codex copy on the owner's computer was compared with 7.0.0. Its setup had failed because its session had no internet access.
 18. 29 December: LightGBM objects converted, late-race correction written down, scored and passed. 849 tests pass with the private data, 2 skipped.
 19. 30 December: package checksums made by a workflow, because this workspace cannot reach the PyTorch server. The whole suite was run with LightGBM blocked: only the tests that train a model need it.
+20. 30 December: pull request 33 opened. Its first run found three things this workspace could not: two study modules that did not start on Windows, two type errors, and notes missing on commands read earlier. CodeQL found an exception passed to a page. All fixed. Firefox and WebKit passed on Linux and Windows.

@@ -18,4 +18,5 @@
 - **Lap simulation is not validated.** It is 4 to 8% slower than real fastest laps at Monaco and 14 to 15% slower at Melbourne. Aerodynamic inputs are assumptions and do not come from the CFD study. MATLAB scripts were not run.
 - **Results after the flag** (disqualifications, penalties) cannot be forecast from timing.
 - **Slow under full load.** With six readers who never pause on two cores, half of all simulations take longer than 2.5 s. When other programs use the computer too, it was 10 s.
-- **Not tested:** any NVIDIA card, the `.cmd` files on Windows, the Docker image of this version, screen readers, browsers other than Chromium, and every download from a real provider.
+- **Tested on GitHub's computers only** ([run](https://github.com/Atlass000/pitwall/actions/runs/52782134760)): the Windows setup files, the Docker image, and the race pages in Firefox and WebKit, on invented races. WebKit on Windows is not Safari on a Mac.
+- **Not tested:** any NVIDIA card, Windows with the private race data, screen readers, and every download from a real provider.
