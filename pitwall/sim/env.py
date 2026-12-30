@@ -8,6 +8,8 @@ Reward    places gained since the last decision, projected: every car is charged
           to the projected place at the first decision minus the final place, so no trick on the way can earn anything
 The end   terminated: the flag, the car's retirement, or a race that is stopped for good. truncated: only an artificial `max_steps`
 """
+from importlib import import_module
+from importlib.util import find_spec
 from typing import Any
 
 import numpy as np
@@ -15,13 +17,8 @@ import numpy as np
 from ..planner import Rules
 from . import full
 
-gymnasium: Any
-Base: Any
-try:
-    import gymnasium
-    Base = gymnasium.Env
-except ImportError:  # optional
-    gymnasium, Base = None, object
+gymnasium: Any = import_module("gymnasium") if find_spec("gymnasium") else None  # optional
+Base: Any = gymnasium.Env if gymnasium else object
 
 OBS = ("laps_left", "progress", "stint", "tyre_soft", "tyre_medium", "tyre_hard", "tyre_inter", "tyre_wet", "kinds_used", "stops_owed", "stops", "safety_car", "virtual_safety_car", "red_flag", "caution_age", "rain", "heavy_rain",
        "place", "gap_ahead", "gap_behind", "gap_leader", "place_after_stop", "cars_that_stopped", "cars_running", "held_up", "wear_soft", "wear_medium", "wear_hard", "offset_soft", "offset_hard", "stop_cost", "stop_cost_now", "life_left")

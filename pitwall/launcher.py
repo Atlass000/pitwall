@@ -11,7 +11,7 @@ import os
 import re
 import shutil
 import signal
-import subprocess
+import subprocess  # every call below has a fixed command and no shell  # nosec B404
 import sys
 import time
 import webbrowser
@@ -69,7 +69,7 @@ def say(tr: str, en: str, mark: str = "") -> None:
 def run(args: list[str], env: dict[str, str] | None = None) -> int:
     """Run a program, show what it prints at once, and keep a copy in the log. Questions work, because the keyboard stays connected."""
     out("> " + " ".join(Path(a).name if i == 0 else a for i, a in enumerate(args)) + "\n")
-    p = subprocess.Popen(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=environment(env))  # noqa: S603 - our own commands, never through a shell
+    p = subprocess.Popen(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=environment(env))  # noqa: S603 - our own commands, never through a shell  # nosec B603
     assert p.stdout
     decode = codecs.getincrementaldecoder("utf8")("replace")
     try:
@@ -106,7 +106,7 @@ def python() -> str:
 def works(file: Path) -> bool:
     """A copied or moved .venv still has its python.exe, but it does not start any more."""
     try:
-        return file.exists() and subprocess.run([str(file), "-c", ""], capture_output=True, timeout=60, check=False).returncode == 0  # noqa: S603
+        return file.exists() and subprocess.run([str(file), "-c", ""], capture_output=True, timeout=60, check=False).returncode == 0  # noqa: S603  # nosec B603
     except (OSError, subprocess.TimeoutExpired):
         return False
 
@@ -232,7 +232,7 @@ def start(args: list[str]) -> int:
         say(f"{first} numaralı port kullanımda, {port} seçildi.", f"Port {first} is in use, so {port} was chosen.")
     say("Pitwall açılıyor.", "Pitwall is starting.")
     log = LOGS / "server.log"
-    p = subprocess.Popen([py, "-m", "pitwall.api"], cwd=ROOT, env=environment(dict(PITWALL_PORT=str(port), PITWALL_NOTE="1", PITWALL_LOG_FILE=str(log))))  # noqa: S603 - our own server
+    p = subprocess.Popen([py, "-m", "pitwall.api"], cwd=ROOT, env=environment(dict(PITWALL_PORT=str(port), PITWALL_NOTE="1", PITWALL_LOG_FILE=str(log))))  # noqa: S603 - our own server  # nosec B603
     try:
         end = time.monotonic() + 90
         while not system.health(port, 2):
@@ -340,7 +340,7 @@ def test(args: list[str]) -> int:
     codes = [run([py, "-m", "pytest", "-q", *args]), run([py, "-m", "unittest", "-q"])]
     npm = shutil.which("npm")
     if npm and (ROOT / "web" / "node_modules").exists():
-        codes.append(subprocess.run([npm, "test"], cwd=ROOT / "web", check=False).returncode)  # noqa: S603 - npm of this computer, fixed argument
+        codes.append(subprocess.run([npm, "test"], cwd=ROOT / "web", check=False).returncode)  # noqa: S603 - npm of this computer, fixed argument  # nosec B603
     else:
         say("Sayfa testleri atlandı: Node.js veya web/node_modules yok.", "The page tests were skipped: Node.js or web/node_modules is missing.")
     return finish(codes)

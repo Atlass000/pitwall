@@ -22,15 +22,17 @@ from pitwall.telemetry import plan  # noqa: E402
 from pitwall.telemetry import raw as archive  # noqa: E402
 
 BUILD = """
-import json, resource, sys, time
+import json, sys, time
+from pitwall.system import peak_mb
 from pathlib import Path
 from pitwall import etl
 begin = time.perf_counter()
 report = etl.build(Path(sys.argv[1]) / "raw", Path(sys.argv[1]) / "store")
-print("JSON" + json.dumps(dict(seconds=round(time.perf_counter() - begin, 1), peak_mb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024), rows={k: report["rows"][k] for k in ("car_data", "location")}, reused=report["sessions_reused"])))
+print("JSON" + json.dumps(dict(seconds=round(time.perf_counter() - begin, 1), peak_mb=peak_mb(), rows={k: report["rows"][k] for k in ("car_data", "location")}, reused=report["sessions_reused"])))
 """
 PAGES = """
-import json, resource, sys, time
+import json, sys, time
+from pitwall.system import peak_mb
 from fastapi.testclient import TestClient
 from pitwall.api import app
 out = {}
@@ -47,7 +49,7 @@ with TestClient(app) as c:
         out[name] = dict(first_ms=round(times[0]), then_ms=round(sorted(times[1:])[2]), kb=round(len(r.content) / 1000))
     d = c.get(f"/api/v1/telemetry/2025/1/{code}/{last}").json()
     out["last_lap_complete"], out["last_lap_length_m"] = d["complete"], d["length"]
-print("JSON" + json.dumps(out | dict(peak_mb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024))))
+print("JSON" + json.dumps(out | dict(peak_mb=peak_mb())))
 """
 
 

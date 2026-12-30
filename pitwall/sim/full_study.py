@@ -3,7 +3,6 @@
 Every race is simulated from its grid with parameters of earlier races only. Results: reports/twin_v7.json.
 """
 import json
-import resource
 import sys
 import time
 import warnings
@@ -16,6 +15,7 @@ from .. import planner, strategy
 from ..config import REPORTS, InputError, save_model
 from ..predict import fill_to, paired, softmax
 from ..season import entries, fit_order, strength
+from ..system import peak_mb
 from . import facts, full, title
 
 FILE = REPORTS / "twin_v7.json"
@@ -185,7 +185,7 @@ def speed():
     for n in (100, 1000, 10000):
         t = time.perf_counter()
         full.run(full.Race(p, *field_of(22), 78, "monaco", n, 1))
-        out.append(dict(races=n, laps=78, cars=22, seconds=round(time.perf_counter() - t, 2), peak_mb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)))
+        out.append(dict(races=n, laps=78, cars=22, seconds=round(time.perf_counter() - t, 2), peak_mb=peak_mb()))
         print(out[-1], flush=True)
     note(speed=dict(kind="measured", note="One core. Peak memory of the whole process, archive included", runs=out))
 

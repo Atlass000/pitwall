@@ -127,3 +127,8 @@ def test_the_late_correction_uses_only_the_lap_itself():
     np.testing.assert_array_equal(q[:2], p[:2])
     assert not q[:, 2].any() and (np.diff(q[1:, 1]) > 0).all()
     np.testing.assert_array_equal(q[:3], lift(p[:3], dict(X=x[:3], alive=alive[:3], order=d["order"][:3])))
+
+
+def test_the_memory_of_this_process_is_known_on_every_system():
+    from pitwall import system
+    assert 20 < system.peak_mb() < 100_000

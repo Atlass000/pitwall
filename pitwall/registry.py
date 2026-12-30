@@ -11,7 +11,7 @@ import contextlib
 import hashlib
 import json
 import os
-import subprocess
+import subprocess  # every call below has a fixed command and no shell  # nosec B404
 import sys
 import time
 from datetime import datetime, timezone
@@ -52,7 +52,8 @@ def _kept(name: str, version: int) -> Path:
 
 
 def _version(entry: dict[str, Any], number: int) -> dict[str, Any]:
-    return next(v for v in entry["versions"] if v["version"] == number)
+    found: dict[str, Any] = next(v for v in entry["versions"] if v["version"] == number)
+    return found
 
 
 def _switch(book: dict[str, Any], name: str, raw: bytes, number: int, why: str) -> None:
@@ -165,7 +166,7 @@ def verify() -> list[str]:
 def commit() -> str | None:
     """The commit of the code, or None outside a Git checkout."""
     try:
-        r = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=config.ROOT, capture_output=True, text=True, timeout=10, check=False)  # noqa: S607
+        r = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=config.ROOT, capture_output=True, text=True, timeout=10, check=False)  # noqa: S607  # a fixed command  # nosec B603 B607
         return r.stdout.strip() or None
     except (OSError, subprocess.TimeoutExpired):
         return None

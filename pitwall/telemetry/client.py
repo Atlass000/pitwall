@@ -118,7 +118,7 @@ def ask(url, timeout=90):
         raise ValueError("Only https is used outside this computer")
     r = Request(url, headers={"User-Agent": AGENT, "Accept": "application/json", "Accept-Encoding": "gzip"})  # noqa: S310 - checked above
     try:
-        with urlopen(r, timeout=timeout) as answer:  # noqa: S310 - checked above
+        with urlopen(r, timeout=timeout) as answer:  # noqa: S310 - checked above  # nosec B310
             if urlsplit(answer.url).hostname != urlsplit(url).hostname:
                 return 451, answer.headers, b"sent on to another site: " + answer.url.encode()[:200]
             body = answer.read()

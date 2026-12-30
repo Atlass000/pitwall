@@ -9,7 +9,7 @@ import platform
 import re
 import shutil
 import socket
-import subprocess
+import subprocess  # every call below has a fixed command and no shell  # nosec B404
 import sys
 import tomllib
 import urllib.request
@@ -50,7 +50,7 @@ def process_start(pid: int) -> str | None:
         except OSError:
             return None
         return None if fields[0] in "ZX" else Path("/proc/sys/kernel/random/boot_id").read_text().strip() + ":" + fields[19]
-    out = subprocess.run(["ps", "-o", "lstart=", "-p", str(int(pid))], capture_output=True, text=True, check=False)  # noqa: S603, S607 - a number and nothing else
+    out = subprocess.run(["ps", "-o", "lstart=", "-p", str(int(pid))], capture_output=True, text=True, check=False)  # noqa: S603, S607 - a number and nothing else  # nosec B603 B607
     return out.stdout.strip() or None
 
 
@@ -88,6 +88,19 @@ def memory() -> tuple[int, int]:
         return 0, 0
 
 
+def peak_mb() -> int:
+    """The most memory this process has held so far, in MB, or 0 if unknown."""
+    if sys.platform == "win32":
+        class Counters(ctypes.Structure):
+            _fields_ = [("size", ctypes.c_ulong), ("faults", ctypes.c_ulong), *[(n, ctypes.c_size_t) for n in ("peak", "now", "a", "b", "c", "d", "e", "f")]]
+        c, k = Counters(), ctypes.WinDLL("kernel32")
+        c.size, k.GetCurrentProcess.restype = ctypes.sizeof(c), ctypes.c_void_p
+        k.K32GetProcessMemoryInfo.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ulong]
+        return int(c.peak) >> 20 if k.K32GetProcessMemoryInfo(k.GetCurrentProcess(), ctypes.byref(c), c.size) else 0
+    import resource
+    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1 << (20 if sys.platform == "darwin" else 10)))
+
+
 # ---------------------------------------------------------------- hardware
 def cpu() -> str:
     try:
@@ -108,7 +121,7 @@ def gpus() -> list[dict[str, str]]:
     tool = shutil.which("nvidia-smi")
     if not tool:
         return []
-    ask = lambda *a: subprocess.run([tool, *a], capture_output=True, text=True, timeout=30, check=False).stdout  # noqa: S603 - fixed arguments
+    ask = lambda *a: subprocess.run([tool, *a], capture_output=True, text=True, timeout=30, check=False).stdout  # noqa: S603 - fixed arguments  # nosec B603
     try:
         cuda = re.search(r"CUDA (?:UMD )?Version:\s*([\d.]+)", ask())
         rows = [r.split(", ") for r in ask("--query-gpu=name,driver_version,memory.total,memory.free", "--format=csv,noheader").splitlines() if r.count(", ") == 3]
@@ -124,7 +137,7 @@ def venv_python() -> Path:
 def torch_build(python: str) -> dict[str, Any] | None:
     code = "import json, torch; print(json.dumps(dict(version=torch.__version__, cuda=torch.version.cuda, ready=torch.cuda.is_available())))"
     try:
-        r = subprocess.run([python, "-c", code], capture_output=True, text=True, timeout=180, check=False)  # noqa: S603 - our own Python and code
+        r = subprocess.run([python, "-c", code], capture_output=True, text=True, timeout=180, check=False)  # noqa: S603 - our own Python and code  # nosec B603
         return dict(json.loads(r.stdout.splitlines()[-1])) if r.returncode == 0 else None
     except (OSError, subprocess.TimeoutExpired, ValueError, IndexError):
         return None

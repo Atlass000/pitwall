@@ -5,7 +5,6 @@ Takes about ten minutes on one core. The comparison needs the private race store
 """
 import json
 import platform
-import resource
 import sys
 import time
 from dataclasses import fields
@@ -13,6 +12,7 @@ from dataclasses import fields
 import numpy as np
 
 from ..config import REPORTS, STORE
+from ..system import peak_mb
 from . import energy, race, track, vehicle
 
 FILE = REPORTS / "engineering_v7.json"
@@ -38,7 +38,7 @@ def lengths():
                 fastest_s=round(min(x["time_s"] for x in rows), 3), first_s=round(rows[0]["time_s"], 3), last_s=round(rows[-1]["time_s"], 3),
                 fuel_start_kg=round(r["fuel_start_kg"], 2), fuel_end_kg=round(rows[-1]["fuel_kg"], 2), checks=race.checks(r),
                 per_lap_last_20={k: float(f"{slope(k):.3g}") for k in ("time_s", "soc_end_mj", "tyre_rear_max_c", "disc_front_max_c", "battery_max_c")},
-                cpu_s=round(spent, 2), peak_memory_mb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)))
+                cpu_s=round(spent, 2), peak_memory_mb=peak_mb()))
             print(era, laps, out[-1]["total_s"], out[-1]["checks"]["ok"], out[-1]["cpu_s"], flush=True)
     return out
 
