@@ -63,7 +63,7 @@ def answer(season: int, rd: int) -> dict[str, Any]:
     call = nextrace.names()["circuit"] if history.DB.exists() else {}
     race = dict(season=season, round=rd, name=state.get("name"), circuit_id=state["circuit_id"], circuit=call.get(state["circuit_id"], state["circuit_id"]), race_utc=nextrace.stamp(start) if start else None, sprint=bool(state.get("sprint")), sessions=nextrace.listed(state.get("sessions")))
     return dict(race=race, forecast=f, facts=nextrace.listed(state.get("facts")), weather=state.get("weather"), sources=[*nextrace.listed(state.get("sources")), SOURCE],
-                locks=[{k: r[k] for k in ("seq", "stage", "made_utc", "sha256")} for r in chain], circuit_history=circuit_history(state["circuit_id"]) if history.DB.exists() else [], calendar=calendar(), note=" ".join(notes) or None)
+                locks=[{k: r[k] for k in ("seq", "stage", "made_utc", "sha256")} | dict(forecast=dict(drivers=[{k: d[k] for k in ("driver_id", "code", "win")} for d in r["forecast"]["drivers"]])) for r in chain], circuit_history=circuit_history(state["circuit_id"]) if history.DB.exists() else [], calendar=calendar(), note=" ".join(notes) or None)
 
 
 @router.get("", dependencies=[brief])
@@ -76,7 +76,20 @@ def following() -> dict[str, Any]:
 
 @router.get("/report", dependencies=[brief])
 def report() -> dict[str, Any]:
-    return dict(study=stored(), locks=nextrace.lock_scores() if history.DB.exists() else [])
+    r = stored() or {}
+    rows = {stage: by_stage(stage, periods, SHOWN) for stage, periods in r.get("stages", {}).items()}
+    later = {stage: by_stage(stage, periods, LATER) for stage, periods in r.get("stages", {}).items()}
+    return dict(note=r.get("note"), period=SHOWN, stages=rows, later=dict(period=LATER, stages=later), locks=dict(races=nextrace.lock_scores() if history.DB.exists() else [], stages={}), study=r or None)
+
+
+SHOWN, LATER = nextrace.PERIODS  # the first one decided whether the model is used
+MEASURES = ("nll", "top1", "podium", "points", "grid_inside")
+
+
+def by_stage(stage: str, periods: dict[str, Any], period: str) -> dict[str, Any]:
+    """One row for the page: the chosen model, and the difference to the simple rule of its stage."""
+    m = periods[period]["models"]["Model"]
+    return dict(races=m["races"], scores={k: m[k] for k in MEASURES if m.get(k) is not None}, vs_baseline=dict(name=nextrace.BASE[stage], nll=m["vs_baseline"]["nll"]))
 
 
 @shared(1)

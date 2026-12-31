@@ -116,7 +116,7 @@ function Facts({ list, f, gathered }: { list: Fact[]; f: Forecast | null; gather
 
 function WeatherPanel({ w, now, over }: { w: Weather | null; now: number; over: boolean }) {
   const r = w?.race, cell = (v: number | null | undefined, show: (v: number) => string, label: string) => v != null && <div><b>{show(v)}</b><span>{label}</span></div>
-  return <Panel title="Weather at race time" kind={r ? 'predicted' : undefined} note={w && r ? `This is the forecast of ${w.source}, not of Pitwall. It was read ${ago(w.read_utc, now)}.` : undefined}>
+  return <Panel title="Weather at race time" kind={r ? 'predicted' : undefined} note={w && r ? <>This is a forecast of the weather service, not of Pitwall. It was read {ago(w.read_utc, now)}. {/open-meteo/i.test(w.source) ? <Out name={w.source} url="https://open-meteo.com/" /> : w.source}</> : undefined}>
     {!r ? <p>{over ? 'No weather forecast was stored before this race.' : 'No weather forecast for the race yet. Weather services look only some days ahead.'}</p> : <div className="facts">{cell(r.rain_chance, chance, 'chance of rain')}{cell(r.rain_mm, (v) => `${v.toFixed(1)} mm`, 'rain expected')}{cell(r.air_c, (v) => `${Math.round(v)} °C`, 'air')}{cell(r.wind_ms, (v) => `${Math.round(3.6 * v)} km/h`, 'wind')}</div>}</Panel>
 }
 
@@ -140,7 +140,7 @@ const Winners = ({ list, circuit }: { list: Answer['circuit_history']; circuit: 
 const MEASURES: [Measure, string, (v: number) => string][] = [['top1', 'Favourite won', chance0], ['nll', 'Error, winner', (v) => v.toFixed(2)], ['podium', 'Error, podium', (v) => v.toFixed(3)], ['points', 'Error, points', (v) => v.toFixed(3)], ['grid_inside', 'Grid place in its range', chance0]]
 function Scores({ rows, label }: { rows: Score[]; label: string }) {
   const has = MEASURES.filter(([m]) => rows.some((r) => r.values[m])), against = rows.find((r) => r.against)?.against
-  return <Scroll><table className="stick" aria-label={label}><thead><tr><th>Stage</th><th>Races</th>{has.map(([m, name]) => <th key={m}>{name}</th>)}{against && <th>Winner error against {against.name}</th>}</tr></thead><tbody>{rows.map((r) => <tr key={r.stage}><td>{STAGES.find((s) => s.id === r.stage)!.name}</td><td>{r.races ?? '–'}</td>{has.map(([m, , show]) => { const v = r.values[m]; return <td key={m}>{!v ? '–' : <>{show(v.value)}{v.low != null && v.high != null && <span className="soft"> ({show(v.low)} to {show(v.high)})</span>}</>}</td> })}{against && <td>{!r.against ? '–' : <>{signed(r.against.mean)} <span className="soft">({signed(r.against.low)} to {signed(r.against.high)})</span></>}</td>}</tr>)}</tbody></table></Scroll>
+  return <Scroll><table className="stick" aria-label={label}><thead><tr><th>Stage</th><th>Races</th>{has.map(([m, name]) => <th key={m}>{name}</th>)}{against && <th>Winner error against the simple rule</th>}</tr></thead><tbody>{rows.map((r) => <tr key={r.stage}><td>{STAGES.find((s) => s.id === r.stage)!.name}</td><td>{r.races ?? '–'}</td>{has.map(([m, , show]) => { const v = r.values[m]; return <td key={m}>{!v ? '–' : <>{show(v.value)}{v.low != null && v.high != null && <span className="soft"> ({show(v.low)} to {show(v.high)})</span>}</>}</td> })}{against && <td>{!r.against ? '–' : <>{r.against.name}: {signed(r.against.mean)} <span className="soft">({signed(r.against.low)} to {signed(r.against.high)})</span></>}</td>}</tr>)}</tbody></table></Scroll>
 }
 /** How good such forecasts were. Data: /api/v1/next/report */
 function Record() {

@@ -261,7 +261,9 @@ def title(year, after, draws=2000, drift=.5, team_drift=.5, seed=3, out=(), mode
     tie = np.tile(np.array([sum(places[j].get(d, 0) * 10. ** (-3 * j) for j in places) for d in drivers]), (draws, 1))
     races = max(races_planned(year, after, last) - after, 0)
     events = [(scale(year) * (2 if year == 2014 and i == races - 1 else 1), True) for i in range(races)]
-    events += [(scale(year, True), False)] * int(left.sprint_race_date.notna().sum())
+    # The history has no sprint dates before 2024. Which races have a sprint was in the calendar, so the results table may say it.
+    sprints = int((left.sprint_race_date.notna() | left.id.isin(sources()[2].race_id)).sum())
+    events += [(scale(year, True), False)] * sprints
     for pts, main in events:
         key = np.where(rng.random((draws, k)) < (fail if main else fail / 3), -1e5, level) + rng.gumbel(size=(draws, k))
         rank = np.argsort(np.argsort(-key, 1), 1)
@@ -279,7 +281,7 @@ def title(year, after, draws=2000, drift=.5, team_drift=.5, seed=3, out=(), mode
     ct = np.stack([(total - now)[:, team_of == i].sum(1) + con.get(t, 0) for i, t in enumerate(teams)], 1)
     share = np.bincount((ct + rng.random(ct.shape) * 1e-6).argmax(1), minlength=len(teams)) / draws
     constructors = [dict(team=t, points=float(con.get(t, 0)), title=float(share[i]), mean=float(ct[:, i].mean()), low=float(np.percentile(ct[:, i], 5)), high=float(np.percentile(ct[:, i], 95))) for i, t in enumerate(teams)]
-    return dict(year=year, after=after, remaining=races, sprints_left=int(left.sprint_race_date.notna().sum()), max_points=best, kind="simulated", drivers=sorted(rows, key=lambda r: (-r["title"], -r["points"])), constructors=sorted(constructors, key=lambda r: (-r["title"], -r["points"])))
+    return dict(year=year, after=after, remaining=races, sprints_left=sprints, max_points=best, kind="simulated", drivers=sorted(rows, key=lambda r: (-r["title"], -r["points"])), constructors=sorted(constructors, key=lambda r: (-r["title"], -r["points"])))
 
 
 def gap_probability(points, available, beta):
