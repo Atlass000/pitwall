@@ -157,3 +157,29 @@ The history has no date of the sprint before 2024. The first run therefore took 
 `python -m pitwall.nextrace lock` writes the forecast of the moment into `local/next/{season}-{round}/locks.jsonl`. Each line holds the checksum of the line before it, and `score` checks the whole chain first. The chain shows changed, moved, added and removed lines. It cannot show that the last lines were cut off or that the whole file was written anew, and the time comes from the clock of the computer. Only a copy at a third party, for example a commit pushed before the race, proves the time.
 
 Scores of locks appear once the history release holds the result of the race. `pitwall/history.py` names one fixed release, so it must be raised first.
+
+# Amendment after the first reporting run: retirement inside the drawn races
+
+This part was written and committed after all scores above were known and before any score of the amendment. Rule 4 said that nothing is chosen again. This is the one exception, and it is named as such in the report.
+
+**Reason.** Coherence, seen on the page, not a score. For Bahrain 2027 one row said points 99% and retire 9%. Both cannot be true. The chance to retire came from its own model and the drawn races knew nothing of it.
+
+**Change.** In each drawn race every car may retire, with the chance of the retirement model. A retired car cannot win and gets no podium and no points. Win, podium, points and `retire` are all read from the same drawn races. So win + podium + points still add up to 1, 3 and 10, and for each car points + retire is at most 1.
+
+**Can a retired car score?** It can, if it is classified. In the history a car counts as retired when an accident or a fault stopped it. In 2004 to 2013 this happened 913 times, and 12 of these cars were among the first ten. That is about 1 in 75, so no exception is made: retired means no points. At least ten cars always reach the finish in a drawn race. If more would retire, the ones that were closest to staying in stay in. With ten cars or fewer in the race the points add up to the cars that finish.
+
+**Candidates**
+
+| Name | Retirement in the draw | The order model learns from |
+|---|---|---|
+| `first` | none, as in the first run. Only for comparison | all cars, retired ones at the end |
+| `whole` | full chance | the same model as `first`. It already contains part of the effect, so retirement may count twice |
+| `finishers` | full chance | only the cars that did not retire, so nothing counts twice |
+
+A scaled chance was considered and left out. The page would then show a retirement chance that is known to be too low, or two different ones.
+
+**Rules**
+1. Choice between `whole` and `finishers` on 2004 to 2013 only, one choice for all four stages: the lower log loss of the winner, as the mean of the four stages. If they are within 0.005, the lower top-ten Brier score. Inputs, depths and the early factor stay as chosen before.
+2. Then one reporting run on 2014 to 2022 and 2023 to 2026 with the chosen one and with `first` beside it. Both stay in the report.
+3. Coherence decides, not the score. The new version is used even if it is somewhat worse, and the text says so. Only if the 95% interval of the log loss difference to `first` lies above zero on 2014 to 2022 at any stage, `first` stays at all stages.
+4. The sentence about too high chances of points in `missing` follows from the report, as before: it appears if the highest bin says more than 3 percentage points more than what happened, over all races from 2014 to 2026.
