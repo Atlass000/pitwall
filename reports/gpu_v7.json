@@ -1,18 +1,21 @@
 {
- "created_utc": "2026-12-24T20:55:12.153608+00:00",
+ "created_utc": "2026-12-31T10:02:23.014513+00:00",
  "machine": {
-  "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
-  "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
-  "cores": 2,
-  "threads": 1,
-  "ram_mb": 8023,
-  "disk_free_gb": 32.1,
-  "python": "3.13.18",
+  "system": "Windows-11-10.0.26300-SP0",
+  "processor": "13th Gen Intel(R) Core(TM) i7-13620H",
+  "cores": 16,
+  "threads": 8,
+  "ram_mb": 16176,
+  "disk_free_gb": 201.8,
+  "python": "3.13.15",
   "torch": "2.16.0+cu132",
   "cuda_build": "13.2",
-  "cuda": false,
-  "driver": null,
-  "why_no_cuda": "PyTorch has CUDA, but no NVIDIA card answers. nvidia-smi was not found either, so there is no card or no driver."
+  "cuda": true,
+  "driver": "NVIDIA GeForce RTX 4060 Laptop GPU, 621.40, 8188 MiB, 1133 MiB, 3 %",
+  "card": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "vram_mb": 8187,
+  "vram_free_mb": 7106,
+  "cudnn": 92801
  },
  "data": "random numbers in the shape of 16 races of 78 laps and 22 cars",
  "procedure": "first step of each setting not timed, then three passes; inference after five laps of warm-up; median and 95th percentile",
@@ -25,22 +28,22 @@
    {
     "races_per_step": 1,
     "micro_batch": 1,
-    "ms_per_race": 79.85474,
-    "seconds_per_pass_of_46_races": 3.67332,
+    "ms_per_race": 23.44284,
+    "seconds_per_pass_of_46_races": 1.07837,
     "weights_changed": true
    },
    {
     "races_per_step": 4,
     "micro_batch": 4,
-    "ms_per_race": 32.50564,
-    "seconds_per_pass_of_46_races": 1.49526,
+    "ms_per_race": 11.66838,
+    "seconds_per_pass_of_46_races": 0.53675,
     "weights_changed": true
    },
    {
     "races_per_step": 16,
     "micro_batch": 16,
-    "ms_per_race": 25.28264,
-    "seconds_per_pass_of_46_races": 1.163,
+    "ms_per_race": 8.45497,
+    "seconds_per_pass_of_46_races": 0.38893,
     "weights_changed": true
    }
   ],
@@ -48,85 +51,173 @@
    {
     "laps": 78,
     "result": "ok",
-    "seconds_forward_backward_update": 0.06806,
-    "peak_ram_mb": 964,
+    "seconds_forward_backward_update": 0.0244,
+    "peak_ram_mb": 900,
     "peak_vram_mb": null
    },
    {
     "laps": 90,
     "result": "ok",
-    "seconds_forward_backward_update": 0.07279,
-    "peak_ram_mb": 964,
+    "seconds_forward_backward_update": 0.02255,
+    "peak_ram_mb": 900,
     "peak_vram_mb": null
    },
    {
     "laps": 100,
     "result": "ok",
-    "seconds_forward_backward_update": 0.0639,
-    "peak_ram_mb": 964,
+    "seconds_forward_backward_update": 0.02625,
+    "peak_ram_mb": 900,
     "peak_vram_mb": null
    },
    {
     "laps": 150,
     "result": "ok",
-    "seconds_forward_backward_update": 0.09268,
-    "peak_ram_mb": 964,
+    "seconds_forward_backward_update": 0.03697,
+    "peak_ram_mb": 900,
     "peak_vram_mb": null
    },
    {
     "laps": 300,
     "result": "ok",
-    "seconds_forward_backward_update": 0.16826,
-    "peak_ram_mb": 964,
+    "seconds_forward_backward_update": 0.06871,
+    "peak_ram_mb": 900,
     "peak_vram_mb": null
    },
    {
     "laps": 600,
     "result": "ok",
-    "seconds_forward_backward_update": 0.36379,
-    "peak_ram_mb": 964,
+    "seconds_forward_backward_update": 0.16751,
+    "peak_ram_mb": 900,
     "peak_vram_mb": null
    },
    {
     "laps": 1200,
     "result": "ok",
-    "seconds_forward_backward_update": 0.86128,
-    "peak_ram_mb": 964,
+    "seconds_forward_backward_update": 0.30434,
+    "peak_ram_mb": 920,
     "peak_vram_mb": null
    },
    {
     "laps": 2400,
     "result": "ok",
-    "seconds_forward_backward_update": 2.33456,
-    "peak_ram_mb": 1107,
+    "seconds_forward_backward_update": 0.7876,
+    "peak_ram_mb": 1061,
     "peak_vram_mb": null
    }
   ],
-  "peak_ram_mb": 963,
+  "peak_ram_mb": 900,
   "peak_vram_mb": null,
   "inference": {
-   "ms_per_lap_median": 0.41276,
-   "ms_per_lap_p95": 4.59857,
-   "ms_whole_race_lap_by_lap": 68.03973,
-   "ms_whole_race_at_once": 13.2585,
+   "ms_per_lap_median": 0.3891,
+   "ms_per_lap_p95": 0.48282,
+   "ms_whole_race_lap_by_lap": 32.1673,
+   "ms_whole_race_at_once": 3.46155,
    "networks": 1
   },
   "live_path": {
-   "ms_per_lap_median": 7.20781,
-   "ms_per_lap_p95": 11.47643,
-   "ms_whole_race": 543.3278,
+   "ms_per_lap_median": 3.19,
+   "ms_per_lap_p95": 3.89193,
+   "ms_whole_race": 251.7464,
    "networks": 3
   },
   "longest_race_tried": 2400
  },
  "gpu": {
-  "status": "BLOCKED",
-  "evidence": {
-   "torch_cuda_is_available": false,
-   "cuda_build": "13.2",
-   "nvidia_smi": null,
-   "reason": "PyTorch has CUDA, but no NVIDIA card answers. nvidia-smi was not found either, so there is no card or no driver."
+  "status": "measured",
+  "hidden": 32,
+  "laps": 78,
+  "cars": 22,
+  "training": [
+   {
+    "races_per_step": 1,
+    "micro_batch": 1,
+    "ms_per_race": 33.82281,
+    "seconds_per_pass_of_46_races": 1.55585,
+    "weights_changed": true
+   },
+   {
+    "races_per_step": 4,
+    "micro_batch": 4,
+    "ms_per_race": 3.27436,
+    "seconds_per_pass_of_46_races": 0.15062,
+    "weights_changed": true
+   },
+   {
+    "races_per_step": 16,
+    "micro_batch": 16,
+    "ms_per_race": 1.43464,
+    "seconds_per_pass_of_46_races": 0.06599,
+    "weights_changed": true
+   }
+  ],
+  "lengths": [
+   {
+    "laps": 78,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.01057,
+    "peak_ram_mb": 1951,
+    "peak_vram_mb": 10
+   },
+   {
+    "laps": 90,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.01095,
+    "peak_ram_mb": 1951,
+    "peak_vram_mb": 11
+   },
+   {
+    "laps": 100,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.01396,
+    "peak_ram_mb": 1952,
+    "peak_vram_mb": 11
+   },
+   {
+    "laps": 150,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.01373,
+    "peak_ram_mb": 1952,
+    "peak_vram_mb": 14
+   },
+   {
+    "laps": 300,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.0185,
+    "peak_ram_mb": 1954,
+    "peak_vram_mb": 28
+   },
+   {
+    "laps": 600,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.01584,
+    "peak_ram_mb": 1957,
+    "peak_vram_mb": 55
+   },
+   {
+    "laps": 1200,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.03048,
+    "peak_ram_mb": 1963,
+    "peak_vram_mb": 111
+   },
+   {
+    "laps": 2400,
+    "result": "ok",
+    "seconds_forward_backward_update": 0.02471,
+    "peak_ram_mb": 1973,
+    "peak_vram_mb": 223
+   }
+  ],
+  "peak_ram_mb": 1856,
+  "peak_vram_mb": 115,
+  "inference": {
+   "ms_per_lap_median": 1.1523,
+   "ms_per_lap_p95": 1.44977,
+   "ms_whole_race_lap_by_lap": 156.7992,
+   "ms_whole_race_at_once": 1.21875,
+   "networks": 1
   },
-  "resume": "On a computer with an NVIDIA card: python -m pitwall.train --check, then python -m pitwall.train --benchmark"
+  "longest_race_tried": 2400,
+  "largest_difference_to_cpu": 0.0004
  }
 }

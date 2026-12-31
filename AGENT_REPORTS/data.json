@@ -96,8 +96,8 @@
     "python -m pytest -q tests/test_telemetry.py"
    ],
    "results": "16 of 16 tables equal. 78 laps x 20 cars: 6 s, 305 MB",
-   "limitations": "Synthetic samples",
-   "next": "Repeat with a real race"
+   "limitations": "One real race, Monaco 2025: 1,423 of 1,423 finished laps whole",
+   "next": "More races"
   },
   {
    "id": "D-5",

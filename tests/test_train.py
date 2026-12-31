@@ -119,3 +119,19 @@ def test_the_card_trains_and_agrees_with_the_processor():
     out, model, d = train.measure("cuda", 32, passes=1, lengths=(78, 150))
     assert out["status"] == "measured" and out["longest_race_tried"] == 150 and out["peak_vram_mb"] > 0
     assert all(r["weights_changed"] for r in out["training"]) and train.agreement(model, d) < 1e-3
+
+
+def test_an_overflow_in_half_precision_repeats_the_step():
+    """Seen on the first real card: the first steps were left out while the learning rate went on."""
+    races, ends = [train.fake(12, 6, seed=i) for i in range(2)], []
+    for scale in (1., 2. ** 127):  # the second one overflows until it has been lowered
+        model = sequence.SequenceNet(hidden=8, seeds=(1,))
+        model.mean, model.std = np.zeros(23, np.float32), np.ones(23, np.float32)
+        t = train.Trainer(model, "cpu", races=2, steps=10)
+        t.scaler = torch.amp.GradScaler("cpu", init_scale=scale, backoff_factor=2. ** -20)
+        t.net.eval()  # without dropout, which would draw other numbers in the repeated step
+        loss, norm = t.update(races)
+        assert np.isfinite(loss) and np.isfinite(norm) and t.sched.last_epoch == 1
+        ends.append((t.repeated, torch.cat([p.detach().ravel() for p in t.net.parameters()])))
+    assert ends[0][0] == 0 and ends[1][0] > 0
+    assert torch.allclose(ends[0][1], ends[1][1], atol=1e-6)

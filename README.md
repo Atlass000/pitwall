@@ -70,7 +70,7 @@ python -m unittest           original V4 tests
 cd web && npm ci && npm run build
 ```
 
-Training uses CUDA with mixed precision when PyTorch can see a GPU. The default Windows package is CPU only, and the full study takes about 5 minutes on two CPU cores. `SETUP.cmd gpu` installs the NVIDIA build. **No NVIDIA card has run this code yet.**
+Training uses CUDA with mixed precision when PyTorch can see a GPU. The default Windows package is CPU only, and the full study takes about 5 minutes on two CPU cores. `SETUP.cmd gpu` installs the NVIDIA build. It ran on an RTX 4060 Laptop on 31 December 2026: [measurements](docs/GPU_BENCHMARK_REPORT.md).
 
 ## Where things are
 

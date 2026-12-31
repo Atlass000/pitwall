@@ -24,8 +24,15 @@ type Item = { season: number; round: number; race: string; code: string; lap_num
 type Tel = { code: string; lap: number; lap_time: number; t: number[]; length: number; distance: number[]; speed: number[]; throttle: number[]; brake: (number | null)[]; gear: number[]; rpm: number[]; x: number[]; y: number[]; note: string }
 export function TelemetryView() {
   const list = useApi<Item[]>('/telemetry')
-  const [a, setA] = useState(''), [b, setB] = useState(''), [hover, setHover] = useState<number | null>(null), [zoom, setZoom] = useState<[number, number]>([0, 100])
-  const items = useMemo(() => [...(list.data ?? [])].sort((p, q) => p.lap_duration - q.lap_duration), [list.data])
+  const [race, setRace] = useState(''), [a, setA] = useState(''), [b, setB] = useState(''), [hover, setHover] = useState<number | null>(null), [zoom, setZoom] = useState<[number, number]>([0, 100])
+  // Laps of different circuits cannot be compared, so one race is chosen first: the one with the most laps.
+  const races = useMemo(() => {
+    const by = new Map<string, Item[]>()
+    for (const i of list.data ?? []) by.set(`${i.season}/${i.round}`, [...(by.get(`${i.season}/${i.round}`) ?? []), i])
+    return [...by.entries()].sort((p, q) => q[1].length - p[1].length)
+  }, [list.data])
+  const chosen = race || races[0]?.[0]
+  const items = useMemo(() => [...(races.find(([k]) => k === chosen)?.[1] ?? [])].sort((p, q) => p.lap_duration - q.lap_duration), [races, chosen])
   const id = (i: Item) => `${i.season}/${i.round}/${i.code}/${i.lap_number}`
   const A = a || (items[0] && id(items[0])), B = b || (items[0] && id(items.find((i) => i.code !== items[0].code) ?? items[0]))
   const one = useApi<Tel>(A ? '/telemetry/' + A : null), two = useApi<Tel>(B ? '/telemetry/' + B : null)
@@ -43,9 +50,9 @@ export function TelemetryView() {
   const make = (f: 'speed' | 'throttle' | 'brake' | 'gear' | 'rpm'): Series[] => [p && { name: `${p.code} lap ${p.lap}`, color: COLOURS[0], points: p.distance.map((s, k) => [s, p[f][k]] as [number, number | null]) }, q && { name: `${q.code} lap ${q.lap}`, color: COLOURS[1], points: q.distance.map((s, k) => [(s / q.length) * end, q[f][k]] as [number, number | null]) }].filter((s): s is Series => !!s).map((s) => ({ ...s, points: s.points.filter(([x]) => x >= view[0] && x <= view[1]) }))
   const chart = (title: string, series: Series[], format: (v: number) => string, y?: [number, number], h = 130, step = false) => <div><h3>{title}</h3><Lines series={series} x={view} y={y} height={h} xLabel="Distance in metres" format={format} xFormat={(v) => String(Math.round(v))} label={title} hover={hover} onHover={setHover} step={step} zero={title.startsWith('Time')} /></div>
   const delta: Series[] = p && q ? [{ name: 'delta', color: 'var(--measured)', points: Array.from({ length: 160 }, (_, k) => { const v = view[0] + (k / 159) * (view[1] - view[0]); return [v, at(q, v, 't') - at(p, v, 't')] }) }] : []
-  return <><div className="bar"><Pick label="First lap" value={A} options={opts} onChange={setA} /><Pick label="Second lap" value={B} options={opts} onChange={setB} />
+  return <><div className="bar"><Pick label="Recorded race" value={chosen} options={races.map(([k, v]) => [k, `${v[0].race} ${v[0].season}`])} onChange={(v) => { setRace(v); setA(''); setB(''); setHover(null) }} /><Pick label="First lap" value={A} options={opts} onChange={setA} /><Pick label="Second lap" value={B} options={opts} onChange={setB} />
       <label className="field" style={{ width: 190 }}>Zoom from {zoom[0]}%<input type="range" min={0} max={90} step={5} value={zoom[0]} onChange={(e) => setZoom([+e.target.value, Math.max(zoom[1], +e.target.value + 10)])} /></label><label className="field" style={{ width: 190 }}>Zoom to {zoom[1]}%<input type="range" min={10} max={100} step={5} value={zoom[1]} onChange={(e) => setZoom([Math.min(zoom[0], +e.target.value - 10), +e.target.value])} /></label></div>
-    <p className="note">The archive holds one five-minute window: laps 11 to 13 of the 2025 Australian Grand Prix, on a drying track. That is enough to compare laps but not to learn driving styles. The driver fingerprint uses lap and sector times instead.</p>
+    <p className="note">{chosen === '2025/1' ? 'Only five minutes of this race are stored: laps 11 to 13, on a drying track. ' : ''}Enough to compare laps, but not to learn driving styles: one race cannot separate the driver from the car. The driver fingerprint uses lap and sector times instead.</p>
     {!p || !q ? <State error={one.error ?? two.error} what="Loading telemetry" /> : <div className="race">
       <Panel title="Speed around the lap" kind="measured" note={`${p.code} lap ${p.lap}. ${p.note}`}><TrackMap d={p} at={hover} /></Panel>
       <Panel title={`${p.code} against ${q.code}`} kind="measured"><Legend series={make('speed')} />

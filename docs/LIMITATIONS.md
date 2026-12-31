@@ -3,7 +3,7 @@
 - **Replay, not live.** Snapshots are rebuilt from archived lap times. The archive does not record when each value first became public, so real live forecasts could be slightly worse.
 - **Small sample for the live forecast.** 46 training races and 47 test races. One unusual race moves a season average. The forecasts before the start use history back to 1996 and do not have this problem.
 - **Tyre compounds, pit records, weather and race control cover 2025 and 2026 only.** Forecast models therefore use none of them. Tyre age is known for all seasons.
-- **Telemetry is five minutes of one race**, 40 whole laps of Melbourne 2025. No braking style or tyre temperature model can be learned from it. The driver fingerprint uses lap and sector times only, and it is not shown to move with a driver to another car.
+- **Telemetry is one whole race**, Monaco 2025, **and five minutes of Melbourne 2025**. No braking style or tyre temperature model can be learned from it. The driver fingerprint uses lap and sector times only, and it is not shown to move with a driver to another car.
 - **Only races are in the lap archive.** No practice, qualifying or sprint timing.
 - **Known faults in the source data** are listed in DECISIONS.md and on the Data coverage page. The recorded tyre age is one lap too high after a stop in six races, which the pages correct. The stored tables were not repaired, because published models and studies used them.
 - **Miami 2025, laps 2 to 24** come from Jolpica. Lap times are recorded, start times are reconstructed.
@@ -19,4 +19,5 @@
 - **Results after the flag** (disqualifications, penalties) cannot be forecast from timing.
 - **Slow under full load.** With six readers who never pause on two cores, half of all simulations take longer than 2.5 s. When other programs use the computer too, it was 10 s.
 - **Tested on GitHub's computers only** ([run](https://github.com/Atlass000/pitwall/actions/runs/52782134760)): the Windows setup files, the Docker image, and the race pages in Firefox and WebKit, on invented races. WebKit on Windows is not Safari on a Mac.
-- **Not tested:** any NVIDIA card, screen readers, and every download from a real provider.
+- **Tried once on the owner's computer:** training on an RTX 4060 Laptop and the telemetry of one race from OpenF1. Both on 31 December 2026.
+- **Not tested:** other graphics cards, screen readers, and downloads from Jolpica in this version.

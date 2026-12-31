@@ -37,13 +37,13 @@
 | Strategy | Not shown to beat one stop at half distance. Needs a clean test in 2027 |
 | Driver fingerprint | Only eight pairs after a team change. Mostly the car |
 | Engineering | 4 to 8% slower than reality at Monaco, 14 to 15% at Melbourne. No measured car data |
-| Browsers | Only Chromium |
-| Security | LightGBM has a published flaw without a fix. CodeQL has not seen this version |
-| Installation | The `.cmd` files have not run on Windows |
+| Browsers | Only Chromium at the time. Firefox and WebKit since 7.1 |
+| Security | LightGBM has a published flaw without a fix. Since 7.1 the app no longer installs it, and CodeQL has checked the code |
+| Installation | The `.cmd` files had not run on Windows. They have since 7.1, on GitHub and on the owner's computer |
 
 ## What is blocked
 
-No NVIDIA card has run this code. `RUN_BENCHMARKS.cmd` on the owner's computer closes this. All blocked points with evidence and the way on: [BLOCKERS.md](../BLOCKERS.md).
+Nothing since 31 December 2026. When version 7.0 was accepted, no NVIDIA card had run this code. It has now, see [GPU_BENCHMARK_REPORT.md](GPU_BENCHMARK_REPORT.md). What is still open with evidence and the way on: [BLOCKERS.md](../BLOCKERS.md).
 
 ## What was asked for and not done
 

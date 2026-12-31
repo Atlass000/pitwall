@@ -192,7 +192,7 @@
    "dependencies": [
     "ML-09"
    ],
-   "status": "BLOCKED",
+   "status": "TESTED",
    "acceptance": "Real forward, backward, update and inference on CUDA",
    "files": [
     "reports/gpu_v7.json"
@@ -203,9 +203,9 @@
    "tests": [
     "tests/test_train.py"
    ],
-   "results": "",
-   "limitations": "No NVIDIA card here",
-   "next": "Run on the owner's PC"
+   "results": "Ran on the owner's computer, 31 December 2026. 10 of 10 training tests passed there",
+   "limitations": "One laptop card. The network is small, so the gain is small",
+   "next": ""
   },
   {
    "id": "ML-11",

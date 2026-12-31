@@ -20,7 +20,7 @@
 | `BACKUP` | Veriyi ve modelleri `local\backups` içine yedekler. Geri yükleme: `BACKUP.cmd restore DOSYA` |
 | `EXPORT_RELEASE` | Yayın ZIP dosyasını oluşturur ve sınar |
 
-**Ekran kartı (isteğe bağlı).** NVIDIA kartıyla eğitim için `SETUP.cmd gpu` çalıştırın, yaklaşık 3 GB indirir. Bu yol gerçek bir kartta denenmedi. Olmazsa [pytorch.org](https://pytorch.org/get-started/locally/) sayfasındaki komutu `.venv\Scripts\python.exe -m` ile başlatarak kullanın.
+**Ekran kartı (isteğe bağlı).** NVIDIA kartıyla eğitim için `SETUP.cmd gpu` çalıştırın, yaklaşık 3 GB indirir. RTX 4060 Laptop kartta denendi (31 Aralık 2026). Olmazsa [pytorch.org](https://pytorch.org/get-started/locally/) sayfasındaki komutu `.venv\Scripts\python.exe -m` ile başlatarak kullanın.
 
 **Sorun olursa**
 - "Python bulunamadı": Python'u kurun, dosyayı yeniden açın.
@@ -41,7 +41,7 @@
 
 The table above lists the other files. `UPDATE_DATA` and `DOWNLOAD_TELEMETRY` show the size and ask first. `TRAIN_MODELS` trains an experiment and never replaces the dashboard's model. `BACKUP.cmd restore FILE` restores a backup and keeps what was there. Logs are in `local\logs`. Exit codes: 0 done, 1 failed, 2 not agreed or wrong option, 3 stopped early (run it again), 130 stopped by you.
 
-**Graphics card, optional.** `SETUP.cmd gpu` installs the NVIDIA build of PyTorch, about 3 GB. It has not been tried on a real card. If it fails, use the command from [pytorch.org](https://pytorch.org/get-started/locally/) with `.venv\Scripts\python.exe -m` in front.
+**Graphics card, optional.** `SETUP.cmd gpu` installs the NVIDIA build of PyTorch, about 3 GB. It was tried on an RTX 4060 Laptop on 31 December 2026. If it fails, use the command from [pytorch.org](https://pytorch.org/get-started/locally/) with `.venv\Scripts\python.exe -m` in front.
 
 **Linux and macOS:** `python -m pitwall.launcher setup`, then `start` and `stop`. **Docker:** `docker compose up --build`, with your `local` folder next to the file.
 
