@@ -22,6 +22,8 @@ Done on 31 December 2026 by an auditor who wrote none of the code. Branch `v72/a
 
 `nextrace.news` then removes the driver, and `python -m pitwall.weekend` locks that forecast by itself. To repeat it: `news.judge([news.item(feed, title, link, when, read)], race, entries, known)` with a time on the Saturday before the race.
 
+> **Fixed** on `v72/weekend`, commit `ebd66e1`. The whole sentence has to fit one of a few forms, with the driver as subject and this race as object. In addition one report alone takes nobody out: a second source, an official one or the OpenF1 driver list has to confirm it. All seven headlines are tests.
+
 **H2. A withdrawn penalty mostly stays.** `pitwall/news.py`, `CLEAR`, line 265, and `clears`, line 323. First came "Norris handed five-place grid penalty for Bahrain Grand Prix", then a later title. "Rescinded" removed the penalty. These nine did not, and the penalty stayed usable:
 - Norris penalty overturned on appeal
 - Norris penalty reversed
@@ -37,6 +39,8 @@ Done on 31 December 2026 by an auditor who wrote none of the code. Branch `v72/a
 
 With the default setting only the FIA news feed is read, so H1 and H2 will be rare. They matter as soon as the owner adds a feed.
 
+> **Fixed** on `v72/weekend`, commit `ebd66e1`. The word appeal no longer counts as doubt. Words that take something back are looked for in each part of the sentence alone, and also without the word penalty ("reinstated", "keeps front row"). A lost or planned appeal removes nothing. All nine headlines and four about a driver who is fit again are tests. A report still does not remove an official fact.
+
 ### Medium
 
 **M1. Other invented facts.** Same file, `penalty` (line 341) and `stand_in` (line 376). Usable, but wrong for this race:
@@ -45,6 +49,8 @@ With the default setting only the FIA news feed is read, so H1 and H2 will be ra
 - "Perez given five-place grid penalty in Bahrain GP simulator race"
 - "Doohan replaces Gasly in Alpine simulator role ahead of Bahrain"
 - "Verstappen will replace Norris at top of Bahrain drivers' market"
+
+> **Fixed** on `v72/weekend`, commit `ebd66e1`. None of the six fits a form, and suspended, next race, simulator and market are warning words. All six are tests.
 
 **M2. One bad value stops the whole reading.** `pitwall/weekend.py` lines 191, 198, 235 to 238 and 405, and `pitwall/news.py` line 124. The checks of an answer do not look at dates or at the type of numbers. The program then ends with a Python error. No state is written, the other sources are lost and no lock is made. The contract says that a failed source changes nothing. The old state does stay whole. Repeated with the invented provider of `tests/test_weekend.py`:
 
@@ -56,7 +62,11 @@ With the default setting only the FIA news feed is read, so H1 and H2 will be ra
 | Open-Meteo rain chance "high" | TypeError |
 | One feed item dated `0001-01-01T00:00:00+14:00` | OverflowError |
 
+> **Fixed** on `v72/weekend`, commit `ebd66e1`. Each row of an answer is checked alone. A bad row is left out and noted, an answer without a good row counts as a failure of its source, and earlier data stay. Every part of the reading is guarded. All five cases of the table and more are tests. A driver list with a lost row no longer changes the entry list.
+
 **M3. A small feed can hold the program for minutes.** `pitwall/news.py`, `plain`, lines 96 to 102. The time grows with the square of the number of `<` signs, and the title is cleaned before its length is checked. A title of `&lt;` repeated 10,000, 20,000 and 40,000 times took 0.04, 0.18 and 0.86 seconds. The last feed has 160 kB, and 2 MB are allowed. Two million signs given directly to `plain` did not finish in about 100 seconds.
+
+> **Fixed** on `v72/weekend`, commit `ebd66e1`. A title is cut to 2,000 signs before it is cleaned, and the patterns for markup are linear. Two million signs take under 0.01 seconds, and a feed of 1.9 MB took 0.1 seconds.
 
 **M4. An older F1DB release can replace a newer one.** `pitwall/history.py`, `newest`, lines 81 to 84. Only the list of races is compared, not the results. F1DB lists races before they are run, and missing results of the newest season pass the check of the totals. A release made without the results of the last ten races of 2026 was accepted: 27,577 result rows replaced 27,797. The text of the function says that the new tables must "hold at least the same races". Races without results pass that.
 **Fixed.** A release is refused when its number is older, or when a stored race loses its results, qualifying or sprint. Tested with invented releases.
@@ -71,11 +81,13 @@ With the default setting only the FIA news feed is read, so H1 and H2 will be ra
 ### Low
 
 - **L1. Impossible values pass.** `weekend.py` lines 181 and 198. A rain chance of 300%, an air temperature of 900 degrees and place -1 were stored. When OpenF1 sends each row twice, practice has 44 rows for 22 cars.
+  - **Fixed** on `v72/weekend`, commit `ebd66e1`. Impossible weather values, places and lap counts are left out and noted. Equal rows count once. A table that names a driver or a place twice with different values is refused.
 - **L2. Lock against a wrong start.** `nextrace.lock`, line 936, trusts the start in `state.json`. With the start moved a day, a lock after the planned start was accepted. `score` compares with the official start, so such a lock is not scored. Nothing says so at the time.
 - **L3. Text of the locks.** The page says "a later change would show". The protocol rightly adds that a rewritten file or cut last lines do not show. The page should say it too.
 - **L4. Damaged state.** `nextrace.finished`, line 594, ends with AttributeError when `results` is a list. Other wrong shapes that were tried were handled.
 - **L5. Finishing order as a tie-break.** `nextrace.py` line 150. Cars without a qualifying place are ranked in finishing order. Ordered by name instead, 7 of 13,289 rows changed. The effect on the scores is below what was measured here.
 - **L6. Monaco.** Sources disagree on sprint qualifying. The Formula 1 page fits 16:30 local time, which the file has. Motorsport.com gives 17:00. The file does not say so.
+  - **Fixed** on `v72/weekend`, commit `ebd66e1`. The season file has a note on Monaco and, for the same reason, on Qatar. It is shown in the notes of the weekend.
 - **L7. Live at 1440 pixels.** The column "Top ten" is outside the table and needs scrolling. On a phone "Podium" is hidden too.
 
 ## Fresh headlines
@@ -124,4 +136,4 @@ The headlines under H2 and some under H1 and M1 were written later, after readin
 - Access through a reverse proxy on the same computer. Without a forwarded address everybody would look local there.
 - A whole race at real speed. The full test suite was not run.
 
-`tests/test_audit_v72.py` holds 32 tests of what is right today. The findings have no tests, because those would fail.
+`tests/test_audit_v72.py` holds 32 tests of what is right today. The findings had no tests, because those would fail. Those of the findings marked as fixed are in `tests/test_weekend.py`. One test here was changed with H1: an absence needs two reports now.

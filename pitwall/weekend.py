@@ -71,7 +71,8 @@ def load(season: int, rd: int) -> State | None:
     """The stored state, or None. A damaged file counts as none, and the next run writes a new one."""
     try:
         s = json.loads((folder(season, rd) / "state.json").read_text(encoding="utf8"))
-        return s if s["season"] == season and s["round"] == rd else None
+        shape = dict(sessions=list, entries=list, results=dict, facts=list, sources=list, results_read=dict, session_keys=dict, lineup=list)
+        return s if s["season"] == season and s["round"] == rd and all(isinstance(s.get(k), t) for k, t in shape.items()) else None
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -110,7 +111,7 @@ def drivers_known(store: str, season: int) -> tuple[dict[str, tuple[str, str]], 
 
 def identify(number: int | None, code: str | None, name: str | None, entries: list[dict[str, Any]], season: int) -> dict[str, Any] | None:
     """The driver behind a number, a code and a name. Somebody new gets an id in the style of F1DB. Never guessed from the number alone."""
-    if not name:
+    if not name or not news.slug(name):
         return None
     last = news.surname(name)
     for e in entries:
@@ -129,12 +130,14 @@ def team_of(name: str | None, teams: list[str]) -> str | None:
 class Desk:
     """Asks the providers, keeps every answer, and writes down how each of them did. After a failure or a refusal a provider is left alone for this run."""
 
-    def __init__(self, now: datetime, old: State | None, client: Client | None, say: Callable[[str], None]):
-        self.now, self.say = now, say
+    def __init__(self, now: datetime, old: State | None, client: Client | None, say: Callable[[str], None], notes: list[str] | None = None):
+        self.now, self.say, self.notes = now, say, [] if notes is None else notes
         self.client = client or Client(RAW, say=say)  # the pace is shared with the collector, so that both together keep the limits
         self.before = {s["name"]: s for s in (old or {}).get("sources", ())}
         self.report: dict[str, dict[str, Any]] = {}
         self.down: set[str] = set()
+        self.left_out = 0  # rows that could not be used
+        self.unclear: set[str] = set()  # answered, but something in it could not be used
 
     def note(self, name: str, url: str, state: str, note: str = "") -> None:
         kept = self.before.get(name, {}).get("read_utc")
@@ -149,6 +152,7 @@ class Desk:
             return None
         if source == "meteo":  # not one of the collector's sources, so its limit is set here
             self.client.paces.setdefault("meteo", Pace(GENTLE if url.startswith("https://") else None, None, self.client.clock, self.client.sleep))
+        good = "failed" if source in self.unclear else "ok"
         try:
             body, data, facts = self.client.get(source, url, check)
         except Trouble as e:
@@ -159,19 +163,74 @@ class Desk:
             elif name not in self.report:
                 self.note(name, home, "ok", "")
             return None
+        except Exception as e:  # for example an answer nested so deeply that it cannot be read
+            self.broken(source, f"the answer could not be understood ({type(e).__name__})")
+            return None
         archive.save(NEXT / "raw", source, url, body, **facts)  # the same form as the archive of races, but apart from it: the database is built from every answer in there
-        self.note(name, home, "ok", CREDIT if source == "meteo" else "")
+        if good == "ok":
+            self.note(name, home, "ok", CREDIT if source == "meteo" else "")
         return data
+
+    def broken(self, source: str, why: str) -> None:
+        """An answer that arrived and cannot be used counts as a failure of its source, and the earlier data stay."""
+        name, home = dict(open=("OpenF1", "https://openf1.org"), jol=("Jolpica", "https://api.jolpi.ca/ergast/f1/"), meteo=("Open-Meteo", "https://open-meteo.com/"))[source]
+        self.unclear.add(source)
+        self.note(name, home, "failed", why)
+        self.say(f"  {name}: {why}")
+
+    def safely(self, source: str, what: str, work: Callable[[], Any], other: Any) -> Any:
+        """One part of the reading. Whatever goes wrong inside stays inside, so the other sources and the state are not lost."""
+        try:
+            return work()
+        except Exception as e:
+            self.broken(source, f"the {what} could not be understood ({type(e).__name__})")
+            return other
+
+    def good(self, source: str, what: str, rows: list[Any], wrong: Callable[[Any], str | None]) -> list[Any]:
+        """The rows in the right form, each once. What is left out is counted in the notes."""
+        out, seen, bad, twice = [], set(), 0, 0
+        for r in rows:
+            try:
+                error, key = wrong(r), json.dumps(r, sort_keys=True)
+            except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+                error, key = "not in the right form", ""
+            if error:
+                bad += 1
+            elif key in seen:
+                twice += 1
+            else:
+                seen.add(key)
+                out.append(r)
+        self.left_out += bad
+        if bad:
+            self.notes.append(f"{NAME[source]}: {bad} of {len(rows)} rows of the {what} are not in the right form or impossible. They are left out.")
+        if twice:
+            self.notes.append(f"{NAME[source]}: {twice} rows of the {what} were sent twice. Each counts once.")
+        if rows and not out:
+            self.broken(source, f"no row of the {what} is in the right form")
+        return out
 
     def open(self, endpoint: str, **query: int) -> list[dict[str, Any]] | None:
         text = {k: str(v) for k, v in query.items()}
-        check = (lambda d: schema.wrong(endpoint, text, d)) if endpoint in schema.FIELDS else (lambda d: wrong_result(d, query.get("session_key")))
-        return self.get("open", archive.link("open", endpoint, query), check)
+
+        def wrong(r: Any) -> str | None:
+            if endpoint == "sessions" and not schema.wrong(endpoint, text, [r]):
+                begin, end, middle = archive.when(r["date_start"]), archive.when(r["date_end"]), datetime(query["year"], 7, 1, tzinfo=timezone.utc).timestamp()
+                return None if abs(begin - middle) < 220 * 86400 and 0 < end - begin < 86400 else "an impossible time"
+            return schema.wrong(endpoint, text, [r]) if endpoint in schema.FIELDS else wrong_result([r], query.get("session_key"))
+        data = self.get("open", archive.link("open", endpoint, query), lambda d: None if isinstance(d, list) else "not a list of records")
+        return None if data is None else self.good("open", endpoint.replace("_", " "), data, wrong)
 
     def jolpica(self, path: str) -> list[dict[str, Any]] | None:
         query = dict(limit=100, offset=0)
         data = self.get("jol", archive.link("jol", path, query), lambda d: wrong_races({k: str(v) for k, v in query.items()}, d))
-        return data["MRData"]["RaceTable"]["Races"] if data else None
+        if not data:
+            return None
+        year = path.split("/")[0]
+        return self.good("jol", "races", data["MRData"]["RaceTable"]["Races"], lambda r: None if int(r["round"]) > 0 and str(datetime.strptime(r["date"], "%Y-%m-%d").year) == year and isinstance(r["Circuit"].get("circuitId", ""), str) else "an impossible date")
+
+
+NAME = dict(open="OpenF1", jol="Jolpica", meteo="Open-Meteo")
 
 
 def whole(v: Any) -> bool:
@@ -183,28 +242,33 @@ def wrong_result(data: Any, key: int | None) -> str | None:
     if not isinstance(data, list):
         return "not a list of records"
     for r in data:
-        if not isinstance(r, dict) or not whole(r.get("driver_number")) or r.get("session_key") != key or not (r.get("position") is None or whole(r["position"])):
-            return "a record without a driver, a place or the session that was asked for"
+        if not isinstance(r, dict) or not whole(r.get("driver_number")) or r.get("session_key") != key or not (r.get("position") is None or (whole(r["position"]) and 1 <= r["position"] <= 40)) or \
+                not (r.get("number_of_laps") is None or (whole(r["number_of_laps"]) and 0 <= r["number_of_laps"] <= 500)):
+            return "a record without a driver, a possible place or the session that was asked for"
     return None
 
 
 def wrong_races(query: dict[str, str], data: Any) -> str | None:
-    if error := schema.wrong_page(query, data):
-        return error
-    races = data["MRData"].get("RaceTable", {}).get("Races")
-    return None if isinstance(races, list) and all(isinstance(r, dict) and "round" in r and "Circuit" in r and "date" in r for r in races) else "not a list of races"
+    try:
+        if error := schema.wrong_page(query, data):
+            return error
+    except (ValueError, TypeError):
+        return "not a page of results"
+    place = data["MRData"].get("RaceTable")
+    return None if isinstance(place, dict) and isinstance(place.get("Races"), list) else "not a list of races"
 
 
 def wrong_weather(data: Any) -> str | None:
     h = data.get("hourly") if isinstance(data, dict) else None
-    if not isinstance(h, dict) or not isinstance(h.get("time"), list):
+    if not isinstance(h, dict) or not isinstance(h.get("time"), list) or not all(isinstance(t, str) for t in h["time"]):
         return "no hourly forecast"
-    if (data.get("hourly_units") or {}).get("wind_speed_10m") != "m/s":
+    units = data.get("hourly_units")
+    if not isinstance(units, dict) or units.get("wind_speed_10m") != "m/s":
         return "the wind is not in metres per second"
     return None if all(isinstance(h.get(k), list) and len(h[k]) == len(h["time"]) for k in HOURLY) else "a value is missing in the hourly forecast"
 
 
-HOURLY = ("temperature_2m", "precipitation", "precipitation_probability", "wind_speed_10m")
+HOURLY = dict(temperature_2m=(-30, 60), precipitation=(0, 200), precipitation_probability=(0, 100), wind_speed_10m=(0, 80))  # and the values that are possible
 
 
 # ---------------------------------------------------------------- the parts of a state
@@ -217,7 +281,7 @@ def meeting(rows: list[dict[str, Any]], race: dict[str, Any], start: datetime) -
     same = [k for k in away if KEYS.get(groups[k][0].get("circuit_key") or 0) == race["circuit_id"]]
     near = [k for k in away if away[k] <= timedelta(days=2) and (groups[k][0].get("circuit_key") or 0) not in KEYS]
     chosen = min(same or near, key=lambda k: away[k], default=None)
-    return [] if chosen is None else sorted((r for r in groups[chosen] if r["session_name"] in NAMES), key=lambda r: r["date_start"])
+    return [] if chosen is None else sorted({NAMES[r["session_name"]]: r for r in groups[chosen] if r["session_name"] in NAMES}.values(), key=lambda r: archive.when(r["date_start"]))
 
 
 def schedule(desk: Desk, race: dict[str, Any], old: State | None, notes: list[str]) -> tuple[list[dict[str, Any]], dict[str, int], bool]:
@@ -228,8 +292,12 @@ def schedule(desk: Desk, race: dict[str, Any], old: State | None, notes: list[st
     if kept:
         sessions = [dict(name=n, start_utc=s["start_utc"], end=None, cancelled=s["state"] == "cancelled") for n, s in kept.items()]
     keys = dict((old or {}).get("session_keys", {}))
-    races = desk.jolpica(f"{season}/races/")
-    if races:
+
+    def ask_jolpica() -> list[dict[str, Any]]:
+        sessions = [dict(s) for s in planned_times]
+        races = desk.jolpica(f"{season}/races/")
+        if not races:
+            return sessions
         here = [r for r in races if PLACES.get(r["Circuit"].get("circuitId", ""), r["Circuit"].get("circuitId", "").replace("_", "-")) == race["circuit_id"]]
         if here:
             r = min(here, key=lambda r: abs(datetime.fromisoformat(r["date"]).replace(tzinfo=timezone.utc) - start))
@@ -241,12 +309,20 @@ def schedule(desk: Desk, race: dict[str, Any], old: State | None, notes: list[st
             if r["date"] != start.date().isoformat():
                 notes.append(f"Jolpica gives {r['date']} as the date of the race. The calendar said {start.date()}.")
             for s in sessions:
-                if t := time_of(stamp.get(s["name"])):
+                try:
+                    t = time_of(stamp.get(s["name"]))
+                except (ValueError, OverflowError):
+                    t = None
+                    notes.append(f"Jolpica gives no readable time for {s['name'].replace('_', ' ')}.")
+                if t and abs(t - datetime.fromisoformat(r["date"]).replace(tzinfo=timezone.utc)) < timedelta(days=6):
                     s["start_utc"] = news.utc(t)
         else:
             notes.append("The race is not in the calendar of Jolpica. It may have been cancelled.")
+        return sessions
+    planned_times = sessions
+    sessions = desk.safely("jol", "calendar", ask_jolpica, sessions)
     rows = desk.open("sessions", year=season) if not live(desk, sessions) else None
-    if found := meeting(rows or [], race, start):
+    if found := desk.safely("open", "sessions", lambda: meeting(rows or [], race, start), []):
         sessions = [dict(name=NAMES[r["session_name"]], start_utc=news.utc(time_of(r["date_start"]) or start), end=r["date_end"], cancelled=bool(r.get("is_cancelled"))) for r in found]
         keys = {NAMES[r["session_name"]]: r["session_key"] for r in found}
         day = sessions[-1]["start_utc"][:10]
@@ -294,34 +370,69 @@ def results(desk: Desk, sessions: list[dict[str, Any]], keys: dict[str, int], ra
         name = s["name"]
         if s["state"] != "done" or desk.now < s["end"] + SETTLE or (name in read and name in out and (time_of(read[name]) or desk.now) > s["end"] + FINAL):
             continue
-        if name in keys:
-            who = {}
-            for d in desk.open("drivers", session_key=keys[name]) or []:
-                if person := identify(d["driver_number"], d.get("name_acronym"), d.get("full_name"), entries, season):
-                    who[d["driver_number"]] = person | dict(number=d["driver_number"], code=d.get("name_acronym") or "", constructor_id=team_of(d.get("team_name"), teams))
-            rows = desk.open("session_result", session_key=keys[name]) if who else None
-            if who and not rows and name.startswith("fp") and "open" not in desk.down:  # no result yet, so the best lap of each car is taken from the laps
-                rows = best_laps(desk.open("laps", session_key=keys[name]) or [])
-            table = [row(name, r, who[r["driver_number"]]["driver_id"]) for r in rows or [] if r["driver_number"] in who]
-            if lost := len(rows or []) - len(table):
-                notes.append(f"{lost} cars of {name} have a number that OpenF1 does not explain. They are left out.")
-            if table:
-                out[name], read[name] = table, news.utc(desk.now)
-            if len(who) >= 18 and not name.startswith("fp") and all(w["constructor_id"] for w in who.values()):
-                lineup = [w | dict(session=name, since=s["start_utc"]) for w in who.values()]
+        try:
+            table, seen, whole_list = session_table(desk, name, keys, entries, teams, season, notes, name in out)
+        except Exception as e:  # one session that cannot be understood does not stop the others
+            desk.broken("open", f"the results of {name} could not be understood ({type(e).__name__})")
+            table, seen, whole_list = [], {}, False
+        if table and len(table) >= len(out.get(name, ())):  # an answer with rows missing does not replace a fuller one
+            out[name], read[name] = table, news.utc(desk.now)
+        if whole_list and len(seen) >= 18 and not name.startswith("fp") and all(w["constructor_id"] for w in seen.values()):
+            lineup = [w | dict(session=name, since=s["start_utc"]) for w in seen.values()]
         if name in ("qualifying", "race"):
-            for r in desk.jolpica(f"{season}/{race['jolpica_round']}/{'results' if name == 'race' else name}/") or []:
-                table = []
-                for q in r.get("Results" if name == "race" else "QualifyingResults", []):
-                    d = q["Driver"]
-                    person = identify(int(q["number"]) if str(q.get("number")).isdigit() else None, d.get("code"), f"{d.get('givenName', '')} {d.get('familyName', '')}", entries, season)
-                    if person and str(q.get("position")).isdigit():
-                        table.append(dict(driver_id=person["driver_id"], position=int(q["position"])) | (dict(laps=int(q.get("laps") or 0)) if name == "race" else dict(q1_ms=ms(q.get("Q1")), q2_ms=ms(q.get("Q2")), q3_ms=ms(q.get("Q3")))))
-                if table and r["date"] == (sessions[-1]["start_utc"] or race["date"])[:10]:
-                    if name in out and out[name] and table[0]["driver_id"] != out[name][0]["driver_id"]:
-                        notes.append(f"OpenF1 and Jolpica name different leaders of {name}. Jolpica is used.")
-                    out[name], read[name] = table, news.utc(desk.now)
+            table = desk.safely("jol", f"results of {name}", lambda: official_table(desk, name, race, (sessions[-1]["start_utc"] or race["date"])[:10], entries, notes), [])  # noqa: B023
+            if table and len(table) >= len(out.get(name, ())):
+                if out.get(name) and table[0]["driver_id"] != out[name][0]["driver_id"]:
+                    notes.append(f"OpenF1 and Jolpica name different leaders of {name}. Jolpica is used.")
+                out[name], read[name] = table, news.utc(desk.now)
     return out, read, lineup
+
+
+def agrees(table: list[dict[str, Any]], name: str, notes: list[str]) -> bool:
+    """A table with one driver or one place twice contradicts itself, so nobody knows which row is right."""
+    ids, places = [r["driver_id"] for r in table], [r["position"] for r in table if r.get("position") is not None]
+    if len(set(ids)) == len(ids) and len(set(places)) == len(places):
+        return True
+    notes.append(f"The results of {name.replace('_', ' ')} name a driver or a place twice with different values. They are not used.")
+    return False
+
+
+def session_table(desk: Desk, name: str, keys: dict[str, int], entries: list[dict[str, Any]], teams: list[str], season: int, notes: list[str], had: bool) -> tuple[list[dict[str, Any]], dict[int, dict[str, Any]], bool]:
+    """One finished session from OpenF1, who took part by car number, and whether that list is whole. A row that is lost must not look like a driver who is out."""
+    who: dict[int, dict[str, Any]] = {}
+    if name not in keys:
+        return [], who, False
+    before = desk.left_out
+    for d in desk.open("drivers", session_key=keys[name]) or []:
+        if person := identify(d["driver_number"], d.get("name_acronym"), d.get("full_name"), entries, season):
+            who[d["driver_number"]] = person | dict(number=d["driver_number"], code=d.get("name_acronym") or "", constructor_id=team_of(d.get("team_name"), teams))
+    whole_list = desk.left_out == before
+    rows = desk.open("session_result", session_key=keys[name]) if who else None
+    if who and not rows and not had and name.startswith("fp") and "open" not in desk.down:  # no result yet, so the best lap of each car is taken from the laps
+        rows = best_laps(desk.open("laps", session_key=keys[name]) or [])
+    table = [row(name, r, who[r["driver_number"]]["driver_id"]) for r in rows or [] if r["driver_number"] in who]
+    if lost := len(rows or []) - len(table):
+        notes.append(f"{lost} cars of {name} have a number that OpenF1 does not explain. They are left out.")
+    return table if agrees(table, name, notes) else [], who, whole_list
+
+
+def official_table(desk: Desk, name: str, race: dict[str, Any], day: str, entries: list[dict[str, Any]], notes: list[str]) -> list[dict[str, Any]]:
+    """Qualifying or race from Jolpica, if its date is that of this race."""
+    table: list[dict[str, Any]] = []
+
+    def add(q: Any) -> str | None:
+        d = q["Driver"]
+        person = identify(int(q["number"]) if str(q.get("number")).isdigit() else None, d.get("code"), f"{d.get('givenName', '')} {d.get('familyName', '')}", entries, race["season"])
+        place, laps = int(q["position"]), int(q.get("laps") or 0)
+        if not person or not 1 <= place <= 40 or not 0 <= laps <= 500:
+            return "an impossible value"
+        table.append(dict(driver_id=person["driver_id"], position=place) | (dict(laps=laps) if name == "race" else dict(q1_ms=ms(q.get("Q1")), q2_ms=ms(q.get("Q2")), q3_ms=ms(q.get("Q3")))))
+        return None
+    for r in desk.jolpica(f"{race['season']}/{race['jolpica_round']}/{'results' if name == 'race' else name}/") or []:
+        if r["date"] == day:
+            desk.good("jol", f"results of {name}", r.get("Results" if name == "race" else "QualifyingResults", []), add)
+    unique = list({json.dumps(t): t for t in table}.values())
+    return unique if agrees(unique, name, notes) else []
 
 
 def best_laps(laps: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -399,9 +510,19 @@ def weather(desk: Desk, race: dict[str, Any], start: datetime | None, old: State
         moved = kept and time_of(kept.get("race_utc", (old or {}).get("race_utc"))) != start
         return None if moved else kept  # a forecast for another day is worse than none
     hours = {t: k for k, t in enumerate(data["hourly"]["time"])}
-    at = lambda name, shift: [data["hourly"][name][hours[t]] for k in shift if (t := (first + timedelta(hours=k)).strftime("%Y-%m-%dT%H:%M")) in hours and data["hourly"][name][hours[t]] is not None]
+
+    def at(name: str, shift: range) -> list[float]:
+        """The hours of the race. One missing or impossible hour leaves the whole value unknown."""
+        v = [data["hourly"][name][hours[t]] for k in shift if (t := (first + timedelta(hours=k)).strftime("%Y-%m-%dT%H:%M")) in hours]
+        if len(v) == len(shift) and all(isinstance(x, (int, float)) and not isinstance(x, bool) and HOURLY[name][0] <= x <= HOURLY[name][1] for x in v):
+            return v
+        notes.append(f"Open-Meteo gives no possible value for {name.replace('_', ' ')} in the hours of the race, so it is left out.")
+        return []
     air, wind, rain, chance = at("temperature_2m", range(3)), at("wind_speed_10m", range(3)), at("precipitation", range(1, 3)), at("precipitation_probability", range(1, 3))
     mean = lambda v: round(sum(v) / len(v), 1) if v else None
+    if not (air or wind or rain or chance):
+        desk.broken("meteo", "no possible value for the hours of the race")
+        return kept
     return dict(source=CREDIT, read_utc=news.utc(desk.now), race_utc=news.utc(start), race=dict(rain_chance=max(chance) / 100 if chance else None, rain_mm=round(sum(rain), 1) if rain else None, air_c=mean(air), wind_ms=mean(wind)))
 
 
@@ -429,9 +550,11 @@ def collect(season: int, rd: int, *, now: datetime | None = None, client: Client
     race = planned(season, rd) | dict(season=season, jolpica_round=rd)
     now, old, base, notes = (now or datetime.now(timezone.utc)).astimezone(timezone.utc), load(season, rd), calendar(season), list[str]()
     entries = [dict(e) for e in base["entries"]]
-    desk = Desk(now, old, client, say)
+    desk = Desk(now, old, client, say, notes)
     file = f"pitwall/season_{season}.json"
     desk.report[file] = dict(name="Calendar and entry list of the season", url=base["sources"][0]["url"], read_utc=base["read_utc"], state="ok", note=f"{file}, taken from the sources it lists")
+    if race.get("note"):
+        notes.append(race["note"] + ".")
     sessions, keys, sprint = schedule(desk, race, old, notes)
     last = next(s for s in sessions if s["name"] == "race")
     start = time_of(last["start_utc"])
@@ -442,8 +565,9 @@ def collect(season: int, rd: int, *, now: datetime | None = None, client: Client
     people = entries + [w for w in lineup if w["driver_id"] not in {e["driver_id"] for e in entries}]
     reserves = drivers_known(str(STORE), season)[1]
     facts = news.judge(items, about, people, reserves)
-    grid = starting(desk, sessions, keys, tables, drivers_now(entries, lineup, [], race), facts, old, notes) if not over else (old or {}).get("grid")
-    facts = news.judge(items, about, people, reserves, grid, tables.get("qualifying"))
+    grid = desk.safely("open", "grid", lambda: starting(desk, sessions, keys, tables, drivers_now(entries, lineup, [], race), facts, old, notes), (old or {}).get("grid")) if not over else (old or {}).get("grid")
+    drove = (lineup[0]["since"], {w["driver_id"] for w in lineup}) if lineup and lineup[0]["since"] else None
+    facts = news.judge(items, about, people, reserves, grid, tables.get("qualifying"), drove)
     expected = drivers_now(entries, lineup, facts, race)
     here = {e["driver_id"] for e in expected}
     for f in facts:
@@ -453,7 +577,7 @@ def collect(season: int, rd: int, *, now: datetime | None = None, client: Client
         notes.append(f"{len(expected)} drivers are expected, the entry list of the season has {len(entries)}.")
     if over:
         notes.append("The race is cancelled.")
-    sky = None if over else weather(desk, race, start, old, notes)
+    sky = None if over else desk.safely("meteo", "forecast", lambda: weather(desk, race, start, old, notes), (old or {}).get("weather"))
     order = {name: None for name in (file, "OpenF1", "Jolpica", "Open-Meteo")}
     sources = {name: desk.report.get(name) or desk.before.get(name) for name in [*order, *desk.report, *desk.before] if name != "Calendar and entry list of the season"}
     state = dict(season=season, round=rd, name=race["name"], circuit_id=race["circuit_id"], race_utc=last["start_utc"], sprint=sprint, read_utc=news.utc(now), sessions=[{k: s[k] for k in ("name", "start_utc", "state")} for s in sessions],

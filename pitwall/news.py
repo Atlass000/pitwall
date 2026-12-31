@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .telemetry.client import ABSENT, AGAIN, AGENT, REFUSED, Trouble, reason
 
-MAX_BYTES, MAX_ITEMS, MAX_TITLE = 2_000_000, 300, 300
+MAX_BYTES, MAX_ITEMS, MAX_TITLE, MAX_RAW = 2_000_000, 300, 300, 2000
 OLDEST = 21  # days before a race from which its news are read
 WEEKEND = 4  # days before the race day. A headline that names no race counts only inside them
 Fact = dict[str, Any]
@@ -95,15 +95,17 @@ def fetch(url: str, sleep=time.sleep, timeout: float = 30) -> bytes:
 
 def plain(text: str | None) -> str:
     """One line of text without markup, control signs or signs that change the direction of writing."""
-    text = html.unescape(text or "")
-    text = html.unescape(re.sub(r"<[^>]*>", " ", text))
-    text = re.sub(r"<[^>]*>?", " ", text)
+    text = html.unescape((text or "")[:MAX_RAW])  # cut first, so that a huge title costs nothing
+    text = html.unescape(re.sub(r"<[^<>]*>", " ", text))
+    text = re.sub(r"<[^<>]*>?", " ", text)
     text = "".join(" " if c.isspace() else c for c in text if c.isspace() or unicodedata.category(c)[0] != "C")
     return re.sub(r" +", " ", text).strip()
 
 
 def safe_link(link: str | None, home: str) -> str | None:
     """The link if it is https and belongs to the site of the feed."""
+    if len(link or "") > 600:
+        return None
     try:
         u, h = urlsplit((link or "").strip()), urlsplit(home)
         site = ".".join((h.hostname or "").split(".")[-2:])
@@ -118,9 +120,9 @@ def moment(text: str | None) -> datetime | None:
     for read in (parsedate_to_datetime, datetime.fromisoformat):
         try:
             t = read((text or "").strip())
-        except (ValueError, TypeError, IndexError):
+        except (ValueError, TypeError, IndexError, OverflowError):
             continue
-        if t.tzinfo:
+        if t.tzinfo and 1990 < t.year < 2100:  # the edges of the calendar cannot be moved to another zone
             return t.astimezone(timezone.utc)
     return None
 
@@ -143,7 +145,8 @@ def items_of(body: bytes, home: str) -> list[tuple[str, str, datetime | None]]:
     out = []
     for node in [e for e in root.iter() if name(e) in ("item", "entry")][:MAX_ITEMS]:
         part = {name(e): e for e in reversed(list(node))}
-        title = plain("".join(part["title"].itertext())) if "title" in part else ""
+        raw = "".join(part["title"].itertext()) if "title" in part else ""
+        title = plain(raw) if len(raw) <= MAX_RAW else ""
         links = [e.get("href") or e.text for e in node if name(e) == "link" and e.get("rel", "alternate") == "alternate"]
         link = next((x for x in (safe_link(v, home) for v in links) if x), None)
         when = next((t for t in (moment(part[k].text) for k in ("pubDate", "published", "updated", "date") if k in part) if t), None)
@@ -247,12 +250,12 @@ def races_in(text: str) -> set[str]:
 
 
 # ---------------------------------------------------------------- the rules, all on the simple form
-PLACE = r"(\d{1,2})[- ](?:grid[- ])?(?:place|position|spot|slot)s?\b"
-KINDS = (  # what a headline is about. The first that fits counts
+KINDS = (  # what a headline is about. The first that fits counts. This alone never makes a fact usable
     ("substitution", r"\b(replac(es?|ed|ing)|stand(s|ing)? in|stood in|deputi[sz](es?|ing|ed)|step(s|ped|ping)? in|fill(s|ed|ing)? in|substitut(es?|ed|ing)|sub(s|bing)? for|call(s|ed)? up)\b"),
-    ("not_racing", r"\b(miss(es|ed|ing)?|ruled out|sidelined|withdr[ae]ws?|withdrawn|pull(s|ed)? out|sit(s|ting)? out|skips?|unfit|race ban|banned|out of)\b"),
+    ("not_racing", r"\b(miss(es|ed|ing)?|ruled out|sidelined|withdr[ae]ws?|withdrawn|pull(s|ed)? out|sit(s|ting)? out|skips?|unfit|race ban|banned|out of|(will not|won't|cannot|can't|not going to|unable to) (race|start|compete|take part|drive))\b"),
     ("pit_lane_start", r"\bpit[- ]?lane start|\bstart(s|ing)?\b.{0,40}\b(from|in) (the )?pit[- ]?lane\b"),
-    ("grid_penalty", rf"\bgrid (penalt|drop|demotion|sanction)|{PLACE}.{{0,20}}\b(penalt|drop|demotion)|\b(back|rear) of (the )?(grid|field)\b|\b(demoted|relegated|drop(s|ped)?|los(es|t)) .{{0,12}}{PLACE}.*\bgrid\b|\bpenalt(y|ies)\b"),
+    ("grid_penalty", r"\bgrid (penalt|drop|demotion|sanction)|\d[- ](grid[- ])?(place|position|spot|slot)s?\b.{0,30}\b(penalt|drop|demotion)|\b(back|rear) of (the )?(grid|field)\b|\b(demoted|relegated|drop(s|ped)?|los(es|t)) .{0,12}\d[- ](grid[- ])?(place|position|spot|slot)s?\b.*\bgrid\b|"
+                     r"\b(demoted|relegated|drop(s|ped)?|los(es|t)) \d+ grid (place|position|spot|slot)s\b|\bpenalt(y|ies)\b"),
     ("power_unit", r"\b(power units?|engines?|energy store|turbocharger|control electronics|gearbox)\b"),
     ("upgrade", r"\b(upgrades?|upgraded|updates?|new (floor|front wing|rear wing|sidepods?|parts|bodywork))\b"),
 )
@@ -260,39 +263,94 @@ SERIES = r"\b(f[234]|formula ?([2-4]|e|regional|academy)|f1 academy|indycar|indy
 ASKING = r"\?|^(could|will|can|should|would|who|whose|why|what|what's|how|when|where|which|is|are|does|do|did|has|have|was)\b"
 UNSURE = (r"\b(could|might|would|should|possibl[ey]|potential(ly)?|probabl[ey]|likely|unlikely|expect(s|ed)?|fac(e|es|ing)|risk(s|ing)?|threat(s|en|ens|ened)?|loom(s|ing)?|fear(s|ed)?|rumou?r(s|ed)?|reportedly|claim(s|ed)?|"
           r"consider(s|ing|ed)?|hop(e|es|ing)|want(s|ed)?|if|unless|doubt(s|ful)?|investigat\w+|summon\w*|await(s|ing)?|pending|call(s|ed)? for|urges?|asks?|predict(s|ed|ion)?|warn(s|ed|ing)?|eye(s|ing)?|mull(s|ing)?|weigh(s|ing)?|"
-          r"poised|in line for|danger|appeal(s|ed)?|plan(s|ned|ning)?|think(s|ing)?|talks|suggest(s|ed)?|hint(s|ed)?|near(s|ing)?|clos(e|ing) to|on the verge|brink|bet(s|ting)?|odds|scenario|theory|explain(s|ed|er)?|ponder(s|ing)?)\b"
-          r"|(?<!\d )\bmay\b(?! \d)")
-CLEAR = r"\b(avoid(s|ed)?|escap(e|es|ed)|dodg(e|es|ed)|spared|clear(s|ed)|overturn(s|ed)?|rescind(s|ed)?|cancel(s|led)?|scrap(s|ped)?|quash(es|ed)?|revok(es|ed)|annul(s|led)?|reprieve|no (further action|action|penalty|grid penalty|grid drop)|without (a )?penalty|off the hook|not penali[sz]ed|unpunished|lifted)\b"
-WELL = r"\b((declared|passed|deemed) fit|fit to race|cleared to (race|drive)|will race|return(s|ed|ing)?|back (in|from|for)|recover(s|ed)?)\b"
-DENIED = r"\b(not|never|no|den(y|ies|ied)|dismiss(es|ed)?|reject(s|ed)?|rules out|rule out|ruling out|refut(es|ed)|den(ial|ying)|insists?|unaware|false|wrongly|rather|hoax|fake|joke|untrue|myth|mistakenly|satire)\b|n't\b"
+          r"poised|in line for|danger|plan(s|ned|ning)?|think(s|ing)?|talks|suggest(s|ed)?|hint(s|ed)?|near(s|ing)?|clos(e|ing) to|on the verge|brink|bet(s|ting)?|odds|scenario|theory|explain(s|ed|er)?|ponder(s|ing)?|seek(s|ing)?|request(s|ed)?|"
+          r"push(es|ing)? for|fight(s|ing)?|challeng(e|es|ing)|bid(s|ding)?|protest(s|ed)?|try|tries|trying)\b|(?<!\d )\bmay\b(?! \d)")
+STANDS = r"\b(appeal (fails?|failed|rejected|dismissed|denied|thrown out|lost)|los(es|t|ing) (the |its |his |an? )?(appeal|right of review)|(rejects?|dismiss(es|ed)?|denies|refus(es|ed)|turns? down) .{0,40}(appeal|review|request)|(penalt\w*|decision|ban) (stands|upheld|confirmed)|upholds?)\b"
+GONE = r"overturn(s|ed)?|revers(es?|ed)|rescind(s|ed)?|withdr(aws?|ew|awn)|remov(es?|ed)|drop(s|ped)?(?! \d| to\b| back| down)|delet(es?|ed)|lift(s|ed)?|cancel(s|s?led)?|scrap(s|ped)?|quash(es|ed)?|annul(s|led)?|revok(es?|ed)|suspend(s|ed)?|reduc(es?|ed)|waiv(es?|ed)|void(s|ed)?|thrown out|throws? out|set aside|erased?|struck (out|off)|wiped|undone"
+PENALTY = r"(penalt(y|ies)|sanction|grid drop|demotion|punishment)"
+FREE = (rf"\b{PENALTY}\b.{{0,40}}\b({GONE})\b|\b({GONE})\b.{{0,40}}\b{PENALTY}\b|\b(avoid(s|ed)?|escap(e|es|ed)|dodg(e|es|ed)|spared|clear(s|ed)|reprieve|exonerated|no (further action|action|penalty|grid penalty|grid drop|sanction)|without (a )?(grid )?penalty|off the hook|"
+        r"not penali[sz]ed|unpunished|reinstated|restored|given back|gets? .{0,20} back|(keep|retain)s? .{0,20}(pole|front row|grid|place|position|spot|slot)|w(ins?|on) (the |its |his |an? )?(appeal|right of review)|appeal (succeeds|successful|upheld|won)|successful appeal)\b")
+FIT = (r"\b(((declared|passed|deemed|confirmed) )?fit (to|for|again|after|enough)|((declared|passed|deemed|confirmed) fit)|(cleared|able|ready|allowed|gets? the green light) (to|for) (race|drive|start|compete|return|\w+ (gp|grand prix|race))|(will|to|can|set to) race\b|(will|to) (start|drive|compete) .{0,60}after all|all[- ]clear|green light|"
+       r"(will|does|do|to) not miss|won't miss|not (going to |set to )?miss|never miss|den(y|ies|ied) .{0,30}miss|return(s|ed|ing)? (to|for|from|at|in) .{0,30}|back (in|from|for) .{0,40}|recover(s|ed)?)\b")
+DENIED = r"\b(not|never|no|den(y|ies|ied)|dismiss(es|ed)?|reject(s|ed)?|rules out|rule out|ruling out|refut(es|ed)|den(ial|ying)|insists?|unaware|false|wrongly|rather|hoax|fake|joke|untrue|myth|mistakenly|satire|after all)\b|n't\b"
 PAST = (r"\b(last (year|season|time|week|weekend|month)|years? ago|on this day|throwback|flashback|retro|histor(y|ic)|remember\w*|recall\w*|look(s|ing)? back|reflect(s|ed|ing)?|still (hurts?|angry)|when he|once|former(ly)?|career|classic|"
-        r"greatest|worst|best|ranked|season review|of the season|this season|so far|in \d{4}|on (his|her|their))\b")
-LATER = r"\b(20\d\d|next (year|season|race|week|month|round)|long[- ]term|contract|sign(s|ed)|from 20\d\d|full[- ]time|permanent(ly)?|seat|line-?up)\b"
-OFFICE = r"\b(boss|principal|chief|engineer|engineers|ceo|director|adviser|advisor|mechanic|commentator|pundit|president|sponsor|supplier|contender|leader|champion)\b"
-PRACTICE = r"\b(fp ?[123]|practice (session|1|2|3|outing|run)|(first|1st|opening|friday|second|final) practice|rookie (session|outing)|test(s|ing)?|media day|shakedown|demo)\b"
+        r"greatest|worst|best|ranked|season review|of the season|this season|so far|in \d{4}|on (his|her|their)|yesterday's)\b")
+ELSEWHERE = (r"\b(simulators?|sim|virtual|video ?game|game|parade|press|conference|media|interviews?|podcast|charity|party|gala|awards?|premiere|film|movie|show|event|exhibition|demo|demonstration|filming|autograph|fans?|fanzone|ceremony|anthem|briefing|meeting|dinner|"
+             r"market|merchandise|sponsor|test(s|ing)?|shakedown|tyre test|fantasy|quiz|football|boxing|cricket|marathon|golf|suspended|probation|next (race|round|event|gp|grand prix|week|weekend|year|season|month)|following (race|round|gp|grand prix))\b")
+OTHERS = r"\b(engineer|engineers|father|dad|mother|mum|brother|sister|son|daughter|wife|girlfriend|partner|manager|trainer|physio|coach|boss|principal|chief|ceo|director|advis[eo]r|mechanics?|commentator|pundit|president|namesake|fan|supporter|actor|singer|doctor|spokes\w+|chef)\b"
+LATER = r"\b(next (year|season)|long[- ]term|contract|sign(s|ed)|from 20\d\d|full[- ]time|permanent(ly)?|seat|line-?up)\b"
 SPRINT_CAUSE = r"\b(after|for|in|over|following) (the )?(silverstone )?sprint (crash|collision|clash|incident|contact|shunt|tangle)\b|\bafter (the )?sprint\b"
 CAUSE = r",? \b(for|after|following|over) (\w+ing\b|(a |an |the )?(\w+ )?(collision|crash|clash|contact|incident|tangle|shunt|block))|\b(as|while|but|promot\w+|handing|gifting|putting|giving|lifting|to the benefit)\b"
 SPEECH = r"^[^:]{0,60}\b(boss|principal|chief|engineer|director)\b[^:]{0,20}:|^(the )?{names}( and {names})?:"
-OUT = r"\b((to |will |set to |forced to )?miss(es|ing)?|(is |has been )?ruled out (of|for|from|at)|sidelined (for|from|at)|(to |has )?withdr(awn?|aws|ew)( from| of)|(to |has )?pull(s|ed)? out of|(to |will )?sits? out|(to |will )?skips?|unfit (for|to race)|banned (from|for)|out of|race ban (for|at|rules him out))\b"
-STAND = r"(?:(?:to |will |set to |called (?:up|in) to |drafted in to )?(?:replaces?|replacing|stands? in for|standing in for|stood in for|steps? in for|stepping in for|deputi[sz]es? for|deputi[sz]ing for|fills? in for|filling in for|substitutes? for|substituting for|subs? for))"
+NICKNAMES = {"alexander-albon": "alex", "oliver-bearman": "ollie", "sergio-perez": "checo", "kimi-antonelli": "andrea kimi|andrea", "gabriel-bortoleto": "gabi", "carlos-sainz-jr": "carlos"}
+NO_EFFECT = dict(power_unit="a new power unit has no defined effect. A penalty for it is a fact of its own", upgrade="an upgrade has no defined effect. Its result shows in practice")
+UNCLEAR = "the sentence does not state it in one of the forms that this program trusts"
+
+# The forms that are trusted. The whole headline has to fit, from the first word to the last. {who} is a driver of the entry list as <3>, {new} is he or a reserve.
+# {race} is this race and nothing after it, so "British Grand Prix parade" does not fit, and "Russell Crowe" or "Lawson's father" is no {who}.
+WHY = (r"(?: (?:for|after|following|over|due to|because of) (?:(?:impeding|blocking|causing|hitting|colliding|crashing|exceeding|ignoring|changing|taking|overtaking|forcing|breaching|speeding|failing|using|leaving|baulking|holding)\b.*|"
+       r"(?:(?:a|an|the|his|{team}'?s?|late|new|extra|\d(?:st|nd|rd|th)) )*(?:engine|gearbox|power unit|pu|component|turbocharger|battery|parc ferme|set-?up|qualifying|q[123]|practice|fp[123]|sprint|pit lane|unsafe release|yellow flag|red flag|collision|crash|clash|contact|incident|shunt|infringement|offence|breach|"
+       r"rebuild|chassis|floor|wing|suspension|changes|stewards)\b.*))?")
+ILL = r"(?: (?:with|through|due to|because of|after|following) (?:(?:a|an|the|his|heavy|big|serious|sudden) )*(?:\w+ )?(?:injur|illness|ill|sick|crash|accident|surgery|operation|appendicitis|fracture|concussion|virus|flu|fever|broken|food poisoning|infection|bereavement|family)\w*(?: .*)?)?"
+CONFIRM = r"(?:,? (?:- )?(?:the )?(?:fia|stewards|{team}) (?:confirms?|announces?|rules?|says?))?"
+ENTER = r"(?:(?:official|breaking|confirmed|fia): |(?:the )?(?:fia|stewards|{team}) (?:confirms?|announces?|reveals?)(?: that)? )?"
+ASIDE = r"(?:,? (?:as|while|and|with)? ?{new} (?:steps? (?:in|up)|to (?:step in|replace him|stand in)|stands? in|replaces him|takes over|inherits|takes|gets|called up)\b.*)?"
+N = r"(?P<places>\d{1,2})[- ](?:grid[- ])?(?:place|position|spot|slot)s?"
+GET = r"(?:is |has been |was )?(?:given|handed|hit with|slapped with|dealt|issued(?: with)?|receives?|gets?|picks up|collects|takes|to serve|to take|must serve|will serve|serves|set for)"
+AT = r"(?: (?:for|at|in|ahead of|before|on) {race})?"
+FORMS: dict[str, tuple[str, ...]] = dict(
+    grid_penalty=(
+        rf"{{who}} {GET} (?:an? )?{N} (?:(?:engine|gearbox|power unit) )?(?:grid )?(?:penalty|drop|demotion){{end}}",
+        rf"(?:the )?(?:fia )?stewards (?:hand|give|hit) {{who}} (?:with )?(?:an? )?{N} (?:grid )?(?:penalty|drop|demotion){{end}}",
+        rf"(?:an? )?{N} (?:grid )?(?:penalty|drop|demotion) for {{who}}{{end}}", rf"(?:an? )?{N} {{who}} grid (?:penalty|drop){{end}}",
+        rf"{{who}} (?:is |has been )?(?:demoted|relegated|penali[sz]ed|drops?|dropped|loses|moved back|to drop|will drop) {N}(?: (?:on|down) (?:the )?(?:{{here}} (?:gp |grand prix )?)?(?:starting )?grid)?{{end}}",
+        r"{who} (?:is |has been )?(?:to |will |must |forced to )?(?:be )?(?:start|starts|sent|relegated|demoted|dropped|drops)(?: {race})? (?:from |to |at )?(?:the )?(?P<back>back|rear) of (?:the )?grid{end}", rf"{{who}} {GET} (?:an? )?(?P<back>back)[- ]of[- ](?:the[- ])?grid (?:penalty|start){{end}}"),
+    pit_lane_start=(
+        r"{who} (?:to |will |must |forced to |has to |set to |is to )?(?:start|starts)(?: {race})? from (?:the )?pit[- ]?lane{end}", rf"{{who}} {GET} (?:an? )?pit[- ]?lane start{{end}}", r"(?:an? )?pit[- ]?lane start for {who}{end}"),
+    not_racing=(
+        r"{who} (?:is |has been |officially )*ruled out (?:of|for|from) {race}{ill}", r"{who} (?:to |will |is to |must |forced to |set to |has to )?(?:miss(?:es)?|sits? out|skips?|withdraws? from|pulls? out of) {race}{ill}", r"{who} (?:is |has been |has )?withdrawn from {race}{ill}",
+        r"{who} (?:will not|won't|cannot|can't|unable to|is not going to) (?:race|start|compete|take part|drive)(?: for {team})?(?: in| at)? {race}{ill}"),
+    substitution=(
+        r"(?P<new>{new}) (?:to |will |set to |called up to |drafted in to |is to )?(?:replaces?|stands? in for|steps? in for|deputi[sz]es? for|fills? in for|substitutes? for|subs? for) (?:the )?(?:injured |ill |sick |unwell |absent )?(?P<old>{who})(?: at {team})? (?:for|at|in) {race}{ill}",
+        r"(?P<old>{who}) (?:is |has been |to be |will be )?replaced by (?P<new>{new})(?: at {team})? (?:for|at|in) {race}{ill}", r"(?:the )?{team} (?:to )?(?:replaces?|replaced) (?P<old>{who}) with (?P<new>{new}) (?:for|at|in) {race}{ill}"))
 
 
-def clause(text: str) -> str:
-    """The first half of a sentence such as `Hadjar to miss the race, Lawson steps in`."""
-    return re.split(CAUSE + "|, ", text, maxsplit=1)[0]
+def tokens(text: str, entries: list[dict[str, Any]], known: dict[str, tuple[str, str]]) -> tuple[str, list[tuple[str, str]]]:
+    """The text with every driver as <number>, by his family name or his whole name. Two drivers with one family name need the first name."""
+    who = [(e["driver_id"], e["name"]) for e in entries] + [v for v in known.values() if v[0] not in {e["driver_id"] for e in entries}]
+    family = [surname(name) for _, name in who]
+    for k, (ident, name) in enumerate(who):
+        first = simple(name).split(" ")[0] + ("|" + NICKNAMES[ident] if ident in NICKNAMES else "")
+        text = re.sub(rf"(?<![\w<'-])(?:(?:{first}) ){'?' if family.count(family[k]) == 1 else ''}{re.escape(family[k])}(?: jr\.?)?(?![\w-])", f"<{k}>", text)
+    return text, who
 
 
-def why_not(text: str, race: dict[str, Any], kind: str, names: str) -> str | None:
-    """The first reason not to believe a headline, in plain words."""
+def form(kind: str, text: str, race: dict[str, Any], entries: list[dict[str, Any]], known: dict[str, tuple[str, str]]) -> tuple[re.Match[str] | None, list[tuple[str, str]]]:
+    """The first trusted form that the whole sentence fits."""
+    line, who = tokens(text.rstrip(" .!"), entries, known)
+    team = "(?:" + "|".join(re.escape(t.replace("-", " ")) for t in dict.fromkeys(e["constructor_id"] for e in entries)) + ")"
+    driver = "<(?:" + "|".join(str(k) for k in range(len(entries))) + ")>"
+    title = rf"(?:(?:{team}(?:'s)? )?(?:f1 )?(?:driver )?)?"
+    here = f"(?:{ALIASES.get(race['circuit_id'], 'here')})"
+    event = rf"(?:the |this |his |sunday's |home |season-opening |{race['season']} |f1 )*(?:{here}(?: (?:f1 )?(?:gp|grand prix|race|weekend))?|race|grand prix)(?: {race['season']})?"
+    fill = lambda p: (p.replace("{end}", AT + WHY + AT + ASIDE + CONFIRM).replace("{ill}", ILL + ASIDE + CONFIRM).replace("{who}", title + driver).replace("{new}", title + r"<\d+>").replace("{race}", event).replace("{team}", team).replace("{here}", here))
+    return next((m for p in FORMS.get(kind, ()) if (m := re.fullmatch(fill(ENTER + p), line))), None), who
+
+
+def why_not(text: str, race: dict[str, Any], names: str) -> str | None:
+    """The first reason not to believe a headline, in plain words. A sentence that passes still has to fit one of the trusted forms."""
     here, year = races_in(text), re.findall(r"\b(?:19|20)\d\d\b", text)
     quoted = " ".join(re.findall(r"\"[^\"]*\"|(?<!\w)'[^']{12,}'(?!\w)", text))
     checks = (
         (re.search(SERIES, text), "it is about another series"),
         (re.search(ASKING, text), "it is a question"),
         (re.search(UNSURE, text), "it does not say that it is certain"),
-        (re.search(CLEAR, text) or (kind == "not_racing" and re.search(WELL, clause(text))), "it says that it does not happen"),
-        (re.search(DENIED, text), "it contains a denial"),
+        (re.search(FREE, text), "it says that it does not happen"),
+        (re.search(DENIED, re.sub(r"\b(will not|won't|cannot|can't|not going to) (race|start|compete|take part|drive)\b", "", text)), "it contains a denial"),
+        (re.search(ELSEWHERE, text), "it is not about a car in this race"),
+        (re.search(OTHERS, text), "it is about somebody else, not clearly about the driver"),
         (re.search(PAST, text) or any(int(y) < race["season"] for y in year), "it looks back"),
+        (any(int(y) > race["season"] for y in year) or re.search(LATER, text), "it is about a later time"),
         (here - {race["circuit_id"]}, "it names another race"),
         (re.search(SPEECH.replace("{names}", f"({names})"), text) or (quoted and any(re.search(p, quoted) for _, p in KINDS)), "it repeats what somebody said"),
         (re.search(r"\bsprint\b", text) and not re.search(SPRINT_CAUSE, text), "it is about the sprint"),
@@ -301,125 +359,81 @@ def why_not(text: str, race: dict[str, Any], kind: str, names: str) -> str | Non
     return next((why for hit, why in checks if hit), None)
 
 
-def rules(title: str, race: dict[str, Any], entries: list[dict[str, Any]], known: dict[str, tuple[str, str]] | None = None) -> Fact | None:
-    """What one headline says about this race, or None if it is about something else.
+def cancels(text: str, entries: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    """What a sentence takes back: ("start", driver) for a penalty, ("race", driver) for an absence. Each part of the sentence is read alone.
 
-    The answer has kind, driver_id, constructor_id, places, why_not, clears, and for a stand-in `stand_in` (id, name) and `replaces`."""
-    text = simple(title)
-    text = re.sub(r"\b(will not|won't|cannot|can't|unable to|not) (race|compete|take part|start)\b(?! from| in the pit| on)", "to miss the race", text)
-    kind = next((k for k, pattern in KINDS if re.search(pattern, text)), None)
-    named, made = people(text, entries), teams(text, entries)
-    if not kind or not (named or made):
-        return None
-    if kind == "power_unit" and re.search(r"\bgrid (penalt|drop)", text):
-        kind = "grid_penalty"
-    if kind in ("substitution", "not_racing") and not re.search(STAND + "|" + OUT + r"|\breplaced (by|with)\b|\breplaces? .* with\b", text):
-        later = next((k for k, pattern in KINDS[2:] if re.search(pattern, text)), None)  # "steps in" or "misses" in another sense
-        if later is None:
-            return None
-        kind = later
-    ids = "|".join(re.escape(surname(e["name"])) for e in entries)
-    out = dict(kind=kind, driver_id=named[0][1] if len(named) == 1 else None, constructor_id=None, places=None, why_not=why_not(text, race, kind, ids), clears=False)
-    out["clears"] = len(named) == 1 and kind in ("grid_penalty", "pit_lane_start", "not_racing") and out["why_not"] == "it says that it does not happen"
-    if kind == "substitution" and re.search(OUT, clause(text)) and not out["why_not"]:
-        first = stand_in(text, title, out, race, entries, known or {})
-        return absence(clause(text), title, out | dict(kind="not_racing"), race, entries, known) if first["why_not"] else first
-    if out["why_not"]:
-        return out
-    return dict(substitution=stand_in, not_racing=absence, pit_lane_start=lane, grid_penalty=penalty, power_unit=engine, upgrade=parts)[kind](text, title, out, race, entries, known or {})
-
-
-def subject(text: str, out: Fact, entries) -> tuple[str, Fact]:
-    """The part of the sentence that says what happened, and the one driver in it. `for impeding Piastri` names somebody else."""
-    head = re.split(CAUSE, text, maxsplit=1)[0]
-    here = people(head, entries)
-    who = here[0][1] if len(here) == 1 else None
-    why = None if who else "it names more than one driver" if here else "it does not name a driver"
-    return head, out | dict(driver_id=who, constructor_id=next((e["constructor_id"] for e in entries if e["driver_id"] == who), None), why_not=why)
-
-
-def penalty(text, title, out, race, entries, known):
-    if re.search(r"\d+[- ]seconds?\b|\btime penalt|\bfined?\b|\breprimand|\bpenalty points?\b|\bdrive-through\b|\bstop-go\b", text):
-        return out | dict(why_not="it is not a penalty on the grid")
-    head, out = subject(text, out, entries)
-    if out["why_not"]:
-        return out
-    grid = bool(re.search(r"\bgrid\b", text))
-    sizes = {int(m[1]) for m in re.finditer(PLACE, text)}
-    if grid and re.search(r"\b(start(s|ing)?|sent|demoted|relegated|drop(s|ped)?|moved)\b.{0,30}\b(back|rear) of (the )?(grid|field)\b|\bback[- ]of[- ](the[- ])?grid (penalty|start)", head):
-        return out | dict(places=len(entries))
-    lost = re.search(rf"{PLACE}.{{0,30}}\b(penalt|drop|demotion|sanction)|\b(demoted|relegated|drop(s|ped)?|los(es|t)|moved (back|down)|penali[sz]ed)\b.{{0,12}}{PLACE}|\bpenalt.*\b{PLACE}", text)
-    if grid and lost and len(sizes) == 1 and 1 <= max(sizes) <= 80:
-        return out | dict(places=sizes.pop())
-    return out | dict(why_not="it does not say how many places are lost" if grid and not sizes else "it is not clearly a penalty on the grid")
-
-
-def lane(text, title, out, race, entries, known):
-    head, out = subject(text, out, entries)
-    return out if out["why_not"] or re.search(KINDS[2][1], head) else out | dict(why_not="it does not clearly say who starts from the pit lane")
-
-
-def absence(text, title, out, race, entries, known):
-    head, out = subject(clause(text), out, entries)
-    if out["why_not"]:
-        return out
-    m = re.search(OUT, head)
-    rest = head[m.end():] if m else ""
-    event = r"(grand prix|gp|race|weekend|event|silverstone)".replace("silverstone", ALIASES.get(race["circuit_id"], "race"))
-    if not m or not re.match(rf"\W*(the |this |his |home |sunday's |whole |entire |rest of (the )?|remainder of (the )?)*({'|'.join(str(race['season']).split())} )?{event}\b", rest):
-        return out | dict(why_not="it does not clearly say that the race is missed")
-    if re.search(PRACTICE + r"|\b(qualifying|q[123]|podium|points|win|victory|lap|pole|start of)\b", rest):
-        return out | dict(why_not="it is about a part of the weekend, not the race")
+    This is read generously: a fact that is wrongly dropped is only a missing one."""
+    if re.search(ASKING, text) or re.search(STANDS, text) or re.search(SERIES, text):
+        return []
+    out = []
+    for piece in re.split(r"[,;] | (?:as|while|but) ", text):
+        topics = [t for t, pattern in (("start", FREE), ("race", FIT + r"|\bcleared\b")) if re.search(pattern, piece)]
+        if topics and not re.search(UNSURE, piece):
+            head = re.split(CAUSE, piece, maxsplit=1)[0]  # "for impeding Piastri" takes nothing back from Piastri
+            out += [(t, d) for t in topics for _, d in people(head, entries) or people(piece, entries) or people(text, entries)]
     return out
 
 
-def stand_in(text, title, out, race, entries, known):
-    m = re.search(rf"(.*?)\b{STAND}\b(.*)", text)
-    before, after = (m[1], m[2]) if m else ("", "")
-    if m2 := re.search(r"(.*?)\b(?:is |has been |to be |will be )?replaced by\b(.*)", text):
-        before, after = m2[2], m2[1]
-    elif m2 := re.search(r"\b(?:replaces?|replaced)\b(.*?)\bwith\b(.*)", text):
-        before, after = m2[2], m2[1]
-    gone = people(after, entries)
-    if len(gone) != 1 or re.search(rf"\b{surname(name_of(gone[0][1], entries))}'s?\b", after):
-        return out | dict(driver_id=None, why_not="it does not clearly say who is replaced")
-    away = gone[0][1]
-    if re.search(OFFICE, text) or re.search(LATER.replace("20\\d\\d", rf"(?!{race['season']}\b)20\d\d"), text):
-        return out | dict(why_not="it is not about a car in this race")
-    if re.search(PRACTICE, text):
-        return out | dict(why_not="it is about a part of the weekend, not the race")
-    inside, others = people(before, entries), {}
-    for family, who in known.items():
-        if re.search(rf"(?<![\w-]){re.escape(family)}(?![\w-])", before):
-            others[who[0]] = who
-    others = {k: v for k, v in others.items() if k not in {e["driver_id"] for e in entries}}
-    if len(inside) + len(others) != 1:
-        return out | dict(driver_id=None, why_not="it does not clearly say who drives instead")
-    who = (inside[0][1], name_of(inside[0][1], entries)) if inside else next(iter(others.values()))
-    team = next(e["constructor_id"] for e in entries if e["driver_id"] == away)
-    return out | dict(driver_id=who[0], constructor_id=team, stand_in=who, replaces=away)
+def rules(title: str, race: dict[str, Any], entries: list[dict[str, Any]], known: dict[str, tuple[str, str]] | None = None) -> Fact | None:
+    """What one headline says about this race, or None if it is about something else.
 
-
-def engine(text, title, out, race, entries, known):
-    if not re.search(r"\b(new|fresh|extra|additional|\d(st|nd|rd|th)|fourth|fifth|sixth)\b.{0,20}\b(power unit|engine|energy store|turbocharger|control electronics|gearbox)\b", text) or \
-            not re.search(r"\b(tak(es?|ing)|fits?|fitted|gets?|introduc(es?|ed)|chang(es?|ed)|receives?|us(es?|ing)|installs?|given|runs?)\b", text) or re.search(OFFICE + "|" + LATER, text):
+    The answer has kind, driver_id, constructor_id, places, why_not, `clears` (what it takes back, see `cancels`), and for a stand-in `stand_in` (id, name) and `replaces`."""
+    text = simple(title)
+    kind = next((k for k, pattern in KINDS if re.search(pattern, text)), None)
+    named, made, known = people(text, entries), teams(text, entries), known or {}
+    back = cancels(text, entries)
+    if not (kind or back) or not (named or made):
         return None
-    head, out = subject(text, out, entries)
-    return out | dict(why_not=out["why_not"] or NO_EFFECT["power_unit"])
+    out: Fact = dict(kind=kind or dict(start="grid_penalty", race="not_racing")[back[0][0]], driver_id=named[0][1] if len(named) == 1 else None, constructor_id=None, places=None, why_not=None, clears=back, weak=not kind)
+    out["constructor_id"] = next((e["constructor_id"] for e in entries if e["driver_id"] == out["driver_id"]), None)
+    if back and (not kind or people(re.split(CAUSE, text, maxsplit=1)[0], entries)[:1] == [(named[0][0], back[0][1])]):
+        return out | dict(why_not="it says that it does not happen")
+    if kind == "power_unit" and re.search(r"\bgrid (penalt|drop)", text):
+        out["kind"] = kind = "grid_penalty"
+    if reason_not := why_not(text, race, "|".join(re.escape(surname(e["name"])) for e in entries)):
+        return out | dict(why_not=reason_not)
+    if kind in ("power_unit", "upgrade"):
+        return (engine if kind == "power_unit" else parts)(text, out, entries)
+    for k in dict.fromkeys((kind, *FORMS)):  # "misses the race, Lawson steps in" is about both
+        m, who = form(str(k), text, race, entries, known)
+        if m:
+            return taken(str(k), m, who, out, entries)
+    if re.search(r"\d+[- ]seconds?\b|\btime penalt|\bfined?\b|\breprimand|\bpenalty points?\b|\bdrive-through\b|\bstop-go\b", text):
+        return out | dict(why_not="it is not a penalty on the grid")
+    return out | dict(why_not="it names more than one driver, or not clearly the one it is about" if len(named) > 1 else UNCLEAR if named else "it does not name a driver")
 
 
-def parts(text, title, out, race, entries, known):
+def taken(kind: str, m: re.Match[str], who: list[tuple[str, str]], out: Fact, entries: list[dict[str, Any]]) -> Fact:
+    """The fact of a sentence that fits."""
+    parts_ = m.groupdict()
+    number = lambda text: int(re.findall(r"<(\d+)>", text)[0])
+    team = lambda d: next((e["constructor_id"] for e in entries if e["driver_id"] == d), None)
+    if kind == "substitution":
+        new, old = who[number(m["new"])], who[number(m["old"])]
+        if new == old:
+            return out | dict(why_not=UNCLEAR)
+        return out | dict(kind=kind, driver_id=new[0], constructor_id=team(old[0]), stand_in=new, replaces=old[0])
+    d = who[number(m[0])][0]  # in every form the first driver is the one it happens to
+    places = None if kind != "grid_penalty" else len(entries) if parts_.get("back") else int(m["places"])
+    if places is not None and not 1 <= places <= 80:
+        return out | dict(why_not="the number of places is impossible")
+    return out | dict(kind=kind, driver_id=d, constructor_id=team(d), places=places)
+
+
+def engine(text: str, out: Fact, entries: list[dict[str, Any]]) -> Fact | None:
+    if not re.search(r"\b(new|fresh|extra|additional|\d(st|nd|rd|th)|fourth|fifth|sixth)\b.{0,20}\b(power unit|engine|energy store|turbocharger|control electronics|gearbox)\b", text) or \
+            not re.search(r"\b(tak(es?|ing)|fits?|fitted|gets?|introduc(es?|ed)|chang(es?|ed)|receives?|us(es?|ing)|installs?|given|runs?)\b", text) or re.search(r"\b(supplier|contender|leader|champion)\b", text):
+        return None
+    here = people(re.split(CAUSE, text, maxsplit=1)[0], entries)
+    who = here[0][1] if len(here) == 1 else None
+    return out | dict(driver_id=who, why_not=NO_EFFECT["power_unit"] if who else "it names more than one driver" if here else "it does not name a driver")
+
+
+def parts(text: str, out: Fact, entries: list[dict[str, Any]]) -> Fact | None:
     if not re.search(r"\b(bring(s|ing)?|introduc(es?|ed|ing)|unveil(s|ed)?|unleash(es|ed)?|debut(s|ed)?|reveal(s|ed)?|fits?|fitted|runs?|running|adds?|confirm(s|ed)?|arrives?|with)\b", text):
         return None
     made = teams(text, entries)
     return out | dict(driver_id=None, constructor_id=made[0] if len(made) == 1 else None, why_not=NO_EFFECT["upgrade"] if len(made) == 1 else "it does not name exactly one team")
-
-
-NO_EFFECT = dict(power_unit="a new power unit has no defined effect. A penalty for it is a fact of its own", upgrade="an upgrade has no defined effect. Its result shows in practice")
-
-
-def name_of(who, entries):
-    return next(e["name"] for e in entries if e["driver_id"] == who)
 
 
 def document(title: str, link: str, race: dict[str, Any], entries: list[dict[str, Any]]) -> Fact | None:
@@ -432,9 +446,9 @@ def document(title: str, link: str, race: dict[str, Any], entries: list[dict[str
     who = [e for e in entries if m and e["number"] == int(m[2])]
     if not who:
         return None
-    clears = "no further action" in text
+    clears = [("start", who[0]["driver_id"])] if "no further action" in text else []
     return dict(kind="other", driver_id=who[0]["driver_id"], constructor_id=who[0]["constructor_id"], places=None, clears=clears,
-                why_not="the stewards took no further action" if clears else "the title does not say what the penalty is. It is in the document")
+                weak=False, why_not="the stewards took no further action" if clears else "the title does not say what the penalty is. It is in the document")
 
 
 # ---------------------------------------------------------------- facts of a race
@@ -448,8 +462,9 @@ def item(feed: Feed, title: str, link: str, when: datetime | None, read: datetim
 
 
 def judge(items: list[dict[str, Any]], race: dict[str, Any], entries: list[dict[str, Any]], known: dict[str, tuple[str, str]] | None = None,
-          grid: list[dict[str, Any]] | None = None, qualifying: list[dict[str, Any]] | None = None) -> list[Fact]:
+          grid: list[dict[str, Any]] | None = None, qualifying: list[dict[str, Any]] | None = None, drove: tuple[str, set[str]] | None = None) -> list[Fact]:
     """All facts about one race, from headlines read now and earlier. `race` needs season, name, circuit_id, date and race_utc.
+    `drove` is the start of the newest session of the race drivers, and who took part in it.
 
     One page gives one fact, and its newest title counts, because sources correct themselves."""
     day = datetime.fromisoformat(race["date"]).replace(tzinfo=timezone.utc)
@@ -468,53 +483,83 @@ def judge(items: list[dict[str, Any]], race: dict[str, Any], entries: list[dict[
         if not f["why_not"] and not when:
             f["why_not"] = "the source gives no date"
         if when and i["source"]["name"] != "FIA documents" and race["circuit_id"] not in races_in(simple(i["title"])) and when < day - timedelta(days=WEEKEND):
-            f |= dict(why_not=f["why_not"] or "it does not say which race it is about", clears=False)
+            f |= dict(why_not=f["why_not"] or "it does not say which race it is about", clears=[])
         facts.append(f | dict(id=hashlib.sha256(url.encode()).hexdigest()[:16], title=i["title"], source=i["source"], published_utc=i["published_utc"], read_utc=i["read_utc"], status=i["status"]))
-    settle(facts, grid, qualifying)
+    settle(facts, grid, qualifying, drove)
+    facts = [f for f in facts if not f.get("weak") or f.get("hit")]  # a sentence that only takes something back is kept if there was something
     order = ("id", "kind", "driver_id", "constructor_id", "places", "title", "source", "published_utc", "read_utc", "status", "usable", "why_not", "replaces", "stand_in")
     return [{k: f[k] for k in order if k in f} for f in sorted(facts, key=lambda f: (not f["usable"], f["published_utc"] or "", f["id"]))]
 
 
-def settle(facts: list[Fact], grid, qualifying) -> None:
-    """Facts about the same driver against each other. An official one beats a reported one, a contradiction beats both reports."""
-    said = lambda f: dict(grid_penalty="start", pit_lane_start="start").get(f["kind"], "race" if f["kind"] in ("not_racing", "substitution") else f["kind"])
+def settle(facts: list[Fact], grid: list[dict[str, Any]] | None, qualifying: list[dict[str, Any]] | None, drove: tuple[str, set[str]] | None) -> None:
+    """Facts about the same driver against each other. An official one beats a reported one, a contradiction beats both reports, and nobody loses his seat on one report."""
+    topic_of = dict(grid_penalty="start", pit_lane_start="start", not_racing="race", substitution="race")
+    said = lambda f: topic_of.get(f["kind"], f["kind"])
     person = lambda f: f.get("replaces") or f["driver_id"]
     ok = lambda f: not f["why_not"]
     drop = lambda f, why: f.update(why_not=why)
-    for topic in ("start", "race"):
-        for who in {person(f) for f in facts if said(f) == topic and person(f)}:
-            mine = sorted((f for f in facts if said(f) == topic and person(f) == who and ok(f)), key=lambda f: f["published_utc"])
-            clear = [f for f in facts if f.get("clears") and person(f) == who and (said(f) == topic or (said(f) == "other" and topic == "start")) and f["published_utc"]]
-            for c in clear:
-                for f in mine:
-                    if ok(f) and (c["status"] == "official" or f["status"] == "reported") and (c["published_utc"] >= f["published_utc"] or c["status"] == "official" != f["status"]):
-                        drop(f, f"{c['source']['name']} says that it does not happen")
-            mine = [f for f in mine if ok(f)]
-            if topic == "race" and any(f["kind"] == "substitution" for f in mine):
-                for f in mine:
-                    if f["kind"] == "not_racing":
-                        drop(f, "the stand-in is known and already in the entry list")
-                mine = [f for f in mine if ok(f)]
-            what = lambda f: (f["kind"], f["places"], f["driver_id"])
-            official = [f for f in mine if f["status"] == "official"]
-            if official:
-                keep = official[-1]  # the FIA corrects itself with a newer notice
-                for f in mine:
-                    if f is not keep:
-                        drop(f, f"{keep['source']['name']} says the same" if what(f) == what(keep) else f"{keep['source']['name']} says something else, and that is official" if f["status"] == "reported" else "a newer official notice replaces it")
-            elif len({what(f) for f in mine}) > 1:
-                for f in mine:
-                    drop(f, "the reports contradict each other")
-            for f in mine[1:] if not official else ():
-                if ok(f):
-                    drop(f, f"{mine[0]['source']['name']} says the same")
+    name = lambda f: f["source"]["name"]
+    for c in facts:
+        for f in facts if c.get("clears") and c["published_utc"] else ():
+            if ok(f) and (said(f), person(f)) in c["clears"] and (c["status"] == "official" or f["status"] == "reported") and (c["published_utc"] >= f["published_utc"] or c["status"] == "official" != f["status"]):
+                drop(f, f"{name(c)} says that it does not happen")
+                c["hit"] = True
+    groups: dict[tuple[str, str], list[Fact]] = {}
+    for f in sorted((f for f in facts if ok(f) and said(f) in ("start", "race")), key=lambda f: f["published_utc"]):
+        groups.setdefault((said(f), person(f)), []).append(f)
+    for (topic, who), mine in groups.items():
+        (absent if topic == "race" else moved)(who, mine, drop, name, drove)
     place = {g["driver_id"]: g["position"] for g in grid or ()}
     before = {q["driver_id"]: q["position"] for q in qualifying or ()}
     for f in facts:
         if ok(f) and f["kind"] == "grid_penalty" and place:
-            lost = place.get(f["driver_id"], 99) - before.get(f["driver_id"], 0)
-            drop(f, "the official grid shows no loss of places" if f["driver_id"] in before and lost <= 0 else "the official grid already contains it")
+            lost = place.get(f["driver_id"], 99) - (before.get(f["driver_id"]) or 0)
+            drop(f, "the official grid shows no loss of places" if before.get(f["driver_id"]) and lost <= 0 else "the official grid already contains it")
         f["usable"] = ok(f)
+
+
+def moved(who, mine, drop, name, drove) -> None:
+    """Penalties of one driver, oldest first."""
+    what = lambda f: (f["kind"], f["places"])
+    official = [f for f in mine if f["status"] == "official"]
+    if official:
+        keep = official[-1]  # the FIA corrects itself with a newer notice
+        for f in mine:
+            if f is not keep:
+                drop(f, f"{name(keep)} says the same" if what(f) == what(keep) else f"{name(keep)} says something else, and that is official" if f["status"] == "reported" else "a newer official notice replaces it")
+    elif len({what(f) for f in mine}) > 1:
+        for f in mine:
+            drop(f, "the reports contradict each other")
+    else:
+        for f in mine[1:]:
+            drop(f, f"{name(mine[0])} says the same")
+
+
+def absent(who, mine, drop, name, drove) -> None:
+    """One driver who is said to be out, oldest first. A report alone does not count: a second source, an official one or the list of those who drove has to confirm it."""
+    if drove and who in drove[1]:
+        for f in [f for f in mine if f["published_utc"] < drove[0]]:
+            drop(f, "he drove after this was written")
+            mine.remove(f)
+    away = bool(drove and who not in drove[1])
+    sources = {name(f) for f in mine}
+    if not away and len(sources) < 2 and not any(f["status"] == "official" for f in mine):
+        for f in mine:
+            drop(f, f"only {name(f)} says so. A second independent source, an official one or the list of drivers has to confirm it")
+        return
+    stand = [f for f in mine if f["kind"] == "substitution"]
+    trusted = {}
+    for d in {f["driver_id"] for f in stand}:
+        same = [f for f in stand if f["driver_id"] == d]
+        if any(f["status"] == "official" for f in same) or len({name(f) for f in same}) > 1 or (drove and away and d in drove[1]):
+            trusted[d] = next((f for f in same if f["status"] == "official"), same[0])
+    keep = next(iter(trusted.values())) if len(trusted) == 1 else None
+    for f in stand:
+        if f is not keep:
+            drop(f, f"{name(keep)} says the same" if keep and keep["driver_id"] == f["driver_id"] else "another stand-in is confirmed" if keep else "the sources name different stand-ins" if len({x["driver_id"] for x in stand}) > 1 else f"only {name(f)} names the stand-in")
+    outs = sorted((f for f in mine if f["kind"] == "not_racing"), key=lambda f: f["status"] != "official")
+    for f in outs if keep else outs[1:]:
+        drop(f, "the stand-in is known and already in the entry list" if keep else f"{name(outs[0])} says the same")
 
 
 # ---------------------------------------------------------------- one round through the sources
@@ -544,6 +589,8 @@ def gather(now: datetime, also: tuple[str, ...] = (), feeds: tuple[Feed, ...] = 
             entry |= dict(read_utc=utc(now), note=f"{len(found)} titles read")
         except Trouble as e:
             entry |= dict(state="refused" if e.kind == "refused" else "failed", note=e.detail)
+        except Exception as e:  # whatever a feed holds, the other sources go on
+            entry |= dict(state="failed", note=f"the feed could not be understood ({type(e).__name__})")
         report.append(entry)
         say(f"  {feed.name}: {entry['state']}, {entry['note']}")
         sleep(feed.gap)

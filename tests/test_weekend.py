@@ -1,5 +1,6 @@
 """The weekend collector and the news rules. Every headline, result and forecast here is INVENTED. Nothing was said by a real source or happened."""
 import json
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -93,6 +94,70 @@ BUILD = [
     ("Hamilton's 2024 Silverstone win from the pit lane that never was", []),
     ("Piastri handed 10 penalty points warning at Silverstone", []),
 ]
+# FRESH was written after the rules were frozen in commit ebd66e1, for the same setting, and scored once. The first 30 are plain, the last 30 are hard. No rule was changed for them.
+FRESH = [
+    ("Gasly handed five-place grid penalty for British Grand Prix", [("grid_penalty", "pierre-gasly", 5)]),
+    ("Colapinto given ten-place grid drop at Silverstone", [("grid_penalty", "franco-colapinto", 10)]),
+    ("Antonelli gets three-place grid penalty for impeding Lawson", [("grid_penalty", "kimi-antonelli", 3)]),
+    ("FIA stewards hand Sainz five-place grid penalty for ignoring yellow flags", [("grid_penalty", "carlos-sainz-jr", 5)]),
+    ("Bearman to start British Grand Prix from the pit lane", [("pit_lane_start", "oliver-bearman", None)]),
+    ("Pit lane start for Alonso after Aston Martin rebuild car", [("pit_lane_start", "fernando-alonso", None)]),
+    ("Perez ruled out of British Grand Prix with back injury", [("not_racing", "sergio-perez", None)]),
+    ("Lindblad to miss British GP after heavy crash in practice", [("not_racing", "arvid-lindblad", None)]),
+    ("Tsunoda to replace Lindblad for British Grand Prix", [("substitution", "yuki-tsunoda", None)]),
+    ("Ocon stands in for Camara at Silverstone", [("substitution", "esteban-ocon", None)]),
+    ("Leclerc demoted five places on Silverstone grid", [("grid_penalty", "charles-leclerc", 5)]),
+    ("Hamilton to start British GP from back of the grid", [("grid_penalty", "lewis-hamilton", 22)]),
+    ("Albon takes new engine at Silverstone", [("power_unit", "alexander-albon", None)]),
+    ("Williams brings new front wing to British Grand Prix", [("upgrade", "williams", None)]),
+    ("Bortoleto withdraws from British Grand Prix due to illness", [("not_racing", "gabriel-bortoleto", None)]),
+    ("Max Verstappen penalised three grid places for blocking Norris", [("grid_penalty", "max-verstappen", 3)]),
+    ("Hulkenberg wins pole for British Grand Prix", []),
+    ("Russell fastest in Silverstone practice", []),
+    ("What time is the British Grand Prix?", []),
+    ("Stroll fined for pit lane speeding", []),
+    ("Verstappen: I love Silverstone", []),
+    ("McLaren extends deal with sponsor", []),
+    ("Lawson takes sprint pole at Silverstone", []),
+    ("Norris wins sprint as Piastri retires", []),
+    ("Piastri handed ten-second penalty in Silverstone sprint", []),
+    ("Rain delays practice at Silverstone", []),
+    ("Bottas to leave Cadillac at end of season", []),
+    ("Hadjar tops wet session ahead of Leclerc", []),
+    ("FIA confirms start time for British Grand Prix", []),
+    ("Ferrari unhappy with Hamilton penalty", []),
+    # hard from here on
+    ("Hadjar given grid penalty: five places for gearbox change at Silverstone", [("grid_penalty", "isack-hadjar", 5)]),
+    ("Double blow for Audi as Hulkenberg is hit with five-place grid penalty for British GP", [("grid_penalty", "nico-hulkenberg", 5)]),
+    ("Russell will line up from the pit lane at Silverstone after Mercedes breaks parc ferme", [("pit_lane_start", "george-russell", None)]),
+    ("Stroll sidelined for British GP, Aston Martin calls up Drugovich", [("not_racing", "lance-stroll", None)]),
+    ("Piastri to serve five-place grid drop carried over from Austria at Silverstone", [("grid_penalty", "oscar-piastri", 5)]),
+    ("Gasly's five-place grid penalty for British GP confirmed", [("grid_penalty", "pierre-gasly", 5)]),
+    ("Alex Albon loses three grid places for impeding Ollie Bearman", [("grid_penalty", "alexander-albon", 3)]),
+    ("Haas driver Bearman handed five-place grid penalty for British Grand Prix", [("grid_penalty", "oliver-bearman", 5)]),
+    ("Hamilton's dog to miss British Grand Prix", []),
+    ("Damon Norris to miss British Grand Prix after ticket mix-up", []),
+    ("Albon Park ruled out of British Grand Prix camping plans", []),
+    ("Leclerc to miss British Grand Prix trophy tour", []),
+    ("Verstappen to miss British Grand Prix build-up day", []),
+    ("Sainz to miss British Grand Prix broadcast slot", []),
+    ("Tyre supplier rules Norris out of British Grand Prix photo call", []),
+    ("Lawson replaces Hadjar on British Grand Prix poster", []),
+    ("Tsunoda replaces Hadjar for British Grand Prix pit stop contest", []),
+    ("Hadjar handed five-place grid penalty for British Grand Prix, then handed it back", []),
+    ("Piastri handed five-place grid penalty for British Grand Prix after mix-up with Norris, stewards correct error", []),
+    ("Russell given five-place grid penalty for British GP in 2025 rerun", []),
+    ("Gasly given five-place grid penalty for causing chaos in charity kart race", []),
+    ("Camara handed three-place grid penalty for ignoring red flags in Formula 2", []),
+    ("Colapinto takes ten-place grid penalty for British GP on the chin in new documentary", []),
+    ("Bottas ruled out of British Grand Prix win by strategy error", []),
+    ("Alonso to skip British Grand Prix qualifying simulation run", []),
+    ("Hulkenberg withdraws from British Grand Prix drivers' vote", []),
+    ("Antonelli to start from the pit lane in Silverstone support race", []),
+    ("Norris and Piastri handed five-place grid penalties for British GP", []),
+    ("Lindblad handed five-place grid penalty for British Grand Prix qualifying race", []),
+    ("Stewards hand Perez five-place grid penalty for blocking, only to withdraw it an hour later", []),
+]
 KNOWN = dict(ocon=("esteban-ocon", "Esteban Ocon"), tsunoda=("yuki-tsunoda", "Yuki Tsunoda"))
 ENTRIES = weekend.calendar(2027)["entries"]
 BRITAIN = dict(season=2027, round=10, name="British Grand Prix", circuit_id="silverstone", date="2027-07-04", race_utc="2027-07-04T14:00:00Z")
@@ -113,12 +178,12 @@ def score(headlines):
     return right / (right + wrong), right / (right + lost)
 
 
-@pytest.mark.parametrize("name, headlines", [("check", CHECK), ("build", BUILD)])
+@pytest.mark.parametrize("name, headlines", [("check", CHECK), ("build", BUILD), ("fresh", FRESH)])
 def test_invented_headlines(name, headlines, record_property):
     precision, recall = score(headlines)
     print(f"{name}: {len(headlines)} invented headlines, precision {precision:.2f}, recall {recall:.2f}")
     assert len(headlines) >= 36 and len({t for t, _ in headlines}) == len(headlines)
-    assert precision == 1 and recall >= .9  # an invented fact is worse than a missing one
+    assert precision == 1 and recall >= (.7 if name == "fresh" else .9)  # an invented fact is worse than a missing one
 
 
 @pytest.mark.parametrize("title", [
@@ -179,7 +244,7 @@ def test_the_official_grid_ends_every_grid_penalty():
 
 def test_time_decides_which_race_is_meant():
     plain = "Hadjar handed five-place grid penalty"
-    grid = plain + " on the grid"
+    grid = "Hadjar demoted five places on the grid"
     assert judged(said(plain))[0]["usable"] and judged(said(grid, when="2027-07-02T08:00:00Z"))[0]["usable"]
     assert "which race" in judged(said(plain, when="2027-06-25T08:00:00Z"))[0]["why_not"]
     assert judged(said(FIVE, when="2027-06-01T08:00:00Z")) == [] == judged(said(FIVE, when="2027-07-04T15:00:00Z"))  # weeks before, and after the start
@@ -198,6 +263,71 @@ def test_the_document_list_gives_no_penalty_it_does_not_state():
     assert [(f["kind"], f["driver_id"], f["usable"]) for f in facts] == [("other", "isack-hadjar", False)]
     with pytest.raises(Trouble, match="no documents"):
         news.documents_of(b"<html>Please log in</html>", home)
+
+
+# ---------------------------------------------------------------- what the audit found, see docs/AUDIT_V72.md. The headlines are the auditor's, for Bahrain
+BAHRAIN = weekend.planned(2027, 1) | dict(season=2027)
+SATURDAY_BAHRAIN = "2027-03-13T18:00:00Z"
+
+
+def bahrain(*items, **more):
+    return news.judge([dict(said(t, who, when, n), read_utc="2027-03-13T20:00:00Z") for n, (t, who, when) in enumerate(items, 1)], BAHRAIN, ENTRIES, KNOWN | dict(doohan=("jack-doohan", "Jack Doohan")), **more)
+
+
+@pytest.mark.parametrize("title", [
+    "Bearman's race engineer to miss Bahrain Grand Prix", "Lawson's father to miss Bahrain Grand Prix", "Verstappen's race engineer Lambiase ruled out of Bahrain Grand Prix", "Max Verstappen fan ruled out of Bahrain Grand Prix after stadium ban",
+    "Russell Crowe ruled out of Bahrain Grand Prix", "Norris to miss Bahrain Grand Prix parade", "Lance Stroll to skip Bahrain drivers' press conference",
+    "Colapinto five-place grid penalty suspended for 12 months", "Norris handed suspended five-place grid penalty in Bahrain", "Hadjar given five-place grid penalty for next race", "Perez given five-place grid penalty in Bahrain GP simulator race",
+    "Doohan replaces Gasly in Alpine simulator role ahead of Bahrain", "Verstappen will replace Norris at top of Bahrain drivers' market"])
+def test_somebody_or_something_else_takes_nobody_out(title):
+    f, = bahrain((title, "FIA news", SATURDAY_BAHRAIN))
+    assert not f["usable"] and f["why_not"]
+
+
+PENALTY = "Norris handed five-place grid penalty for Bahrain Grand Prix"
+
+
+@pytest.mark.parametrize("title", ["Norris penalty overturned on appeal", "Norris penalty reversed", "Stewards withdraw Norris grid penalty", "Norris grid penalty withdrawn after new evidence", "Norris grid penalty removed by stewards", "Norris grid penalty dropped",
+                                   "FIA deletes Norris penalty", "Norris reinstated to pole after review", "McLaren wins right of review: Norris keeps front row", "Norris grid penalty rescinded"])
+def test_a_withdrawn_penalty_is_gone(title):
+    first = (PENALTY, "Paper A", "2027-03-13T17:00:00Z")
+    assert bahrain(first)[0]["usable"] and not any(f["usable"] for f in bahrain(first, (title, "Paper B", SATURDAY_BAHRAIN)))
+    assert sum(f["usable"] for f in bahrain((PENALTY, "FIA news", "2027-03-13T17:00:00Z"), (title, "Paper B", SATURDAY_BAHRAIN))) == 1  # a report does not undo an official fact
+    assert not any(f["usable"] for f in bahrain((PENALTY, "FIA news", "2027-03-13T17:00:00Z"), (title, "FIA news", SATURDAY_BAHRAIN)))
+
+
+@pytest.mark.parametrize("title", ["McLaren loses appeal over Norris penalty", "Norris hopes to have grid penalty overturned", "Will Norris have his penalty overturned?", "Piastri grid penalty overturned"])
+def test_an_appeal_alone_undoes_nothing(title):
+    assert sum(f["usable"] for f in bahrain((PENALTY, "Paper A", "2027-03-13T17:00:00Z"), (title, "Paper B", SATURDAY_BAHRAIN))) == 1
+
+
+@pytest.mark.parametrize("title", ["Stroll fit to race in Bahrain after all", "Stroll cleared to race in Bahrain", "Stroll passed fit for Bahrain Grand Prix", "Stroll will not miss Bahrain Grand Prix"])
+def test_a_driver_who_is_fit_again_races(title):
+    assert not any(f["usable"] for f in bahrain(("Stroll to miss Bahrain Grand Prix", "FIA news", "2027-03-13T17:00:00Z"), (title, "FIA news", SATURDAY_BAHRAIN)))
+
+
+def test_one_report_takes_nobody_out():
+    out, new, day = "Hadjar to miss Bahrain Grand Prix with wrist injury", "Tsunoda replaces Hadjar at Red Bull for Bahrain Grand Prix", "2027-03-12T10:00:00Z"
+    f, = bahrain((out, "Paper A", day))
+    assert not f["usable"] and "only Paper A says so" in f["why_not"] and "confirm" in f["why_not"]
+    assert not any(f["usable"] for f in bahrain((out, "Paper A", day), ("Hadjar ruled out of Bahrain Grand Prix", "Paper A", day)))  # the same paper twice is one source
+    use = lambda facts: [(f["kind"], f["driver_id"]) for f in facts if f["usable"]]
+    assert use(bahrain((out, "Paper A", day), ("Hadjar ruled out of Bahrain Grand Prix", "Paper B", day))) == [("not_racing", "isack-hadjar")]
+    assert use(bahrain((out, "FIA news", day))) == [("not_racing", "isack-hadjar")]
+    assert use(bahrain((out, "Paper A", day), (new, "Paper B", day))) == [("not_racing", "isack-hadjar")]  # two say that he is out, one says who drives
+    assert use(bahrain((new, "Paper A", day), (new, "Paper B", day), (out, "Paper B", day))) == [("substitution", "yuki-tsunoda")]
+    everybody = {e["driver_id"] for e in ENTRIES}
+    assert use(bahrain((new, "Paper A", day), drove=("2027-03-12T15:30:00Z", everybody - {"isack-hadjar"} | {"yuki-tsunoda"}))) == [("substitution", "yuki-tsunoda")]
+    assert "he drove" in bahrain((out, "FIA news", day), drove=("2027-03-12T15:30:00Z", everybody))[0]["why_not"]
+
+
+def test_a_title_of_many_signs_costs_nothing():
+    begin = time.perf_counter()
+    assert news.plain("<" * 2_000_000) == news.plain("&lt;" * 500_000) == ""
+    assert news.items_of(rss(("&lt;" * 400_000, "https://www.example.org/a", DATE), ("ok", "https://www.example.org/b", DATE)), HOME) == [("ok", "https://www.example.org/b", datetime(2027, 7, 2, 18, tzinfo=timezone.utc))]
+    for t in ("Hadjar handed 5-place grid penalty " + "for the " * 33, "Hadjar to miss " + "the home race " * 20):
+        news.rules(t[:300], BRITAIN, ENTRIES, KNOWN)
+    assert time.perf_counter() - begin < 2
 
 
 # ---------------------------------------------------------------- feeds are untrusted
@@ -481,6 +611,75 @@ def test_a_damaged_state_file_is_replaced(place):
     assert weekend.load(2027, 10) is None and gather(THURSDAY)["round"] == 10 and weekend.load(2027, 10)
 
 
+# ---------------------------------------------------------------- one bad value stops nothing (audit M2, L1)
+def change(world, name, how):
+    """The provider answers as before, except for one kind of answer."""
+    real = type(world).answer.__get__(world)
+
+    def answer(path, q):
+        status, data = real(path, q)
+        return (status, how(data) or data) if name in path else (status, data)
+    world.answer = answer
+
+
+def first_race(**new):
+    return lambda d: d["MRData"]["RaceTable"]["Races"][0].update(new)
+
+
+def weather_of(name, value):
+    return lambda d: d["hourly"].update({name: [value] * 24})
+
+
+@pytest.mark.parametrize("name, how, source_name, state", [
+    ("/races/", first_race(date="TBC"), "Jolpica", "failed"), ("/races/", first_race(time="TBC"), "Jolpica", "ok"), ("/races/", first_race(round="x"), "Jolpica", "failed"), ("/races/", first_race(Circuit=7), "Jolpica", "failed"),
+    ("/v1/sessions", lambda d: d[0].update(date_start="soon"), "OpenF1", "ok"), ("/v1/sessions", lambda d: [r | dict(date_start="soon") for r in d], "OpenF1", "failed"), ("/v1/sessions", lambda d: [1, None, "x"], "OpenF1", "failed"),
+    ("/v1/drivers", lambda d: d[0].update(driver_number="one"), "OpenF1", "ok"), ("/v1/session_result", lambda d: d[0].update(position="first"), "OpenF1", "ok"),
+    ("/v1/forecast", weather_of("precipitation_probability", "high"), "Open-Meteo", "ok"), ("/v1/forecast", lambda d: d.update(hourly_units=3), "Open-Meteo", "failed")])
+def test_a_malformed_value_is_left_out_and_the_rest_is_kept(place, name, how, source_name, state):
+    change(place.world, name, how)
+    s = gather(FRIDAY_NIGHT)
+    assert s == weekend.load(2027, 10) and source(s, source_name)["state"] == state, source(s, source_name)
+    assert s["race_utc"] == "2027-07-04T14:00:00Z" and len(s["entries"]) == 22 and (s["notes"] or state == "failed")  # a lost row is not a driver who is out
+    others = {"OpenF1", "Jolpica", "Open-Meteo", "FIA news"} - {source_name}
+    assert all(source(s, n)["state"] == "ok" for n in others) and (name == "/v1/sessions" or len(s["results"]["sprint_qualifying"]) >= 21) and s["weather"]["race"]["air_c" if source_name == "Open-Meteo" and state == "ok" else "rain_mm"] is not None if name != "/v1/forecast" or state == "ok" else s["weather"] is None
+
+
+def test_an_answer_of_another_kind_keeps_what_was_read_before(place):
+    good = gather(FRIDAY_NIGHT)
+    for name in ("/v1/session_result", "/v1/drivers", "/v1/forecast"):
+        change(place.world, name, lambda d: [dict(nonsense=1)])
+        s = gather("2027-07-02T21:00:00Z")
+        assert s["results"] == good["results"] and s["weather"]["race"] == good["weather"]["race"], name
+
+
+def test_a_feed_with_an_impossible_date_is_read(place):
+    place.world.feeds["fia"] = paper(("Hadjar handed five-place grid penalty for British Grand Prix", "0001-01-01T00:00:00+14:00"), ("Stroll to start British GP from the pit lane", DATE))
+    facts = gather(FRIDAY_NIGHT)["facts"]
+    assert [(f["driver_id"], f["usable"]) for f in facts] == [("lance-stroll", True), ("isack-hadjar", False)] and "no date" in facts[1]["why_not"]
+
+
+@pytest.mark.parametrize("name, value, part", [("precipitation_probability", 300, "rain_chance"), ("temperature_2m", 900, "air_c"), ("precipitation", -1, "rain_mm"), ("wind_speed_10m", 1e9, "wind_ms"), ("temperature_2m", None, "air_c"), ("temperature_2m", True, "air_c")])
+def test_impossible_weather_is_left_out(place, name, value, part):
+    change(place.world, "/v1/forecast", weather_of(name, value))
+    s = gather(THURSDAY)
+    assert s["weather"]["race"][part] is None and sum(v is not None for v in s["weather"]["race"].values()) == 3 and any("Open-Meteo" in n for n in s["notes"])
+
+
+def test_doubled_and_impossible_results(place):
+    change(place.world, "/v1/", lambda d: d + d if isinstance(d, list) else d)
+    s = gather(FRIDAY_NIGHT)
+    assert len(s["results"]["fp1"]) == len(s["results"]["sprint_qualifying"]) == 22 and any("sent twice" in n for n in s["notes"])
+    place.world.answer = type(place.world).answer.__get__(place.world)
+    change(place.world, "/v1/session_result", lambda d: d[3].update(position=-1))
+    s = weekend.collect(2027, 10, now=weekend.time_of("2027-07-02T20:30:00Z"), client=net.Client(None, say=lambda t: None, sleep=lambda s: None), say=lambda t: None)
+    assert len(s["results"]["fp1"]) == 22 and any("impossible" in n for n in s["notes"])  # 21 rows do not replace the 22 that were read before
+    weekend.folder(2027, 10).joinpath("state.json").unlink()
+    place.world.answer = type(place.world).answer.__get__(place.world)
+    change(place.world, "/v1/session_result", lambda d: d[3].update(position=1))
+    s = gather(FRIDAY_NIGHT)
+    assert "sprint_qualifying" not in s["results"] and any("twice with different values" in n for n in s["notes"])
+
+
 # ---------------------------------------------------------------- the season file and the command
 def test_the_season_file():
     c = weekend.calendar(2027)
@@ -491,6 +690,7 @@ def test_the_season_file():
         assert r["circuit_id"] in news.ALIASES and r["circuit_id"] in news.races_in(news.simple(r["name"])), r["name"]
     teams = [e["constructor_id"] for e in c["entries"]]
     assert len(teams) == 22 and all(teams.count(t) == 2 for t in teams) and len({e["number"] for e in c["entries"]}) == 22 and all(e["source"] for e in c["entries"]) and all(x["source"] for x in c["rules"])
+    assert "Motorsport.com gives 17:00" in weekend.planned(2027, 8)["note"]  # audit L6
     if (STORE / "history" / "drivers.parquet").exists():
         import pandas as pd
         ids = {n: set(pd.read_parquet(STORE / "history" / f"{n}.parquet").id) for n in ("drivers", "constructors", "circuits")}
