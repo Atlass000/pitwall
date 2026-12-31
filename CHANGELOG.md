@@ -1,5 +1,9 @@
 # Changelog
 
+## 7.1.3, 31 December 2026
+- First training on a real NVIDIA card, an RTX 4060 Laptop. It showed that the first steps in half precision overflowed and were left out while the learning rate went on. Such a step is now repeated with the same races.
+- The full telemetry of Monaco 2025 is on the owner's computer: every driver lap has car data and positions, without a hole.
+
 ## 7.1.2, 31 December 2026
 - Fixed: when a telemetry download had ended but the database was not built, the next run said there was nothing left and the answers stayed out of the database. They are now added without a new request. Found and fixed by the owner with Codex.
 

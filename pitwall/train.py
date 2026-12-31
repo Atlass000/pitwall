@@ -106,7 +106,7 @@ class Trainer:
         self.sched = torch.optim.lr_scheduler.OneCycleLR(self.opt, lr, total_steps=max(steps, 1))
         self.amp = amp and device == "cuda"
         self.scaler = torch.amp.GradScaler("cuda", enabled=self.amp)
-        self.shrunk = 0
+        self.shrunk = self.repeated = 0
 
     def loss(self, items):
         """Sum over the races of this micro-batch."""
@@ -117,7 +117,22 @@ class Trainer:
         return race_loss(o.float(), alive, laps, y, self.model.hp["extra"], self.model.hp["only_win"]).sum()
 
     def update(self, items):
-        """One step on `items`. If the memory runs out, the micro-batch is halved and the same step is done again from the start."""
+        """One step on `items`. If the memory runs out, the micro-batch is halved and the same step is done again from the start.
+
+        In half precision the loss is multiplied by a large number so that small gradients survive. That number starts too high on purpose. When the gradients overflow, it is halved and the same races are used again, so no step and no place in the learning rate plan is lost.
+        """
+        while True:
+            total, norm = self.gradients(items)
+            overflow = self.scaler.is_enabled() and np.isfinite(total) and not np.isfinite(norm) and self.scaler.get_scale() > 1
+            self.scaler.step(self.opt)  # does nothing after an overflow
+            self.scaler.update()
+            if not overflow:
+                break
+            self.repeated += 1
+        self.sched.step()
+        return total, norm
+
+    def gradients(self, items):
         while True:
             try:
                 self.opt.zero_grad(set_to_none=True)
@@ -134,11 +149,7 @@ class Trainer:
                 if self.device == "cuda":
                     torch.cuda.empty_cache()
         self.scaler.unscale_(self.opt)
-        norm = float(nn.utils.clip_grad_norm_(self.net.parameters(), self.model.hp["clip"]))
-        self.scaler.step(self.opt)
-        self.scaler.update()
-        self.sched.step()
-        return total, norm
+        return total, float(nn.utils.clip_grad_norm_(self.net.parameters(), self.model.hp["clip"]))
 
     def score(self, races):
         """Mean win log loss, each race once, without any temperature."""
@@ -326,6 +337,8 @@ def measure(device, hidden=32, passes=3, lengths=(78, 90, 100, 150, 300, 600, 12
         if device == "cuda":
             torch.cuda.reset_peak_memory_stats()
         try:
+            t.update([d])  # finds the scale for half precision and builds buffers, not timed
+            wait(device)
             begin = time.perf_counter()
             loss, norm = t.update([d])
             wait(device)
