@@ -86,6 +86,21 @@ Where a stage has several baselines, the one with the best log loss on 2004 to 2
 
 A fact counts only if it is usable and was published at or before the time of the forecast. Each forecast is also made without news, with the same random draws.
 
+## Addition after the development scores and before the reporting run
+
+On 2004 to 2013 the race models that learn from three places were clearly better for the winner, and those that learn from ten places were clearly better for the top ten. No single candidate had both. One more candidate was therefore added: win and podium from the model of rule 1, and the chance of points from a second race model with the same inputs and depth 10. **Rule:** it is used at a stage if the interval of the top-ten Brier difference on 2004 to 2013 lies below zero. This was written after seeing the development scores above and before any score on 2014 to 2026.
+
+**Choices frozen by these rules** (184 races, 2004 to 2013). Baselines to beat: championship order, practice order, qualifying order, grid table.
+
+| Stage | Inputs | Early factor | Win and podium | Points |
+|---|---|---|---|---|
+| `before_weekend` | form | yes | depth 3 | depth 10 |
+| `after_practice` | form | no | depth 3 | depth 10 |
+| `after_qualifying` | form + mate | no | depth 3 | depth 10 |
+| `on_the_grid` | form + mate | no | depth 3 | depth 10 |
+
+The candidates differ by less than 0.005 in several places, so the early factor and the inputs against the team mate are not findings. Rule 1 settled them. Retirement: logistic regression.
+
 ## Results
 
 Not calculated yet.
