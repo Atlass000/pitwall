@@ -8,8 +8,8 @@
 - **Known faults in the source data** are listed in DECISIONS.md and on the Data coverage page. The recorded tyre age is one lap too high after a stop in six races, which the pages correct. The stored tables were not repaired, because published models and studies used them.
 - **Miami 2025, laps 2 to 24** come from Jolpica. Lap times are recorded, start times are reconstructed.
 - **Sprint results are missing from the lap archive.** The championship and history pages use F1DB, which includes them.
-- **The forecast before a race has no clean test yet.** 2014 to 2026 were used before. In rounds 1 to 3 it was worse than the simple table after qualifying. Cars retire independently in it, so a crash of many cars is not represented.
-- **News have a defined effect, not a measured one.** Only the FIA news feed is read by default, and it rarely names a grid penalty. Many weekends will have no usable news. The rules found 6 of 15 facts in real titles at first sight, and none that was wrong.
+- **The forecast before a race has no clean test yet.** 2014 to 2026 were used before. In rounds 1 to 3 of 2023 to 2026 it was worse than the simple table after qualifying. Cars retire independently in it, so a crash of many cars is not represented.
+- **News have a defined effect, not a measured one.** Only the FIA news feed is read by default, and it rarely names a grid penalty. Many weekends will have no usable news. After an audit the rules are strict: they find 6 of 15 facts in real titles and invented none there. A driver counts as absent only after two reports or an official one.
 - **The program that gathers the weekend has never reached a real provider.** It was tested against an invented one.
 - **"Live" has never seen a live feed.** It was tested with recorded races and an imitation of OpenF1. Live access costs money.
 - **The network alone is too careful near the flag.** One lap from the end it is worse than position and gap, by 0.110 in 2025 and 0.231 in 2026. Since 7.1 a fixed rule corrects the last five planned laps. It passed on 2024 only, a clean test needs 2027. See [LATE_RACE.md](LATE_RACE.md).

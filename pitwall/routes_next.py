@@ -46,22 +46,31 @@ def answer(season: int, rd: int) -> dict[str, Any]:
         state, has_state = nextrace.state_of(season, rd)
     except LookupError:
         raise HTTPException(404, "No such race in the calendar.") from None
-    start, now = nextrace.race_start(state), clock()
+    (start, wrong), now = nextrace.real_start(state), clock()
     notes = [] if has_state else ["No data of this weekend have been read yet. The forecast knows the calendar and earlier races only."]
-    if start and now >= start:
-        notes.append("The race has started. The forecast is the one from before the start.")
-    try:
-        f = forecast(json.dumps(state, sort_keys=True), min(now, start or now).replace(second=0, microsecond=0)) if history.DB.exists() else None
-        if f is None:
-            notes.append("There is no forecast, because the history is not built.")
-    except InputError as e:
-        f = None
-        notes.append(f"There is no forecast. {e}")
+    if wrong:
+        notes.append(f"{wrong} Until they agree no forecast is locked.")
+    f, row = None, nextrace.last_lock(state) if start and now >= start else None
+    if row:
+        f = row["forecast"] | dict(from_lock=True, sha256=row["sha256"])
+        notes.append(f"The race has started. This is the forecast that was locked before the start, at {row['made_utc'][:16].replace('T', ' ')} UTC.")
+    elif history.DB.exists():
+        try:
+            began = start is not None and now >= start
+            known = state | dict(race_utc=nextrace.stamp(start)) if start and not wrong else state
+            f = forecast(json.dumps(known, sort_keys=True), start if began and start else now.replace(second=0, microsecond=0)) | dict(from_lock=False, sha256=None)
+            if began:
+                f["made_utc"] = nextrace.stamp(now)
+                notes.append("The race has started and no valid lock from before the start exists. This forecast was calculated after the start, from what was public before it. It proves nothing about the model.")
+        except InputError as e:
+            notes.append(f"There is no forecast. {e}")
+    else:
+        notes.append("There is no forecast, because the history is not built.")
     chain, bad = nextrace.locks(season, rd)
     if bad:
         notes.append("The chain of locks is damaged, so its forecasts are not scored.")
     call = nextrace.names()["circuit"] if history.DB.exists() else {}
-    race = dict(season=season, round=rd, name=state.get("name"), circuit_id=state["circuit_id"], circuit=call.get(state["circuit_id"], state["circuit_id"]), race_utc=nextrace.stamp(start) if start else None, sprint=bool(state.get("sprint")), sessions=nextrace.listed(state.get("sessions")))
+    race = dict(season=season, round=rd, name=state.get("name"), circuit_id=state["circuit_id"], circuit=call.get(state["circuit_id"], state["circuit_id"]), race_utc=nextrace.stamp(planned) if (planned := nextrace.race_start(state) or start) else None, sprint=bool(state.get("sprint")), sessions=nextrace.listed(state.get("sessions")))
     return dict(race=race, forecast=f, facts=nextrace.listed(state.get("facts")), weather=state.get("weather"), sources=[*nextrace.listed(state.get("sources")), SOURCE | dict(note=f"Release {history.version()}. Form, points and circuit history come from here.")],
                 locks=[{k: r[k] for k in ("seq", "stage", "made_utc", "sha256")} | dict(forecast=dict(drivers=[{k: d[k] for k in ("driver_id", "code", "win")} for d in r["forecast"]["drivers"]])) for r in chain], circuit_history=circuit_history(state["circuit_id"]) if history.DB.exists() else [], calendar=calendar(), note=" ".join(notes) or None)
 

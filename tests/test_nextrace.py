@@ -455,12 +455,13 @@ def test_api_with_and_without_a_weekend(desk, tmp_path, monkeypatch):
     assert [(x["read_utc"], x["state"]) for x in r["sources"][:2]] == [("2026-12-31T14:00:00Z", "ok"), (None, "failed")]  # the time of the season file, unless the source says something itself
     assert r["forecast"]["stage"] == "before_weekend" and r["race"]["round"] == 1 and "No data of this weekend" in r["note"] and len(r["circuit_history"]) == 10 and not r["calendar"][0]["has_state"]
     assert set(r["race"]) == {"season", "round", "name", "circuit_id", "circuit", "race_utc", "sprint", "sessions"}
-    assert set(r["forecast"]) == {"season", "round", "name", "stage", "made_utc", "known_until_utc", "model", "version", "kind", "drivers", "used", "ignored", "missing"}
+    assert set(r["forecast"]) == {"season", "round", "name", "stage", "made_utc", "known_until_utc", "model", "version", "kind", "drivers", "used", "ignored", "missing", "from_lock", "sha256"}
     assert set(r["forecast"]["drivers"][0]) == {"driver_id", "name", "code", "constructor_id", "team", "win", "podium", "points", "retire", "grid", "without_news"}
     desk(run_until("qualifying"))
     nextrace.lock(2027, 1, at(-20))
     r = get("/api/v1/next/2027/1").json()
     assert r["forecast"]["stage"] == "after_qualifying" and r["note"] is None and [set(x) for x in r["locks"]] == [{"seq", "stage", "made_utc", "sha256", "forecast"}]
+    assert r["forecast"]["from_lock"] is False and r["forecast"]["sha256"] is None
     monkeypatch.setattr(routes_next, "clock", lambda: at(9))
     assert "has started" in get("/api/v1/next/2027/1").json()["note"]
     assert get("/api/v1/next").json()["race"] is None
@@ -468,6 +469,103 @@ def test_api_with_and_without_a_weekend(desk, tmp_path, monkeypatch):
     (nextrace.folder(2027, 1) / "state.json").write_text("[]")
     assert get("/api/v1/next/2027/1").status_code == 422
     assert set(get("/api/v1/next/report").json()) == {"study", "locks", "note", "period", "stages", "later"}
+
+
+def fetch(monkeypatch, hours):
+    from fastapi.testclient import TestClient
+
+    from pitwall import api
+    monkeypatch.setattr(routes_next, "clock", lambda: at(hours))
+    r = TestClient(api.app).get("/api/v1/next/2027/1")
+    assert r.status_code == 200
+    return r.json()
+
+
+@built
+def test_after_the_start_the_last_lock_is_shown_and_nothing_is_forgotten(desk, monkeypatch):
+    s = on_grid()
+    desk(run_until("qualifying"))
+    nextrace.lock(2027, 1, at(-20))
+    desk(s)
+    row = nextrace.lock(2027, 1, at(-2))
+    # The weekend is read again after the race. Other sessions, penalties and the grid now carry that time.
+    late = copy.deepcopy(s) | dict(read_utc=nextrace.stamp(at(4)), facts=[fact("not_racing", "lando-norris", 1, published_utc=nextrace.stamp(at(3)))])
+    desk(late)
+    r = fetch(monkeypatch, 5)
+    assert r["forecast"] == json.loads(json.dumps(row["forecast"])) | dict(from_lock=True, sha256=row["sha256"])
+    assert r["forecast"]["made_utc"] == nextrace.stamp(at(-2)) and r["forecast"]["stage"] == "on_the_grid" and "locked before the start" in r["note"]
+    assert fetch(monkeypatch, -1)["forecast"]["from_lock"] is False
+    # Without a lock, and with a damaged chain, it is calculated and says so. The grid stays.
+    file = nextrace.folder(2027, 1) / "locks.jsonl"
+    file.write_text(file.read_text().replace('"seq": 1', '"seq": 7', 1))
+    broken = fetch(monkeypatch, 5)
+    file.unlink()
+    r = fetch(monkeypatch, 5)
+    assert "damaged" in broken["note"]
+    for x in (broken, r):
+        assert x["forecast"]["from_lock"] is False and x["forecast"]["sha256"] is None and x["forecast"]["made_utc"] == nextrace.stamp(at(5)) and x["forecast"]["known_until_utc"] == nextrace.stamp(at(0))
+        assert "proves nothing" in x["note"] and x["forecast"]["stage"] == "on_the_grid" and any("read after the start" in m for m in x["forecast"]["missing"])
+        assert by(x["forecast"]) == by(row["forecast"])
+
+
+@built
+def test_a_penalty_that_only_the_grid_made_superfluous_still_counts_before_the_grid():
+    contained = fact("grid_penalty", "lando-norris", 1, places=5, usable=False, why_not="the official grid already contains it")
+    late = on_grid() | dict(facts=[contained], read_utc=nextrace.stamp(at(-3)))
+    f = nextrace.forecast(late, at(-20), **FEW)  # before the grid was read
+    assert f["stage"] == "after_qualifying" and [u["fact_id"] for u in f["used"]] == ["f1"]
+    f = nextrace.forecast(late | dict(read_utc=nextrace.stamp(at(4))), at(5), **FEW)
+    assert f["stage"] == "on_the_grid" and not f["used"] and by(f)["lando-norris"]["grid"]["middle"] == 1
+
+
+def test_no_lock_against_another_start_time(desk, simple, tmp_path):
+    def file(start):
+        (tmp_path / "season_2027.json").write_text(json.dumps(dict(season=2027, races=[dict(round=1, name="Invented A", circuit_id="melbourne", race_utc=nextrace.stamp(start), date="2027-03-14")], entries=[])))
+    desk(invented())
+    file(at(-30))
+    with pytest.raises(InputError, match="calendar says"):
+        nextrace.lock(2027, 1, at(-90))
+    file(at(-3))
+    with pytest.raises(InputError, match="has started"):  # the weekend file still says three hours
+        nextrace.lock(2027, 1, at(-2))
+    assert nextrace.lock(2027, 1, at(-4))["seq"] == 1
+    assert nextrace.last_lock(invented())["seq"] == 1
+    file(at(-5))
+    assert nextrace.last_lock(invented()) is None  # made after the official start
+
+
+def test_cars_without_a_qualifying_place_are_not_in_finishing_order():
+    race, place = pd.Series([1, 1, 1, 1]), pd.Series([999., 1., 999., 2.])
+    assert nextrace.ranked(place, race, pd.Series(["zoe", "b", "adam", "a"])).tolist() == [4, 1, 3, 2]
+    assert nextrace.place_of(pd.Series(["zoe", "b", "adam"]), [dict(driver_id="b", position=1)]).tolist() == [3, 1, 2]
+
+
+@built
+def test_results_of_a_wrong_shape_do_not_stop_the_forecast():
+    s = run_until("qualifying")
+    good = nextrace.forecast(s | dict(results={}), at(-20), **FEW)["drivers"]
+    for bad in ([], "text", 5, None, dict(fp1="text", qualifying=[7, dict(driver_id=["a"], position=1)]), dict(qualifying=dict(position=1))):
+        assert nextrace.forecast(s | dict(results=bad), at(-20), **FEW)["drivers"] == good
+    f = nextrace.forecast(s | dict(sessions=[dict(name=["race"]), 5, dict(name="race", start_utc=7)], grid=[dict(driver_id={}, position=1), 3]), at(-20), **FEW)
+    adds_up(f)
+
+
+def test_the_warning_about_early_rounds_is_read_from_the_report(tmp_path, monkeypatch):
+    if not nextrace.REPORT.exists():
+        pytest.skip("study not run")
+    r = json.loads(nextrace.REPORT.read_text())
+    late = {s: r["stages"][s]["2023-2026"]["subsets"]["rounds 1 to 3"]["Model"]["vs_baseline"]["nll"] for s in nextrace.STAGES}
+    for stage in nextrace.STAGES:
+        text = " ".join(nextrace.doubts(stage, 1))
+        assert "worse than the simple table" in text
+        for s, v in late.items():
+            assert (f"{s.replace('_', ' ').replace('before weekend', 'before the weekend')} by {v['mean']:.3f} ({v['low']:+.3f} to {v['high']:+.3f})" in text) == (v["mean"] > 0)
+        assert not any("worse" in m for m in nextrace.doubts(stage, 4))
+    for v in late.values():
+        v["mean"] = -.1
+    (tmp_path / "r.json").write_text(json.dumps(r))
+    monkeypatch.setattr(nextrace, "REPORT", tmp_path / "r.json")
+    assert not any("worse" in m for m in nextrace.doubts("on_the_grid", 1))
 
 
 def test_the_stored_report_follows_the_plan():
@@ -482,7 +580,8 @@ def test_the_stored_report_follows_the_plan():
         assert r["development"][s]["baseline"] == nextrace.BASE[s]
         assert "first_scored" in r and "before_amendment" in r and r["amendment"]["used"] and r["amendment"]["development"]["chosen"] == nextrace.CHOICE[s]["retire"]
         for period in nextrace.PERIODS:  # the version before the amendment, scored again beside the new one
-            assert r["stages"][s][period]["models"]["first"]["nll"] == pytest.approx(r["before_amendment"]["stages"][s][period]["model"]["nll"], abs=1e-6)
+            assert r["stages"][s][period]["models"]["first"]["nll"] == pytest.approx(r["before_amendment"]["stages"][s][period]["model"]["nll"], abs=1e-4)  # ties are broken in another way since
+            assert r["stages"][s][period]["models"]["Model"]["nll"] == pytest.approx(r["before_tie_repair"]["stages"][s][period]["Model"]["nll"], abs=1e-4)
         assert r["stages"][s]["better_than_baseline"] == (r["stages"][s]["2014-2022"]["models"]["Model"]["vs_baseline"]["nll"]["high"] < 0)
     for period in ("2014-2022", "2023-2026"):
         width = [r["stages"][s][period]["models"]["Model"]["grid_width"] for s in nextrace.STAGES]

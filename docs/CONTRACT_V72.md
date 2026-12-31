@@ -41,6 +41,8 @@ Fact = {id, kind: grid_penalty|pit_lane_start|substitution|not_racing|power_unit
  used: [{fact_id, driver_id, effect}], ignored: [{fact_id, why}], missing: [text]}
 ```
 
+The API adds two fields to it: `from_lock: bool` and `sha256: text | null`. Before the start `from_lock` is false. From the start on the API gives the last valid lock from before the start, unchanged, with its own `stage`, `made_utc` and `sha256`, and `from_lock: true`. Without such a lock it calculates from what was public before the start: `from_lock: false`, and `made_utc` is the time of the calculation, which is after the start. The `note` says which of the two it is.
+
 Rows are sorted by `win`. Chances of a race add up: win 1, podium 3, points 10.
 
 ## Locks
