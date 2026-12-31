@@ -47,6 +47,7 @@ CHOICE: dict[str, dict[str, Any]] = dict(before_weekend=dict(mate=False, early=T
                                          after_qualifying=dict(mate=True, early=False, depth=3, tens=True), on_the_grid=dict(mate=True, early=False, depth=3, tens=True))
 BASE = dict(before_weekend="Championship order", after_practice="Practice order", after_qualifying="Qualifying order", on_the_grid="Grid order")
 RETIRE = "Logistic"
+PERIODS = ("2014-2022", "2023-2026")
 
 
 # ---------------------------------------------------------------- what is known before a race
@@ -107,9 +108,14 @@ def fill_practice(gap: pd.Series, race: pd.Series, team: pd.Series) -> pd.Series
     return gap.fillna(gap.groupby([race, team]).transform("mean")).fillna(race.map(gap.groupby(race).quantile(.75))).fillna(1.5).clip(0, 7)
 
 
+def sprints(races: pd.DataFrame) -> pd.Series:
+    """The history has no date of the sprint before 2024, so the results of sprints decide."""
+    return races.sprint_race_date.notna() | races.id.isin(table("sprint").race_id)
+
+
 def practice(races: pd.DataFrame) -> pd.DataFrame:
     """Gap of the best lap after one, two and all timed sessions before qualifying, and how many there were."""
-    sprint = races.sprint_race_date.notna()
+    sprint = sprints(races)
     allowed = dict(fp1=races.id, sprint_qualifying=races.id[sprint & (races.year >= 2024)], fp2=races.id[~sprint], fp3=races.id[~sprint])
     laps = []
     for n, name in enumerate(TIMED):
@@ -149,7 +155,7 @@ def entered(first=FIRST) -> pd.DataFrame:
     r["practice_order"] = pd.Series(p.fp_3.fillna(99).to_numpy()).groupby(r.race_id).rank("min")
     r["dnf"] = r.kind.isin(["accident", "mechanical"]).fillna(False).astype(float)
     r["mechanical"] = r.kind.eq("mechanical").fillna(False).astype(float)
-    r["sprint_made_grid"] = r.race_id.isin(races.id[races.sprint_race_date.notna() & races.year.isin([2021, 2022])])
+    r["sprint_made_grid"] = r.race_id.isin(races.id[sprints(races) & races.year.isin([2021, 2022])])
     return orders(r)
 
 
@@ -557,9 +563,9 @@ def results_known() -> pd.DataFrame:
     """The races with a result and when they were surely over. Before 2024 the history has no start times, so the next noon counts."""
     r = table("races")
     r = r[r.id.isin(table("results").race_id)].sort_values("id")
-    day = pd.to_datetime(r.date, utc=True)
-    start = pd.to_datetime(r.date.astype(str) + "T" + r.time.fillna("00:00").astype(str) + ":00", utc=True, format="ISO8601")
-    return pd.DataFrame(dict(id=r.id.astype(int), year=r.year.astype(int), round=r["round"].astype(int), circuit=r.circuit_id.astype(str), over=start.where(r.time.isna(), start + pd.Timedelta(hours=4)).where(r.time.notna(), day + pd.Timedelta(hours=36))))
+    day = [datetime.fromisoformat(str(d)[:10]).replace(tzinfo=timezone.utc) for d in r.date]
+    over = [d + (timedelta(hours=36) if pd.isna(t) else timedelta(hours=int(str(t)[:2]) + 4, minutes=int(str(t)[3:5]))) for d, t in zip(day, r.time)]
+    return pd.DataFrame(dict(id=r.id.astype(int), year=r.year.astype(int), round=r["round"].astype(int), over=pd.to_datetime(over, utc=True)))
 
 
 def past_races(season: int, rd: int, cut: datetime) -> pd.DataFrame:
@@ -701,11 +707,20 @@ def last_entries(until: int) -> list[dict[str, Any]]:
     return [dict(driver_id=str(d), constructor_id=str(c)) for d, c in zip(r.driver_id, r.constructor_id)]
 
 
-def not_better(stage: str) -> bool:
-    """Rule 2 of the plan, read from the report."""
+def doubts(stage: str, rd: int) -> list[str]:
+    """What the report says against the model at this stage: rule 2 of the plan, the first rounds, and high chances that came true less often."""
     if not REPORT.exists():
-        return True
-    return not json.loads(REPORT.read_text(encoding="utf8"))["stages"][stage]["better_than_baseline"]
+        return ["The scores of this model are not here, so nothing shows that it is better than a simple baseline."]
+    out, r = [], json.loads(REPORT.read_text(encoding="utf8"))["stages"][stage]
+    if not r["better_than_baseline"]:
+        out.append("At this stage the model was not shown to be better than its simple baseline.")
+    elif rd <= EARLY and r["2014-2022"]["subsets"]["rounds 1 to 3"]["Model"]["vs_baseline"]["nll"]["high"] >= 0:
+        out.append(f"In the first {EARLY} rounds of a season the model was not shown to be better than its simple baseline.")
+    top = [r[p]["calibration"]["points"]["bins"][-1] for p in PERIODS]
+    said, happened = (sum(b["cars"] * b[k] for b in top) / sum(b["cars"] for b in top) for k in ("predicted", "happened"))
+    if said - happened > .03:
+        out.append(f"High chances of points are too high. Where the model said {said:.0%} on average, {happened:.0%} came true in the test seasons.")
+    return out
 
 
 def forecast(state: dict[str, Any], now: datetime, draws: int = DRAWS) -> dict[str, Any]:
@@ -749,23 +764,24 @@ def forecast(state: dict[str, Any], now: datetime, draws: int = DRAWS) -> dict[s
     plain = {i: {k: round(float(p0[k][n]), 5) for k in ("win", "podium", "points")} for n, i in enumerate(d0.driver_id)}
     retire = fitted_exit(season, until).predict(d)
     stage = "on_the_grid" if grid else "after_qualifying" if m.qualifying else "after_practice" if m.sessions else "before_weekend"
-    missing += gaps(state, d, form, past, sessions, bool(grid), stage)
-    call = names()
-    known_entry = {e["driver_id"]: e for e in with_news}
+    call, known_entry = names(), {e["driver_id"]: e for e in with_news}
+    called = {i: str(e.get("name") or call["driver"].get(i) or i.replace("-", " ").title()) for i, e in known_entry.items()}
+    team = {t: call["team"].get(t) or t.replace("-", " ").title() for t in d.constructor_id}
+    missing += gaps(state, d, form, past, sessions, grid, stage, called, team)
     rows = []
     for i, x in enumerate(d.itertuples()):
         e = known_entry[x.driver_id]
-        rows.append(dict(driver_id=x.driver_id, name=e.get("name") or call["driver"].get(x.driver_id, x.driver_id.replace("-", " ").title()), code=e.get("code") or call["code"].get(x.driver_id), constructor_id=x.constructor_id,
-                         team=call["team"].get(x.constructor_id, x.constructor_id.replace("-", " ").title()), **{k: round(float(p[k][i]), 5) for k in ("win", "podium", "points")}, retire=round(float(retire[i]), 4),
+        rows.append(dict(driver_id=x.driver_id, name=called[x.driver_id], code=e.get("code") or call["code"].get(x.driver_id), constructor_id=x.constructor_id,
+                         team=team[x.constructor_id], **{k: round(float(p[k][i]), 5) for k in ("win", "podium", "points")}, retire=round(float(retire[i]), 4),
                          grid=dict(middle=int(p["middle"][i]), low=int(p["low"][i]), high=int(p["high"][i]), known=bool(grid)), without_news=plain.get(x.driver_id, dict(win=0., podium=0., points=0.))))
     last = past.over.iloc[-1].to_pydatetime()
     return dict(season=season, round=rd, name=state.get("name"), stage=stage, made_utc=stamp(now), known_until_utc=stamp(min(cut, read) if read else min(cut, last)), model="Order model on drawn grids" if not grid else "Order model on the official grid",
                 version=f"7.2-{digest(json.loads(json.dumps(m.weights()), parse_float=lambda v: round(float(v), 6)))[:8]}", kind="predicted", drivers=sorted(rows, key=lambda r: (-r["win"], -r["podium"], r["driver_id"])), used=used, ignored=ignored, missing=missing)
 
 
-def gaps(state: dict[str, Any], d: pd.DataFrame, form: Form, past: pd.DataFrame, sessions: dict[str, Any], grid: bool, stage: str) -> list[str]:
+def gaps(state: dict[str, Any], d: pd.DataFrame, form: Form, past: pd.DataFrame, sessions: dict[str, Any], grid: list[dict[str, Any]], stage: str, called: dict[str, str], team: dict[str, str]) -> list[str]:
     """What a reader should know is not in the forecast."""
-    out, call = [], names()
+    out = []
     absent = state["round"] - 1 - int((past.year == state["season"]).sum())
     if absent > 0:
         out.append(f"The history has no result of {absent} earlier race{'s' if absent > 1 else ''} of this season, so form and points are older than they could be.")
@@ -779,18 +795,18 @@ def gaps(state: dict[str, Any], d: pd.DataFrame, form: Form, past: pd.DataFrame,
             out.append(f"Session {label}: it is not known whether it took place.")
     if grid and "qualifying" not in sessions:
         out.append("The grid is known, but not the times of qualifying.")
+    for i in sorted(set(d.driver_id) - {x.get("driver_id") for x in grid}) if grid else []:
+        out.append(f"{called[i]} is not on the published grid and is counted from the back.")
     for i in d.driver_id[d.new_driver > 0]:
-        out.append(f"{call['driver'].get(i, i)} has no race in the history. The form of the team stands in.")
+        out.append(f"{called[i]} has no race in the history. The form of the team stands in.")
     for t in dict.fromkeys(d.constructor_id):
         if t not in form.h["team"]:
-            out.append(f"{call['team'].get(t, t)} has no race in the history. It starts from an assumed value a little below the middle of the field.")
+            out.append(f"{team[t]} has no race in the history. It starts from an assumed value a little below the middle of the field.")
     if state["circuit_id"] not in form.h["stick"]:
         out.append("The history since 1988 has no race at this circuit, so nothing is known about form or overtaking there.")
     if state.get("weather"):
         out.append("The weather forecast is shown but is not an input of the model.")
-    if not_better(stage):
-        out.append("At this stage the model was not shown to be better than its simple baseline.")
-    return out
+    return out + doubts(stage, state["round"])
 
 
 # ---------------------------------------------------------------- calendar and files
@@ -970,9 +986,9 @@ def study(development: dict[str, Any]) -> dict[str, Any]:
     data = known()[0]
     out: dict[str, Any] = dict(created_utc=stamp(datetime.now(timezone.utc)), protocol="docs/PROTOCOL_V72.md", kind="measured", note="2014 to 2026 are used test seasons. These scores are development evidence. The next clean test is 2027.",
                                history=json.loads((history.H / "report.json").read_text())["sha256"], choice=CHOICE, development=development, stages={s: {} for s in STAGES})
-    sprint = set(table("races").loc[lambda r: r.sprint_race_date.notna(), "id"])
+    sprint = set(table("races").loc[sprints, "id"])
     kept: dict[str, tuple[pd.DataFrame, pd.DataFrame]] = {}
-    for period, years in (("2014-2022", TEST), ("2023-2026", SEEN)):
+    for period, years in zip(PERIODS, (TEST, SEEN)):
         cars: list[pd.DataFrame] = []
         rows = run(data, years, False, keep=cars)
         kept[period] = (rows, together := pd.concat(cars))
@@ -984,7 +1000,7 @@ def study(development: dict[str, Any]) -> dict[str, Any]:
         for s in STAGES:
             r = rows[rows.stage == s]
             some = {"rounds 1 to 3": r["round"] <= EARLY, "sprint weekends": r.race_id.isin(sprint)}
-            out["stages"][s][period] = dict(models=summary(r, BASE[s]), calibration=calibration(together[together.stage == s]), subsets={n: summary(r[w], BASE[s]) for n, w in some.items() if w.any()},
+            out["stages"][s][period] = dict(models=summary(r, BASE[s]), versus={b: paired(model[s].nll, r[r.model == b].set_index("race_id").nll.loc[model[s].index]) for b in BASELINES[s]}, calibration=calibration(together[together.stage == s]), subsets={n: summary(r[w], BASE[s]) for n, w in some.items() if w.any()},
                                             races=[dict(year=int(x.year), round=int(x.round), nll=round(x.nll, 4), p_winner=round(x.p_winner, 4), top1=x.top1) for x in model[s].itertuples()])
         print("=====", period)
         for s in STAGES:
@@ -1021,7 +1037,8 @@ def main(argv: list[str]) -> int:
     if task == "study":
         development = study_dev()
         if rest[:1] != ["dev"]:
-            out = study(development)
+            first = json.loads(REPORT.read_text(encoding="utf8")).get("first_scored") if REPORT.exists() else None  # rule 4 of the plan: these stay
+            out = study(development) | (dict(first_scored=first) if first else {})
             REPORT.write_text(json.dumps(out, indent=1) + "\n", encoding="utf8")
         return 0
     if task not in ("show", "lock", "score") or len(rest) not in (0, 2) or not all(v.isdigit() for v in rest):

@@ -28,6 +28,7 @@ from .live import router as live_router
 from .ops import Guard, details, serve
 from .ops import router as ops_router
 from .predict import temper
+from .routes_next import router as next_router
 from .serving import win
 
 log = logging.getLogger("pitwall")
@@ -454,6 +455,7 @@ def export(name: Literal["laps", "stints", "pit", "weather", "race_control", "re
 
 app.include_router(api)
 app.include_router(live_router)
+app.include_router(next_router)
 app.include_router(ops_router)
 app.include_router(routes_cfd.router)
 app.include_router(routes_circuit.router)

@@ -103,4 +103,57 @@ The candidates differ by less than 0.005 in several places, so the early factor 
 
 ## Results
 
-Not calculated yet.
+Run once with the frozen choices, then once more after a fault in the data was repaired, see below. **2014 to 2026 are used test seasons, so this is development evidence.** Differences are model minus baseline, a minus is better, with 95% intervals over races.
+
+| Seasons | Stage | Log loss | Baseline | Difference | Races better | Podium Brier | Top-ten Brier | Favourite won, model / baseline | True grid place inside 90% range, width |
+|---|---|---|---|---|---|---|---|---|---|
+| 2014-2022 | `before_weekend` | 1.556 | 1.764 | -0.208 (-0.330 to -0.101) | 112 of 182 | -0.0048 (-0.0077 to -0.0020) | -0.0042 (-0.0088 to +0.0003) | 42.3% / 41.2% | 89%, 10.2 |
+| 2014-2022 | `after_practice` | 1.464 | 1.836 | -0.372 (-0.507 to -0.249) | 133 of 182 | -0.0100 (-0.0138 to -0.0063) | -0.0048 (-0.0093 to -0.0003) | 44.0% / 33.0% | 88%, 9.0 |
+| 2014-2022 | `after_qualifying` | 1.333 | 1.537 | -0.204 (-0.345 to -0.078) | 108 of 182 | -0.0032 (-0.0060 to -0.0005) | -0.0061 (-0.0104 to -0.0018) | 52.2% / 51.6% | 90%, 3.9 |
+| 2014-2022 | `on_the_grid` | 1.310 | 1.515 | -0.206 (-0.351 to -0.076) | 112 of 182 | -0.0028 (-0.0058 to +0.0002) | -0.0100 (-0.0148 to -0.0051) | 53.3% / 52.2% | known |
+| 2023-2026 | `before_weekend` | 1.622 | 1.768 | -0.146 (-0.348 to +0.020) | 50 of 93 | -0.0037 (-0.0076 to +0.0001) | -0.0075 (-0.0140 to -0.0010) | 46.2% / 44.1% | 90%, 11.6 |
+| 2023-2026 | `after_practice` | 1.539 | 2.153 | -0.614 (-1.009 to -0.278) | 58 of 93 | -0.0131 (-0.0200 to -0.0064) | -0.0215 (-0.0318 to -0.0114) | 44.1% / 35.5% | 91%, 11.0 |
+| 2023-2026 | `after_qualifying` | 1.179 | 1.408 | -0.228 (-0.468 to -0.032) | 50 of 93 | -0.0023 (-0.0065 to +0.0020) | -0.0087 (-0.0161 to -0.0014) | 61.3% / 61.3% | 95%, 4.5 |
+| 2023-2026 | `on_the_grid` | 1.164 | 1.478 | -0.314 (-0.585 to -0.087) | 57 of 93 | -0.0017 (-0.0059 to +0.0026) | -0.0130 (-0.0211 to -0.0051) | 61.3% / 60.2% | known |
+
+**Rule 2 is met at all four stages** on 2014 to 2022. Retirement passes rule 3: -0.0064 (-0.0116 to -0.0013) in log loss.
+
+After practice the championship order was the stronger baseline in the test seasons. Against it the model still wins: -0.300 (-0.439 to -0.179) and -0.229 (-0.438 to -0.052).
+
+**What each stage adds** (log loss, later stage minus earlier one):
+
+| Step | 2014 to 2022 | 2023 to 2026 |
+|---|---|---|
+| before weekend to after practice | -0.092 (-0.148 to -0.037) | -0.083 (-0.133 to -0.032) |
+| after practice to after qualifying | -0.130 (-0.205 to -0.052) | -0.360 (-0.489 to -0.230) |
+| after qualifying to on the grid | -0.024 (-0.061 to +0.020) | -0.015 (-0.055 to +0.025) |
+
+## What is weak
+
+- **The favourite is hardly right more often than with the simple order.** The gain is in how sure the forecast is, not in who is named first.
+- **Before the weekend, 2023 to 2026:** the interval contains zero.
+- **Rounds 1 to 3.** With 27 and 12 races little can be said, but in 2023 to 2026 the model was worse than the simple table once qualifying was known. The next race is a round 1, so the forecast says this in `missing`.
+
+| Stage | Rounds 1 to 3, 2014 to 2022 | Rounds 1 to 3, 2023 to 2026 |
+|---|---|---|
+| `before_weekend` | -0.385 (-0.942 to +0.032) | +0.093 (-0.395 to +0.521) |
+| `after_practice` | -0.425 (-0.847 to -0.069) | -0.193 (-0.875 to +0.389) |
+| `after_qualifying` | -0.028 (-0.231 to +0.166) | +0.319 (+0.082 to +0.570) |
+| `on_the_grid` | -0.031 (-0.237 to +0.169) | +0.267 (+0.009 to +0.559) |
+
+- **High chances of points and podiums are too high.** Cars with a chance of points above 70% before the weekend were given 92% on average and scored in 83% (2014 to 2022). A Plackett-Luce model has no sudden retirement of a strong car, so the chance of points and the chance to retire on one row can add up to more than one. The forecast says it in `missing`. Mixing the retirement chance into the drawn races is the obvious next candidate. It was not tried, because of rule 4.
+- **On the grid the V6 blend stays the better model for 2023 to 2026:** the order model is +0.048 (+0.003 to +0.098) against it, and +0.009 (-0.026 to +0.046) on 2014 to 2022. The blend needs CatBoost and cannot be asked in the app.
+- **Drawn grids are not what makes the score.** `direct`, without them, scored about the same at each stage. They are there for the range and for the news.
+- **The official grid adds little to qualifying.** The interval contains zero. The history marks few real penalties, so this says nothing about a single car with a large one.
+- **News was never scored.** There is no dated archive of news. The effects are rules of the sport written as code.
+- **New teams** start from an assumed value (0.4 of the finishing scale) and new names of old teams count as new.
+
+## The fault found after the first run
+
+The history has no date of the sprint before 2024. The first run therefore took the second practice of the six sprint weekends of 2021 and 2022 as known before qualifying, although it was run after it, and counted those weekends when measuring drops on the grid. This broke the plan above. It was repaired by using the sprint results to find these weekends, and the run was repeated with the same choices. The development seasons have no sprints, so no choice was touched. The effect was small: after practice 1.4653 became 1.4636 on 2014 to 2022, and 1.5347 became 1.5392 on 2023 to 2026. The first scores stay in `reports/nextrace_v72.json` under `first_scored`.
+
+## Locks
+
+`python -m pitwall.nextrace lock` writes the forecast of the moment into `local/next/{season}-{round}/locks.jsonl`. Each line holds the checksum of the line before it, and `score` checks the whole chain first. The chain shows changed, moved, added and removed lines. It cannot show that the last lines were cut off or that the whole file was written anew, and the time comes from the clock of the computer. Only a copy at a third party, for example a commit pushed before the race, proves the time.
+
+Scores of locks appear once the history release holds the result of the race. `pitwall/history.py` names one fixed release, so it must be raised first.
