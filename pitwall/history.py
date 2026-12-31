@@ -18,6 +18,7 @@ VERSION = "v2026.23.0"  # change both lines together to take a newer release
 SHA256 = "4507ecb6ccdaba59a65432bcf2645bee9473a5d7ee04e70295c420a57a353780"
 URL = f"https://github.com/f1db/f1db/releases/download/{VERSION}/f1db-csv.zip"
 ZIP = LOCAL / "f1db" / "f1db-csv.zip"
+LATEST = "https://api.github.com/repos/f1db/f1db/releases/latest"
 H = STORE / "history"
 DB = STORE / "history.duckdb"
 FILES = dict(races="races", results="races-race-results", qualifying="races-qualifying-results", sprint="races-sprint-race-results", sprint_qualifying="races-sprint-qualifying-results",
@@ -53,9 +54,56 @@ def download(path=ZIP):
     temp.replace(path)
 
 
-def build(path=ZIP):
-    H.mkdir(parents=True, exist_ok=True)
-    raw = path.read_bytes()
+def fetch(url, most):
+    if not url.startswith("https://"):
+        raise ValueError("Only https addresses are read")
+    with urllib.request.urlopen(url, timeout=120) as r:  # noqa: S310  # nosec B310 - https only, see above
+        body = r.read(most + 1)
+    if len(body) > most:
+        raise ValueError("The answer is larger than expected")
+    return body
+
+
+def newest(path=ZIP):
+    """Take the newest F1DB release, which a new season needs. GitHub states the checksum of the file. The new tables replace the old ones only when they hold at least the same races and pass the checks. Returns the release, or None if it is here already."""
+    release = json.loads(fetch(LATEST, 2_000_000))
+    number = lambda name: [int(v) for v in re.findall(r"\d+", str(name))]
+    if (H / "report.json").exists() and number(release["tag_name"]) < number(version()):
+        raise ValueError(f"The newest release is said to be {release['tag_name']}, which is older than the stored {version()}, so it is not used")
+    file = next((a for a in release["assets"] if a["name"] == "f1db-csv.zip"), None)
+    if not file or not str(file.get("digest")).startswith("sha256:") or not file["browser_download_url"].startswith("https://github.com/f1db/f1db/releases/download/"):
+        raise ValueError("The newest F1DB release has no file with a checksum")
+    digest = file["digest"].removeprefix("sha256:")
+    if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+        return None
+    body = fetch(file["browser_download_url"], 60_000_000)
+    if hashlib.sha256(body).hexdigest() != digest:
+        raise ValueError("The F1DB download does not match the checksum of its release")
+    fresh = read(body)
+    found = checks(fresh)
+    if (H / "races.parquet").exists() and (gone := set(table("races").id) - set(fresh["races"].id)):
+        raise ValueError(f"The new release lacks {len(gone)} races that are stored here, so it is not used")
+    for name in ("results", "qualifying", "sprint"):  # a race can be listed while its result is missing
+        if (H / f"{name}.parquet").exists() and (short := set(table(name).race_id) - set(fresh[name].race_id)):
+            raise ValueError(f"The new release lacks the {name} of {len(short)} races that are stored here, so it is not used")
+    if found["duplicate_results"] or any(m["year"] < fresh["races"].year.max() for m in found["mismatches"]):
+        raise ValueError("The new release does not pass the checks of the totals, so it is not used")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(".tmp")
+    temp.write_bytes(body)
+    build(temp, file["browser_download_url"])
+    temp.replace(path)
+    return str(release["tag_name"])
+
+
+def version():
+    """The release that the stored tables come from."""
+    file = H / "report.json"
+    name = re.search(r"/(v\d[\w.]*)/", json.loads(file.read_text())["source"]) if file.exists() else None
+    return name[1] if name else VERSION
+
+
+def read(raw):
     out = {}
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         for name, file in FILES.items():
@@ -67,6 +115,13 @@ def build(path=ZIP):
     r["kind"] = r.reason_retired.map(retirement_kind)
     r["classified"] = r.position_number.notna()
     r["started"] = ~r.position_text.isin(["DNS", "DNQ", "DNPQ", "DNP", "EX", "WD"])
+    return out
+
+
+def build(path=ZIP, source=URL):
+    H.mkdir(parents=True, exist_ok=True)
+    raw = path.read_bytes()
+    out = read(raw)
     for name, t in out.items():
         for c in [c for c in t if pd.api.types.is_object_dtype(t[c]) or pd.api.types.is_string_dtype(t[c])]:
             t[c] = t[c].astype("string")
@@ -75,8 +130,8 @@ def build(path=ZIP):
     with duckdb.connect(str(DB)) as con:
         for f in sorted(H.glob("*.parquet")):
             con.execute(f'CREATE TABLE "{f.stem}" AS SELECT * FROM read_parquet(?)', [str(f)])
-    report = dict(built_utc=datetime.now(timezone.utc).isoformat(), source=URL, licence="CC BY 4.0", sha256=hashlib.sha256(raw).hexdigest(), rows={k: len(v) for k, v in out.items()},
-                  seasons=[int(r.year.min()), int(r.year.max())], checks=checks(out))
+    report = dict(built_utc=datetime.now(timezone.utc).isoformat(), source=source, licence="CC BY 4.0", sha256=hashlib.sha256(raw).hexdigest(), rows={k: len(v) for k, v in out.items()},
+                  seasons=[int(out["results"].year.min()), int(out["results"].year.max())], checks=checks(out))
     (H / "report.json").write_text(json.dumps(report, indent=1))
     store_features()
     return report
@@ -190,10 +245,15 @@ def stored_features():
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--download", action="store_true")
+    ap.add_argument("--newest", action="store_true", help="take the newest release if there is one")
     ap.add_argument("--features", action="store_true", help="only add the stored features if they are missing")
     a = ap.parse_args()
     if a.features:
         store_features()
+        raise SystemExit
+    if a.newest:
+        taken = newest()
+        print(f"F1DB {taken} is stored." if taken else "The newest F1DB release is here already.")
         raise SystemExit
     if a.download or not ZIP.exists():
         download()

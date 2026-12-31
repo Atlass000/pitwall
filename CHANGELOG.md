@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.2.0, 31 December 2026
+- New page "Next race": who is likely to win, reach the podium, score or retire before the race has started. The forecast has four stages: before the weekend, after practice, after qualifying and on the grid. It says what it knows, since when, and what is missing.
+- `NEXT_RACE.cmd` gathers the calendar, entry list, session results, weather and news. News become dated facts with a source and a fixed effect, for example a grid penalty. Each forecast is locked in a chain of checksums before the start, and only locks are scored.
+- The calendar and line-ups of 2027, read from Formula 1 and FIA pages.
+- New page "Live" with `RACE_DAY.cmd`: order, gaps, stops, tyres, messages and a forecast after each lap. It plays recorded races, and it has an adapter for the paid live access of OpenF1, which nobody has used yet.
+- `UPDATE_DATA.cmd` also takes the newest F1DB release after checks, so the results of 2027 can come in.
+- Fixed: the title chances of 2021 to 2023 did not count the sprints left. The scores change by at most 0.007 in a single season and no conclusion changes: simulation minus points-gap rule on 2014 to 2022 is +0.004 instead of +0.003.
+
 ## 7.1.3, 31 December 2026
 - First training on a real NVIDIA card, an RTX 4060 Laptop. It showed that the first steps in half precision overflowed and were left out while the learning rate went on. Such a step is now repeated with the same races.
 - The full telemetry of Monaco 2025 is on the owner's computer: every driver lap has car data and positions, without a hole.

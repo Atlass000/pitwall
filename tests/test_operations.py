@@ -544,7 +544,7 @@ def test_backup_and_check_through_the_launcher(home):
 
 
 # ---------------------------------------------------------------- the command files, read and not run
-COMMANDS = ("SETUP", "START", "STOP", "SYSTEM_CHECK", "UPDATE_DATA", "DOWNLOAD_TELEMETRY", "VERIFY_DATA", "TRAIN_MODELS", "RUN_TESTS", "RUN_ENDURANCE_TESTS", "RUN_BENCHMARKS", "BACKUP", "EXPORT_RELEASE")
+COMMANDS = ("SETUP", "START", "RACE_DAY", "STOP", "SYSTEM_CHECK", "UPDATE_DATA", "DOWNLOAD_TELEMETRY", "VERIFY_DATA", "NEXT_RACE", "TRAIN_MODELS", "RUN_TESTS", "RUN_ENDURANCE_TESTS", "RUN_BENCHMARKS", "BACKUP", "EXPORT_RELEASE")
 
 
 def test_every_command_file_is_a_thin_wrapper():

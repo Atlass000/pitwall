@@ -1866,6 +1866,105 @@
   },
   {
    "version": 7,
+   "agent": "Chief orchestrator",
+   "roles": [
+    "00",
+    "01"
+   ],
+   "id": "V72-1",
+   "title": "Forecast before a race at four stages",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "docs/CONTRACT_V72.md",
+   "files": [
+    "pitwall/nextrace.py",
+    "docs/PROTOCOL_V72.md"
+   ],
+   "commands": [
+    "python -m pytest"
+   ],
+   "tests": "Own tests and the full suite",
+   "results": "reports/nextrace_v72.json",
+   "limitations": "Used seasons only",
+   "next": "Score the locks of 2027"
+  },
+  {
+   "version": 7,
+   "agent": "Chief orchestrator",
+   "roles": [
+    "00",
+    "01"
+   ],
+   "id": "V72-2",
+   "title": "Weekend data and news as facts",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "docs/CONTRACT_V72.md",
+   "files": [
+    "pitwall/weekend.py",
+    "pitwall/news.py"
+   ],
+   "commands": [
+    "python -m pytest"
+   ],
+   "tests": "Own tests and the full suite",
+   "results": "docs/NEWS.md",
+   "limitations": "Never run against a real provider",
+   "next": "First real run on the owner's computer"
+  },
+  {
+   "version": 7,
+   "agent": "Chief orchestrator",
+   "roles": [
+    "00",
+    "01"
+   ],
+   "id": "V72-3",
+   "title": "Page Next race",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "docs/CONTRACT_V72.md",
+   "files": [
+    "web/src/next.tsx"
+   ],
+   "commands": [
+    "python -m pytest"
+   ],
+   "tests": "Own tests and the full suite",
+   "results": "tests/browser_next.py",
+   "limitations": "-",
+   "next": ""
+  },
+  {
+   "version": 7,
+   "agent": "Chief orchestrator",
+   "roles": [
+    "00",
+    "01"
+   ],
+   "id": "V72-4",
+   "title": "Race day",
+   "priority": "P0",
+   "dependencies": [],
+   "status": "TESTED",
+   "acceptance": "docs/CONTRACT_V72.md",
+   "files": [
+    "pitwall/livefeed",
+    "web/src/live.tsx"
+   ],
+   "commands": [
+    "python -m pytest"
+   ],
+   "tests": "Own tests and the full suite",
+   "results": "docs/LIVE.md",
+   "limitations": "Never run on a real live feed",
+   "next": "Needs paid access of the owner"
+  },
+  {
+   "version": 7,
    "agent": "physics",
    "roles": [
     "12",

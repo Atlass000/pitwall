@@ -13,6 +13,8 @@
 | Dosya | Ne yapar |
 |---|---|
 | `SYSTEM_CHECK` | Bilgisayarı, paketleri, veriyi ve portu gösterir. Hiçbir şeyi değiştirmez |
+| `NEXT_RACE` | Sıradaki yarış için takvimi, sonuçları, havayı ve haberleri toplar, tahmini başlangıçtan önce kilitler |
+| `RACE_DAY` | Yarış günü sayfasını açar. Eski bir yarışı kayıttan oynatır. Canlı veri için OpenF1'in ücretli erişimi gerekir |
 | `UPDATE_DATA`, `DOWNLOAD_TELEMETRY` | Eksik veriyi ve boyutunu gösterir, sorar, sonra indirir. `COLLECT`, UPDATE_DATA ile aynıdır |
 | `VERIFY_DATA` | İndirilen dosyaları kontrol toplamlarıyla karşılaştırır |
 | `TRAIN_MODELS` | Bilgisayarınızda deneme amaçlı bir ağ eğitir. Panelin modeli değişmez. Baştan başlamak için `TRAIN_MODELS.cmd --fresh` |

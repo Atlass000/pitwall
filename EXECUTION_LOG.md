@@ -24,3 +24,6 @@ Times are UTC+3, 24 December 2026. The newest entry is last.
 20. 30 December: pull request 33 opened. Its first run found three things this workspace could not: two study modules that did not start on Windows, two type errors, and notes missing on commands read earlier. CodeQL found an exception passed to a page. All fixed. Firefox and WebKit passed on Linux and Windows.
 21. 31 December: the owner installed the NVIDIA build and trained on the RTX 4060. One test failed there: the first steps in half precision overflowed and were left out. Fixed, repeated on the card, 10 of 10 passed.
 22. 31 December: the owner fetched the telemetry of Monaco 2025. All 1,423 finished laps of 20 cars are whole. The same answers were added to this workspace and give the same tables.
+23. 31 December: the owner asked for everything that is left, done in parallel. Four agents built the forecast, the weekend data, the page and the race day in separate work areas after one contract (docs/CONTRACT_V72.md). A fifth audited the result.
+24. 31 December: joined, 967 tests passed with the private data, 2 skipped.
+25. 31 December: the audit reproduced the scores and found no leakage. It found two serious faults in the news rules and five of medium weight. All are fixed, see docs/AUDIT_V72.md.

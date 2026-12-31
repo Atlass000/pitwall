@@ -8,6 +8,9 @@ Terms checked on 2026-12-23. Pages were read through a fetch tool that can retur
 | [Jolpica F1](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md) | Results, grids, standings, lap times. Season range not given on the pages read | Data under CC BY-NC-SA 4.0. Commercial use needs contact | **Yes.** Results, grids, calendar, part of one race's laps |
 | [F1DB](https://github.com/f1db/f1db) | 1950 to present: entrants, sessions, grids, results, sprints, pit stops, standings. No lap timing or telemetry listed | CC BY 4.0 | No. Candidate for sprint results and cross-checks |
 | [FastF1](https://github.com/theOehrly/Fast-F1) | Laps, telemetry, position, tyres, weather, schedule. Season range not given on the pages read | Code MIT. Data terms not stated | Not in V5. Older V4 scripts can call it |
+| [Open-Meteo](https://open-meteo.com/en/docs) | Weather forecast by the hour, up to 16 days ahead, no key | Data under CC BY 4.0. The free service is for non-commercial use | Yes, for the hours of the next race. Since V7.2 |
+| [FIA news feed](https://www.fia.com/rss/news) | Titles and links of FIA news | FIA copyright. Personal, non-commercial use that names the source | Yes, titles only. Since V7.2, see [NEWS.md](NEWS.md) |
+| [Formula 1 calendar](https://www.formula1.com/en/racing/2027), team and news pages | Dates, session times, entry list of 2027 | Copyright of their owners | Facts typed into `pitwall/season_2027.json`, each with its source. No text is copied |
 | [FIA regulations](https://www.fia.com/regulation/category/110) | 2026 sections A to F, every issue | FIA copyright notice; its terms were not opened | Yes, for limits quoted in [ENERGY_SYSTEMS.md](ENERGY_SYSTEMS.md) |
 
 ## OpenF1 licence: what could be confirmed
@@ -46,6 +49,21 @@ Limits on the free tier: 3 requests per second and 30 per minute. Live data need
 
 - MIT covers the Python code only (copy of 2026-10-31). It gives no rights in downloaded data.
 - The pages read name Jolpica for results. They do not name the source or terms of timing and telemetry.
+
+## The next race, since V7.2
+
+`NEXT_RACE.cmd` or `python -m pitwall.weekend` asks these addresses. Pages read on 2026-12-31 through a fetch tool that can return a stored copy.
+
+| Asked | For | Read and found |
+|---|---|---|
+| OpenF1 `sessions`, `drivers`, `session_result`, `starting_grid`, `laps` | times, names, results, grid | [Documentation](https://openf1.org/docs) and [front page](https://openf1.org/). Free from 30 minutes after a session on. The program waits 45 minutes, and asks nothing while a session of the weekend is running. The page does not say whether `starting_grid` belongs to the race or to qualifying, so both are asked |
+| Jolpica `races`, `qualifying`, `results` | calendar, results | [Limits](https://github.com/jolpica/jolpica-f1/blob/main/docs/rate_limits.md), copy of 2026-11-28: 4 requests a second and 500 an hour without a login. The program stays at one every 1.5 seconds and 400 an hour |
+| Open-Meteo `v1/forecast` | rain, temperature and wind in the hours of the race | [Terms](https://open-meteo.com/en/terms): 600 calls a minute, 5,000 an hour, 10,000 a day, non-commercial. [Licence](https://open-meteo.com/en/licence): CC BY 4.0 with a link next to the data. One run asks once |
+| News feeds | dated facts | [NEWS.md](NEWS.md) |
+
+- Answers are kept in `local/next/raw`, in the form of `local/raw`. They stay apart because the race database is built from every answer in `local/raw`.
+- `rain_chance` is between 0 and 1 and is the highest hourly chance in the first two hours of the race. `rain_mm` is the sum of these two hours.
+- **None of these requests has been made to a real provider yet.** The place where this was written cannot reach them. Everything was tested with an invented provider. The form of `session_result` and `starting_grid` was taken from the documentation only.
 
 ## Combining sources
 

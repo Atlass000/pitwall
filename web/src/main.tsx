@@ -9,8 +9,10 @@ import { FingerprintView } from './fingerprint'
 import { ForecastsView, HistoryView } from './history'
 import { CoverageView } from './coverage'
 import { DataView, EngineeringView, ModelsView } from './lab'
+import { LiveView } from './live'
 import { MultiView } from './multi'
 import { GONE } from './net'
+import { NextView } from './next'
 import { PhasesView } from './phases'
 import { PlanView } from './plan'
 import { RaceView, type RaceItem } from './race'
@@ -23,15 +25,15 @@ import { TwinView } from './twin'
 import { State, useApi } from './ui'
 import { WingView } from './wing'
 
-const VIEWS = { race: 'Race replay', charts: 'Charts by lap', multi: 'Multiview', circuit: 'Circuit in 3D', strategy: 'Strategy', plan: 'Pit plan', simulator: 'What if', whole: 'Whole race', championship: 'Championship', history: 'History since 1950', drivers: 'Drivers and teams', fingerprint: 'Driver fingerprint', tyres: 'Tyres and pit stops', telemetry: 'Telemetry', engineering: 'Lap simulation', stint: 'Race simulation', wing: 'Wing and airflow', models: 'Live win forecast', phases: 'Forecast by stage', forecasts: 'Before the start', statistics: 'Statistics', research: 'Research', data: 'Data', coverage: 'Data coverage' } as const
-const AREAS: [string, View[]][] = [['Race', ['race', 'charts', 'multi', 'circuit', 'strategy', 'plan', 'simulator', 'whole']], ['Season', ['championship', 'history']], ['Drivers and tyres', ['drivers', 'fingerprint', 'tyres', 'telemetry']], ['Engineering', ['engineering', 'stint', 'wing']], ['Evidence', ['models', 'phases', 'forecasts', 'statistics', 'research', 'data', 'coverage']]]
+const VIEWS = { race: 'Race replay', live: 'Live', charts: 'Charts by lap', multi: 'Multiview', circuit: 'Circuit in 3D', strategy: 'Strategy', plan: 'Pit plan', simulator: 'What if', whole: 'Whole race', next: 'Next race', championship: 'Championship', history: 'History since 1950', drivers: 'Drivers and teams', fingerprint: 'Driver fingerprint', tyres: 'Tyres and pit stops', telemetry: 'Telemetry', engineering: 'Lap simulation', stint: 'Race simulation', wing: 'Wing and airflow', models: 'Live win forecast', phases: 'Forecast by stage', forecasts: 'Before the start', statistics: 'Statistics', research: 'Research', data: 'Data', coverage: 'Data coverage' } as const
+const AREAS: [string, View[]][] = [['Race', ['race', 'live', 'charts', 'multi', 'circuit', 'strategy', 'plan', 'simulator', 'whole']], ['Season', ['next', 'championship', 'history']], ['Drivers and tyres', ['drivers', 'fingerprint', 'tyres', 'telemetry']], ['Engineering', ['engineering', 'stint', 'wing']], ['Evidence', ['models', 'phases', 'forecasts', 'statistics', 'research', 'data', 'coverage']]]
 type View = keyof typeof VIEWS
 const known = (page: string): View => (page in VIEWS ? (page as View) : 'race')
 const bare = !location.hash
 
 // The address follows the page and the clock. While the replay runs it is written once a second, because browsers refuse more.
-let page = known(address().page), wrote = 0
-const link = () => { const { season, round, lap, code } = clock.get().sel; return `#${page}/${season}/${round}/${lap}/${code}` }
+let page = known(address().page), aim = address().aim, wrote = 0
+const link = () => { if (page === 'next' && aim) return `#next/${aim.season}/${aim.round}`; const { season, round, lap, code } = clock.get().sel; return `#${page}/${season}/${round}/${lap}/${code}` }
 const note = () => { if (clock.get().playing && performance.now() - wrote < 1000) return; wrote = performance.now(); if (location.hash !== link()) history.replaceState(null, '', link()) }
 clock.watch(note)
 
@@ -40,7 +42,7 @@ function App() {
   const open = (v: View, push = true) => { if (!AREAS[0][1].includes(v)) clock.pause(); page = v; if (push) { history.pushState(null, '', link()); scrollTo(0, 0) } else note(); show(v) }
   useEffect(() => {
     note()
-    const f = () => { const a = address(); page = known(a.page); clock.pick(a.sel); open(page, false) } // the reader went back, or changed the address
+    const f = () => { const a = address(); page = known(a.page); if (!a.aim) clock.pick(a.sel); aim = a.aim ?? (page === 'next' ? null : aim); open(page, false); redraw({}) } // the reader went back, or changed the address
     addEventListener('popstate', f)
     return () => removeEventListener('popstate', f)
   }, [])
@@ -57,10 +59,11 @@ function App() {
     {area.length > 1 && <nav className="sub" aria-label="Pages in this area">{area.map((v) => <button key={v} aria-current={v === view ? 'page' : undefined} onClick={() => { if (v === 'championship') setSeason(undefined); if (v !== view) open(v) }}>{VIEWS[v]}</button>)}</nav>}
     <div role="status">{!up && <div className="offline"><b>No connection.</b> {GONE} What you see was loaded before. <button onClick={net.try}>Try now</button></div>}</div>
     <main>
-      {AREAS[0][1].includes(view) && view !== 'circuit' && (list ? view === 'race' ? <RaceView races={list} toStrategy={() => open('strategy')} toStandings={standings} /> : view === 'charts' ? <ChartsView races={list} /> : view === 'multi' ? <MultiView races={list} /> : view === 'plan' ? <PlanView races={list} /> : view === 'strategy' ? <StrategyView races={list} /> : view === 'whole' ? <TwinView races={list} /> : <SimulatorView races={list} /> : <State error={races.error} what="Loading the race list" again={races.again} />)}
+      {AREAS[0][1].includes(view) && view !== 'circuit' && view !== 'live' && (list ? view === 'race' ? <RaceView races={list} toStrategy={() => open('strategy')} toStandings={standings} /> : view === 'charts' ? <ChartsView races={list} /> : view === 'multi' ? <MultiView races={list} /> : view === 'plan' ? <PlanView races={list} /> : view === 'strategy' ? <StrategyView races={list} /> : view === 'whole' ? <TwinView races={list} /> : <SimulatorView races={list} /> : <State error={races.error} what="Loading the race list" again={races.again} />)}
       {view === 'circuit' && (list || races.error ? <CircuitView races={list} error={races.error} /> : <State what="Loading the race list" />)}
+      {view === 'live' && <LiveView races={list} />}
       {view === 'tyres' && <TyresView />}{view === 'drivers' && <DriversView />}{view === 'telemetry' && <TelemetryView />}{view === 'championship' && <ChampionshipView key={`${season?.season}/${season?.after}`} start={season} />}
-      {view === 'history' && <HistoryView />}{view === 'forecasts' && <ForecastsView />}{view === 'statistics' && <StatisticsView />}{view === 'research' && <ResearchView />}
+      {view === 'next' && <NextView picked={aim} pick={(r) => { aim = r; history.pushState(null, '', link()); redraw({}) }} />}{view === 'history' && <HistoryView />}{view === 'forecasts' && <ForecastsView />}{view === 'statistics' && <StatisticsView />}{view === 'research' && <ResearchView />}
       {view === 'wing' && <WingView />}{view === 'engineering' && <EngineeringView />}{view === 'models' && <ModelsView />}{view === 'data' && <DataView />}
       {view === 'phases' && <PhasesView />}{view === 'coverage' && <CoverageView />}{view === 'stint' && <StintView />}{view === 'fingerprint' && <FingerprintView />}
     </main>
