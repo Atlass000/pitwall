@@ -11,6 +11,7 @@ import { CoverageView } from './coverage'
 import { DataView, EngineeringView, ModelsView } from './lab'
 import { MultiView } from './multi'
 import { GONE } from './net'
+import { NextView } from './next'
 import { PhasesView } from './phases'
 import { PlanView } from './plan'
 import { RaceView, type RaceItem } from './race'
@@ -23,8 +24,8 @@ import { TwinView } from './twin'
 import { State, useApi } from './ui'
 import { WingView } from './wing'
 
-const VIEWS = { race: 'Race replay', charts: 'Charts by lap', multi: 'Multiview', circuit: 'Circuit in 3D', strategy: 'Strategy', plan: 'Pit plan', simulator: 'What if', whole: 'Whole race', championship: 'Championship', history: 'History since 1950', drivers: 'Drivers and teams', fingerprint: 'Driver fingerprint', tyres: 'Tyres and pit stops', telemetry: 'Telemetry', engineering: 'Lap simulation', stint: 'Race simulation', wing: 'Wing and airflow', models: 'Live win forecast', phases: 'Forecast by stage', forecasts: 'Before the start', statistics: 'Statistics', research: 'Research', data: 'Data', coverage: 'Data coverage' } as const
-const AREAS: [string, View[]][] = [['Race', ['race', 'charts', 'multi', 'circuit', 'strategy', 'plan', 'simulator', 'whole']], ['Season', ['championship', 'history']], ['Drivers and tyres', ['drivers', 'fingerprint', 'tyres', 'telemetry']], ['Engineering', ['engineering', 'stint', 'wing']], ['Evidence', ['models', 'phases', 'forecasts', 'statistics', 'research', 'data', 'coverage']]]
+const VIEWS = { race: 'Race replay', charts: 'Charts by lap', multi: 'Multiview', circuit: 'Circuit in 3D', strategy: 'Strategy', plan: 'Pit plan', simulator: 'What if', whole: 'Whole race', next: 'Next race', championship: 'Championship', history: 'History since 1950', drivers: 'Drivers and teams', fingerprint: 'Driver fingerprint', tyres: 'Tyres and pit stops', telemetry: 'Telemetry', engineering: 'Lap simulation', stint: 'Race simulation', wing: 'Wing and airflow', models: 'Live win forecast', phases: 'Forecast by stage', forecasts: 'Before the start', statistics: 'Statistics', research: 'Research', data: 'Data', coverage: 'Data coverage' } as const
+const AREAS: [string, View[]][] = [['Race', ['race', 'charts', 'multi', 'circuit', 'strategy', 'plan', 'simulator', 'whole']], ['Season', ['next', 'championship', 'history']], ['Drivers and tyres', ['drivers', 'fingerprint', 'tyres', 'telemetry']], ['Engineering', ['engineering', 'stint', 'wing']], ['Evidence', ['models', 'phases', 'forecasts', 'statistics', 'research', 'data', 'coverage']]]
 type View = keyof typeof VIEWS
 const known = (page: string): View => (page in VIEWS ? (page as View) : 'race')
 const bare = !location.hash
@@ -60,7 +61,7 @@ function App() {
       {AREAS[0][1].includes(view) && view !== 'circuit' && (list ? view === 'race' ? <RaceView races={list} toStrategy={() => open('strategy')} toStandings={standings} /> : view === 'charts' ? <ChartsView races={list} /> : view === 'multi' ? <MultiView races={list} /> : view === 'plan' ? <PlanView races={list} /> : view === 'strategy' ? <StrategyView races={list} /> : view === 'whole' ? <TwinView races={list} /> : <SimulatorView races={list} /> : <State error={races.error} what="Loading the race list" again={races.again} />)}
       {view === 'circuit' && (list || races.error ? <CircuitView races={list} error={races.error} /> : <State what="Loading the race list" />)}
       {view === 'tyres' && <TyresView />}{view === 'drivers' && <DriversView />}{view === 'telemetry' && <TelemetryView />}{view === 'championship' && <ChampionshipView key={`${season?.season}/${season?.after}`} start={season} />}
-      {view === 'history' && <HistoryView />}{view === 'forecasts' && <ForecastsView />}{view === 'statistics' && <StatisticsView />}{view === 'research' && <ResearchView />}
+      {view === 'next' && <NextView />}{view === 'history' && <HistoryView />}{view === 'forecasts' && <ForecastsView />}{view === 'statistics' && <StatisticsView />}{view === 'research' && <ResearchView />}
       {view === 'wing' && <WingView />}{view === 'engineering' && <EngineeringView />}{view === 'models' && <ModelsView />}{view === 'data' && <DataView />}
       {view === 'phases' && <PhasesView />}{view === 'coverage' && <CoverageView />}{view === 'stint' && <StintView />}{view === 'fingerprint' && <FingerprintView />}
     </main>
