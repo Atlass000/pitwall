@@ -133,6 +133,12 @@ def practice(races: pd.DataFrame) -> pd.DataFrame:
     return out.join(count, on="race_id")
 
 
+def ranked(place: pd.Series, race: pd.Series, driver: pd.Series) -> pd.Series:
+    """Places from 1 on in each race. Cars with the same value, such as those without a time, are ordered by name, because the rows are in finishing order."""
+    order = pd.DataFrame(dict(place=place, race=race, driver=driver.astype(str))).sort_values(["race", "place", "driver"])
+    return (order.groupby("race").cumcount() + 1.).reindex(place.index)
+
+
 def entered(first=FIRST) -> pd.DataFrame:
     """Everybody who started or was entered and did not start, with what each stage knew. Only the form is missing here."""
     races = table("races").sort_values(["year", "round"])
@@ -149,7 +155,7 @@ def entered(first=FIRST) -> pd.DataFrame:
     r["q_gap"] = best_gap(q, [c for c in ("time_millis", "q1_millis", "q2_millis", "q3_millis") if c in q]).reindex(key).to_numpy()
     r["q_gap"] = r.q_gap.fillna(r.groupby("race_id").q_gap.transform("max").fillna(3)).clip(0, 7)
     place = q.drop_duplicates(["race_id", "driver_id"]).set_index(["race_id", "driver_id"]).position_display_order.reindex(key).to_numpy(float)
-    r["qpos"] = pd.Series(np.where(np.isnan(place), 999, place)).groupby(r.race_id).rank("first")  # never filled from the grid, which is not known then
+    r["qpos"] = ranked(pd.Series(np.where(np.isnan(place), 999, place)), r.race_id, r.driver_id)  # never filled from the grid, which is not known then
     p = practice(races).reindex(key).reset_index(drop=True)
     r["sessions_timed"] = p.sessions_timed.groupby(r.race_id).transform("max").fillna(0).astype(int)
     for k in (1, 2, 3):
@@ -587,6 +593,20 @@ def listed(value: Any) -> list[dict[str, Any]]:
     return [x for x in value if isinstance(x, dict)] if isinstance(value, list) else []
 
 
+def rows_of(value: Any) -> list[dict[str, Any]]:
+    """Rows of a result that name a driver. Everything else in there is dropped."""
+    return [x for x in listed(value) if isinstance(x.get("driver_id"), str)]
+
+
+def results_of(state: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    r = state.get("results")
+    return {n: rows for n, v in r.items() if (rows := rows_of(v))} if isinstance(r, dict) else {}
+
+
+def sessions_of(state: dict[str, Any]) -> list[dict[str, Any]]:
+    return [x for x in listed(state.get("sessions")) if isinstance(x.get("name"), str)]
+
+
 def checked(state: Any) -> dict[str, Any]:
     """The state comes from other programs, so its shape is checked before anything is counted on."""
     if not isinstance(state, dict) or not all(isinstance(state.get(k), int) for k in ("season", "round")) or not isinstance(state.get("circuit_id"), str):
@@ -597,7 +617,7 @@ def checked(state: Any) -> dict[str, Any]:
 
 
 def race_start(state: dict[str, Any]) -> datetime | None:
-    return moment(state.get("race_utc")) or next((moment(s.get("start_utc")) for s in listed(state.get("sessions")) if s.get("name") == "race"), None)
+    return moment(state.get("race_utc")) or next((moment(s.get("start_utc")) for s in sessions_of(state) if s["name"] == "race"), None)
 
 
 @lru_cache(maxsize=1)
@@ -633,9 +653,9 @@ def lap_of(row: dict[str, Any]) -> float:
 
 def finished(state: dict[str, Any], cut: datetime) -> dict[str, list[dict[str, Any]]]:
     """Results of the sessions that were over at `cut`. A session counts one hour after its start, or by the time of reading if its start is unknown."""
-    read, results = moment(state.get("read_utc")), state.get("results") or {}
-    start = {s.get("name"): moment(s.get("start_utc")) for s in listed(state.get("sessions"))}
-    dropped = {s.get("name") for s in listed(state.get("sessions")) if s.get("state") in ("cancelled", "waiting")}
+    read, results = moment(state.get("read_utc")), results_of(state)
+    start = {s["name"]: moment(s.get("start_utc")) for s in sessions_of(state)}
+    dropped = {s["name"] for s in sessions_of(state) if s.get("state") in ("cancelled", "waiting")}
     q = start.get("qualifying")
 
     def over(n: str) -> bool:
@@ -646,7 +666,7 @@ def finished(state: dict[str, Any], cut: datetime) -> dict[str, list[dict[str, A
         """Practice after qualifying is not an input."""
         at = start.get(n)
         return n == "qualifying" or not (q and at and at > q)
-    return {n: listed(rows) for n, rows in results.items() if listed(rows) and n not in dropped and n in (*TIMED, "qualifying") and over(n) and before(n)}
+    return {n: rows for n, rows in results.items() if n not in dropped and n in (*TIMED, "qualifying") and over(n) and before(n)}
 
 
 def news(state: dict[str, Any], entries: list[dict[str, Any]], grid_known: bool, cut: datetime) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, float | None], list[dict[str, Any]], list[dict[str, Any]]]:
@@ -659,7 +679,8 @@ def news(state: dict[str, Any], entries: list[dict[str, Any]], grid_known: bool,
     open_seats: list[dict[str, Any]] = []
     for f in listed(state.get("facts")):
         at = moment(f.get("published_utc"))
-        why = ("no time of publication is known" if at is None else "published after the time of this forecast" if at > cut else str(f.get("why_not") or "not clear enough to use") if not f.get("usable") else
+        contained = not grid_known and f.get("kind") == "grid_penalty" and str(f.get("why_not")).startswith("the official grid")  # true only where the grid is used
+        why = ("no time of publication is known" if at is None else "published after the time of this forecast" if at > cut else str(f.get("why_not") or "not clear enough to use") if not (f.get("usable") or contained) else
                KINDS.get(str(f.get("kind"))) or (None if f.get("kind") in ("grid_penalty", "pit_lane_start", "substitution", "not_racing") else KINDS["other"]))
         why = why or (None if f.get("driver_id") else "it names no driver")
         if why:
@@ -750,7 +771,7 @@ def field(state: dict[str, Any], entries: list[dict[str, Any]], form: Form, sess
 
 def place_of(drivers: pd.Series, rows: list[dict[str, Any]]) -> pd.Series:
     place = {x.get("driver_id"): float(x["position"]) if isinstance(x.get("position"), int) else 500. + i for i, x in enumerate(rows)}
-    return drivers.map(place).astype(float).fillna(999).rank(method="first")
+    return ranked(drivers.map(place).astype(float).fillna(999), pd.Series(0, drivers.index), drivers)
 
 
 def last_entries(until: int) -> list[dict[str, Any]]:
@@ -763,11 +784,19 @@ def doubts(stage: str, rd: int) -> list[str]:
     """What the report says against the model at this stage: rule 2 of the plan, the first rounds, and high chances that came true less often."""
     if not REPORT.exists():
         return ["The scores of this model are not here, so nothing shows that it is better than a simple baseline."]
-    out, r = [], json.loads(REPORT.read_text(encoding="utf8"))["stages"][stage]
-    if not r["better_than_baseline"]:
+    out, stages = [], json.loads(REPORT.read_text(encoding="utf8"))["stages"]
+    r, first, last = stages[stage], *(p.replace("-", " to ") for p in PERIODS)
+    if not stages[stage]["better_than_baseline"]:
         out.append("At this stage the model was not shown to be better than its simple baseline.")
     elif rd <= EARLY and r["2014-2022"]["subsets"]["rounds 1 to 3"]["Model"]["vs_baseline"]["nll"]["high"] >= 0:
-        out.append(f"In the first {EARLY} rounds of a season the model was not shown to be better than its simple baseline.")
+        out.append(f"In the first {EARLY} rounds of the seasons {first} the model was not shown to be better than its simple baseline.")
+    if rd <= EARLY:
+        early = {s: stages[s][PERIODS[1]]["subsets"]["rounds 1 to 3"]["Model"] for s in STAGES}
+        worse = {s: x["vs_baseline"]["nll"] for s, x in early.items() if x["vs_baseline"]["nll"]["mean"] > 0}
+        if worse:
+            told = "; ".join(f"{s.replace('_', ' ').replace('before weekend', 'before the weekend')} by {v['mean']:.3f} ({v['low']:+.3f} to {v['high']:+.3f})" for s, v in worse.items())
+            out.append(f"In rounds 1 to {EARLY} of {last} ({early[stage]['races']} races) the forecast was worse than the simple table at these stages, by the error for the winner: {told}. " + ("Where the range contains zero, this may be chance." if any(v["low"] <= 0 for v in worse.values()) else ""))
+            out[-1] = out[-1].strip()
     top = [r[p]["calibration"]["points"]["bins"][-1] for p in PERIODS]
     said, happened = (sum(b["cars"] * b[k] for b in top) / sum(b["cars"] for b in top) for k in ("predicted", "happened"))
     if said - happened > .03:
@@ -798,10 +827,13 @@ def forecast(state: dict[str, Any], now: datetime, draws: int = DRAWS) -> dict[s
     sessions = finished(state, cut)
     if not any(isinstance(x.get("position"), int) for x in sessions.get("qualifying", [])):
         sessions.pop("qualifying", None)
-    grid = [x for x in listed(state.get("grid")) if isinstance(x.get("position"), int)] if read and read <= cut else []
+    started = start is not None and now >= start  # the official grid is always out before the start, so a later reading of it is no later knowledge
+    grid = [x for x in rows_of(state.get("grid")) if isinstance(x.get("position"), int)] if started or (read and read <= cut) else []
     if grid and len({x.get("driver_id") for x in grid} & set(seen)) < len(seen) / 2:
         missing.append("The published grid does not fit the entry list, so it is not used.")
         grid = []
+    if grid and read and read > cut:
+        missing.append("The official grid was read after the start. It was published before it.")
     entries, with_news, moves, used, ignored = news(state, entries, bool(grid), cut)
     if len(with_news) < 3:
         raise InputError("Fewer than three cars are left in the entry list, so there is nothing to forecast.")
@@ -836,11 +868,11 @@ def gaps(state: dict[str, Any], d: pd.DataFrame, form: Form, past: pd.DataFrame,
     absent = state["round"] - 1 - int((past.year == state["season"]).sum())
     if absent > 0:
         out.append(f"The history has no result of {absent} earlier race{'s' if absent > 1 else ''} of this season. Form and points end before {'them' if absent > 1 else 'it'}.")
-    for s in listed(state.get("sessions")):
-        n, label = s.get("name"), str(s.get("name")).replace("_", " ")
+    for s in sessions_of(state):
+        n, label = s["name"], s["name"].replace("_", " ")
         if s.get("state") == "cancelled":
             out.append(f"Session {label}: cancelled.")
-        elif s.get("state") == "done" and n in (*TIMED, "qualifying") and not listed((state.get("results") or {}).get(n)):
+        elif s.get("state") == "done" and n in (*TIMED, "qualifying") and n not in results_of(state):
             out.append(f"Session {label}: over, but without a result here.")
         elif s.get("state") == "unknown" and n in (*TIMED, "qualifying") and n not in sessions:
             out.append(f"Session {label}: it is not known whether it took place.")
@@ -904,6 +936,34 @@ def next_race(now: datetime) -> dict[str, Any] | None:
     return min(ahead, key=lambda x: x[:3])[3] if ahead else None
 
 
+def planned(season: int, rd: int) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """The season file and its row for this race, untouched by what a weekend file says."""
+    file = SEASONS / f"season_{season}.json"
+    s = read_json(file) if file.exists() else {}
+    row = next((r for r in listed(s.get("races")) if r.get("round") == rd), None)
+    return (s, row) if row else None
+
+
+def official_starts(season: int, rd: int) -> list[datetime]:
+    """Start times from outside the weekend file: the season file, and the history where it lists the race with a time."""
+    found = planned(season, rd)
+    out = [moment(found[1].get("race_utc"))] if found else []
+    if history.DB.exists():
+        r = table("races")
+        r = r[(r.year == season) & (r["round"] == rd) & r.time.notna()]
+        out += [moment(f"{str(d)[:10]}T{t}:00Z") for d, t in zip(r.date, r.time)]
+    return [t for t in out if t]
+
+
+def real_start(state: dict[str, Any]) -> tuple[datetime | None, str | None]:
+    """The earliest start any source names, and what is wrong if the sources are more than a day apart."""
+    own, others = race_start(state), official_starts(state["season"], state["round"])
+    if own is None:
+        return min(others, default=None), None
+    far = next((t for t in others if abs(t - own) > timedelta(days=1)), None)
+    return min([own, *others]) if far is None else own, None if far is None else f"The weekend file says that the race starts at {stamp(own)}, but the calendar says {stamp(far)}."
+
+
 def state_of(season: int, rd: int) -> tuple[dict[str, Any], bool]:
     """The weekend file, or what the calendar says when no weekend was read yet."""
     file = folder(season, rd) / "state.json"
@@ -912,11 +972,10 @@ def state_of(season: int, rd: int) -> tuple[dict[str, Any], bool]:
         if (s["season"], s["round"]) != (season, rd):
             raise InputError("The file of this race weekend belongs to another race.")
         return s, True
-    race = next((r for r in calendar() if (r["season"], r["round"]) == (season, rd)), None)
-    if race is None or race["file"] is None:
+    found = planned(season, rd)
+    if found is None:
         raise LookupError("No such race in the calendar.")
-    s = read_json(race["file"])
-    row = next(r for r in listed(s["races"]) if r["round"] == rd)
+    s, row = found
     sessions = [dict(name=x, start_utc=None, state="unknown") if isinstance(x, str) else dict(name=x.get("name"), start_utc=x.get("start_utc"), state="waiting") for x in row.get("sessions") or []]
     return checked(dict(season=season, round=rd, name=row.get("name"), circuit_id=row.get("circuit_id"), race_utc=row.get("race_utc"), sprint=bool(row.get("sprint")), read_utc=None, sessions=sessions, entries=listed(s.get("entries")),
                         results={}, grid=None, weather=None, facts=[], sources=[dict(read_utc=s.get("read_utc"), state="ok", note=None) | x for x in listed(s.get("sources"))])), False
@@ -953,7 +1012,7 @@ def locks(season: int, rd: int) -> tuple[list[dict[str, Any]], list[str]]:
     file, rows, bad, before = folder(season, rd) / "locks.jsonl", [], [], ZERO
     if not file.exists():
         return [], []
-    for n, line in enumerate(file.read_text(encoding="utf8").splitlines(), 1):
+    for n, line in enumerate(file.read_text(encoding="utf8", errors="replace").splitlines(), 1):
         try:
             row = json.loads(line)
             body = {k: v for k, v in row.items() if k != "sha256"}
@@ -974,9 +1033,11 @@ def locks(season: int, rd: int) -> tuple[list[dict[str, Any]], list[str]]:
 def lock(season: int, rd: int, now: datetime | None = None) -> dict[str, Any]:
     """Add the forecast of this moment to the chain. The same state at the same stage is one lock."""
     state, _ = state_of(season, rd)
-    start = race_start(state)
-    if start is None:
+    start, wrong = real_start(state)
+    if race_start(state) is None or start is None:
         raise InputError("The start time of this race is not known, so nobody could check that the lock was made before it.")
+    if wrong:
+        raise InputError(f"{wrong} No lock is made until they agree. Read the weekend again.")
     if (now or datetime.now(timezone.utc)) >= start:
         raise InputError("The race has started. A lock is only made before the start.")
     with alone(folder(season, rd) / "locks.jsonl"):
@@ -998,6 +1059,13 @@ def lock(season: int, rd: int, now: datetime | None = None) -> dict[str, Any]:
             out.flush()
             os.fsync(out.fileno())
         return row
+
+
+def last_lock(state: dict[str, Any]) -> dict[str, Any] | None:
+    """The newest lock from before the start, if the chain is whole."""
+    rows, bad = locks(state["season"], state["round"])
+    start = min((t for t in (race_start(state), *official_starts(state["season"], state["round"])) if t), default=None)
+    return next((r for r in reversed(rows) if start and (made := moment(r["made_utc"])) and made < start), None) if not bad else None
 
 
 def result(season: int, rd: int) -> list[str] | None:
@@ -1095,7 +1163,7 @@ def main(argv: list[str]) -> int:
         development, amendment = study_dev(), amend_dev()
         if rest[:1] != ["dev"]:
             old = json.loads(REPORT.read_text(encoding="utf8")) if REPORT.exists() else {}
-            out = study(development, amendment) | {k: old[k] for k in ("first_scored", "before_amendment") if k in old}  # rule 4 of the plan: earlier scores stay
+            out = study(development, amendment) | {k: old[k] for k in ("first_scored", "before_amendment", "before_tie_repair") if k in old}  # rule 4 of the plan: earlier scores stay
             REPORT.write_text(json.dumps(out, indent=1) + "\n", encoding="utf8")
         return 0
     if task not in ("show", "lock", "score") or len(rest) not in (0, 2) or not all(v.isdigit() for v in rest):

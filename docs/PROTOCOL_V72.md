@@ -134,7 +134,7 @@ After practice the championship order was the stronger baseline in the test seas
 
 - **The favourite is hardly right more often than with the simple order.** The gain is in how sure the forecast is, not in who is named first.
 - **Before the weekend, 2023 to 2026:** the interval contains zero.
-- **Rounds 1 to 3.** With 27 and 12 races little can be said, but in 2023 to 2026 the model was worse than the simple table once qualifying was known. The next race is a round 1, so the forecast says this in `missing`.
+- **Rounds 1 to 3.** With 27 and 12 races little can be said, but in 2023 to 2026 the model was worse than the simple table once qualifying was known. The next race is a round 1, so the forecast should say this in `missing`. Until the audit it only said that the model was not shown to be better. See the last part.
 
 | Stage | Rounds 1 to 3, 2014 to 2022 | Rounds 1 to 3, 2023 to 2026 |
 |---|---|---|
@@ -230,3 +230,22 @@ By rule 4 the sentence about too high chances of points is gone from `missing`.
 **Still weak.** Rounds 1 to 3 of 2023 to 2026 after qualifying: +0.275 (+0.070 to +0.486) against the simple table. On the grid: +0.220 (-0.005 to +0.468). Against the V6 blend on the grid: +0.009 (-0.023 to +0.044) and +0.039 (-0.007 to +0.088). Cars retire independently of each other in the draws, so a crash that takes out several cars, or a race of rain, is not in them. The draws also hold no car that is classified in the points after a retirement, which happened 12 times in 2004 to 2013.
 
 The scores before the amendment are in `reports/nextrace_v72.json` under `before_amendment`, and those with the sprint fault under `first_scored`.
+
+# Repairs after the audit
+
+The findings are in [AUDIT_V72.md](AUDIT_V72.md). No choice was made again.
+
+**Order of ties (L5).** Cars without a qualifying place were ranked in finishing order, which is later knowledge. They are now ranked by name. This changed 7 rows since 1988: two in round 6 of 2011, three in round 1 and two in round 14 of 2026. The study was run again. All choices of 2004 to 2013 came out the same. The scores of 2014 to 2022 are equal to six decimals. Of 2023 to 2026 only these moved:
+
+| Stage, 2023 to 2026 | Log loss before | After | Top-ten Brier before | After |
+|---|---|---|---|---|
+| `after_qualifying` | 1.163691 | 1.163655 | 0.143051 | 0.143061 |
+| `on_the_grid` | 1.154059 | 1.154060 | 0.141499 | 0.141500 |
+
+The leak had no measurable effect. The numbers before the repair stay in the report under `before_tie_repair`.
+
+**Rounds 1 to 3 (M6).** `missing` now also says that the forecast was worse than the simple table in rounds 1 to 3 of 2023 to 2026, with the difference and interval of each stage where that is so. The sentence is made from the report. At present: before the weekend +0.070 (-0.411 to +0.494), after qualifying +0.274 (+0.069 to +0.486), on the grid +0.220 (-0.005 to +0.468), all with 12 races.
+
+**After the start (M5).** The API gives the last valid lock from before the start. Only without one does it calculate, and it says so. An official grid that was read after the start counts from the start on, because it is always published before it. A penalty that the program dropped because the grid contains it counts again where the grid is not used.
+
+**Start time (L2).** No lock is made if the start in the weekend file and the start in the season file or the history are more than a day apart, or if the earlier of them has passed. If a race is really moved by more than a day, the season file must be changed first.
