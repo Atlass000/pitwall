@@ -178,12 +178,12 @@ def score(headlines):
     return right / (right + wrong), right / (right + lost)
 
 
-@pytest.mark.parametrize("name, headlines", [("check", CHECK), ("build", BUILD)])
+@pytest.mark.parametrize("name, headlines", [("check", CHECK), ("build", BUILD), ("fresh", FRESH)])
 def test_invented_headlines(name, headlines, record_property):
     precision, recall = score(headlines)
     print(f"{name}: {len(headlines)} invented headlines, precision {precision:.2f}, recall {recall:.2f}")
     assert len(headlines) >= 36 and len({t for t, _ in headlines}) == len(headlines)
-    assert precision == 1 and recall >= .9  # an invented fact is worse than a missing one
+    assert precision == 1 and recall >= (.7 if name == "fresh" else .9)  # an invented fact is worse than a missing one
 
 
 @pytest.mark.parametrize("title", [
