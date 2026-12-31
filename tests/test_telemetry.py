@@ -320,6 +320,54 @@ def test_from_nothing_to_a_database(tmp_path, monkeypatch, capsys):
 TELEMETRY = ["--telemetry", "--races", "2025/1", "--window", "5"]
 
 
+def test_pending_build_compares_content_with_the_live_database(tmp_path, monkeypatch):
+    raw, store = place(monkeypatch, tmp_path)
+    store.mkdir()
+    url = archive.link("open", "car_data", {"session_key": 123})
+    saved = archive.save(raw, "open", url, b"[]")
+    assert collector.pending_build()
+    with etl.duckdb.connect(str(store / "pitwall.duckdb")) as con:
+        con.execute("CREATE TABLE manifest AS SELECT ? AS url, ? AS sha256", [url, saved["sha256"]])
+    assert not collector.pending_build()
+    archive.save(raw, "open", url, b"[{}]")
+    assert collector.pending_build(), "the same URL can have a revised answer"
+    monkeypatch.setattr(collector, "RAW", tmp_path / "empty")
+    with pytest.raises(SystemExit, match="missing downloads"):
+        collector.pending_build()
+
+
+def test_resume_with_no_remaining_requests_is_offline(tmp_path, monkeypatch):
+    place(monkeypatch, tmp_path)
+    monkeypatch.setattr(plan, "jobs", lambda *args, **kwargs: [])
+    monkeypatch.setattr(collector, "Client", lambda *a, **kw: pytest.fail("unexpected network client"))
+    builds = []
+    monkeypatch.setattr(collector, "pending_build", lambda: not builds)
+    monkeypatch.setattr(collector, "rebuild", lambda: builds.append(True))
+    assert collector.main([*TELEMETRY, "--plan"]) == 0
+    assert collector.main([*TELEMETRY, "--no-build"]) == 0
+    assert not builds
+    assert collector.main(TELEMETRY) == 0
+    assert collector.main(TELEMETRY) == 0
+    assert builds == [True]
+
+
+def test_resume_indexes_saved_telemetry_without_requesting_it_again(tmp_path, monkeypatch):
+    with Provider() as p:
+        _, store = place(monkeypatch, tmp_path, p)
+        assert collector.main(["--run"]) == 0
+        assert collector.main([*TELEMETRY, "--no-build"]) == 0
+        n = len(p.log)
+        assert collector.main([*TELEMETRY, "--plan"]) == 0
+        assert collector.main([*TELEMETRY, "--no-build"]) == 0
+        assert etl.load("car_data", store).empty
+        assert collector.main(TELEMETRY) == 0
+        assert not etl.load("car_data", store).empty
+        assert not etl.load("location", store).empty
+        monkeypatch.setattr(collector, "rebuild", lambda: pytest.fail("database already current"))
+        assert collector.main(TELEMETRY) == 0
+        assert len(p.log) == n
+
+
 def test_faults_do_not_change_what_is_stored(tmp_path, monkeypatch):
     with Provider() as p:
         raw, _ = place(monkeypatch, tmp_path / "calm", p)
