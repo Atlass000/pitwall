@@ -139,6 +139,7 @@ td button.code:focus-visible { outline: 2px solid var(--alert); }
 .plan { align-items: center; }
 
 /* Next race */
+.cols.loose { align-items: start; }
 .badge { display: inline-block; font-size: .82rem; font-weight: 560; border: 1px solid var(--soft); border-radius: 4px; padding: 0 7px; white-space: nowrap; } .badge.sure { background: var(--ink); color: var(--ground); border-color: var(--ink); } .badge.broken { border-color: #ffb3a8; color: #ffb3a8; }
 .warn { max-width: none; padding: 9px 12px; background: #4a3a1e; color: #ffe6a6; border-radius: 5px; }
 .stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; font-size: .9rem; }
@@ -160,7 +161,8 @@ td button.code:focus-visible { outline: 2px solid var(--alert); }
 .multi.full { position: fixed; inset: 0; z-index: 20; background: var(--ground); padding: 10px; grid-template-rows: auto minmax(0, 1fr); overflow: auto; } .multi.full .wall { height: auto; min-height: 0; } .multi.full .clock { position: relative; } .leave { position: absolute; z-index: 5; right: 18px; top: 14px; }
 .count { display: flex; gap: 6px; align-items: center; } .save { display: flex; gap: 6px; align-items: end; } .save input { width: 150px; }
 
-@media (max-width: 1080px) { .race, .cols, .circuit { grid-template-columns: minmax(0, 1fr); } .race > .stack { display: contents; } .race .later-on { order: 1; } }
+.race.live { grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); } .live [data-board] td, .live [data-board] th { padding-left: 6px; padding-right: 6px; } .live .prob { min-width: 92px; }
+@media (max-width: 1080px) { .race, .race.live, .cols, .circuit { grid-template-columns: minmax(0, 1fr); } .race > .stack { display: contents; } .race .later-on { order: 1; } }
 @media (max-width: 900px) {
   .wall { flex-direction: column; height: auto; } .wall.n2 { height: 900px; } .wall.n3 { height: 1300px; } .wall.n4 { height: 1700px; } .wall.one { height: max(420px, calc(100vh - 160px)); }
   .splitter.across { cursor: row-resize; } .splitter.across::before { width: 44px; height: 4px; }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { signed } from './format'
-import { STAGES, ago, chance, countdown, daysTo, freshness, link, missing, moves, person, phase, points, reasons, shifts, shiftText, stages, sums, track, use, utc, when, words, type Answer, type Fact, type Forecast, type Lock, type Measure, type Planned, type Race, type Score, type Source, type Weather } from './nextrace'
+import { STAGES, ago, chance, countdown, daysTo, doubts, freshness, gathered, link, missing, moves, origin, person, phase, points, reasons, shifts, shiftText, stages, sums, track, use, utc, when, words, type Aim, type Answer, type Fact, type Forecast, type Lock, type Measure, type Planned, type Race, type Score, type Source, type Weather } from './nextrace'
 import { COLOURS, Lines, Panel, Scroll, State, useApi, venue } from './ui'
 
 const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -15,11 +15,12 @@ function useNow(every: number) {
 const Out = ({ name, url }: { name: string; url: string | null | undefined }) => { const to = link(url); return to ? <a href={to} target="_blank" rel="noopener noreferrer">{name}<span className="quiet"> (opens a new tab)</span></a> : <>{name}</> }
 const Time = ({ t }: { t: string | null | undefined }) => (utc(t) ? <time dateTime={t!} title={utc(t)!.day ? undefined : `${when(t, 'UTC')} UTC`}>{when(t)}</time> : <>not known</>)
 
-export function NextView() {
-  const [picked, pick] = useState<{ season: number; round: number } | null>(null), top = useRef<HTMLDivElement>(null)
+/** `picked` stands in the address, so a link opens the same race. Without it the server says which race is next. */
+export function NextView({ picked, pick }: { picked: Aim; pick: (r: Aim) => void }) {
+  const top = useRef<HTMLDivElement>(null)
   const { data, last, error, again } = useApi<Answer>(picked ? `/next/${picked.season}/${picked.round}` : '/next')
   const calendar = (data ?? last)?.calendar ?? [], shown = picked ?? data?.race ?? null
-  const choose = (r: { season: number; round: number } | null) => { pick(r); top.current?.focus({ preventScroll: true }); scrollTo(0, 0) }
+  const choose = (r: Aim) => { pick(r); top.current?.focus({ preventScroll: true }); scrollTo(0, 0) }
   return <>
     <div className="bar" ref={top} tabIndex={-1} role="group" aria-label="Which race">
       {calendar.length > 0 && <label className="field">Race<select aria-label="Race" value={shown ? `${shown.season}/${shown.round}` : ''} onChange={(e) => { const [season, round] = e.target.value.split('/').map(Number); choose({ season, round }) }}>
@@ -34,15 +35,14 @@ export function NextView() {
 
 function Page({ a, race }: { a: Answer; race: Race }) {
   const now = useNow(20_000), at = phase(race, now), f = a.forecast?.drivers.length ? a.forecast : null, gaps = missing(a, at === 'over'), { read, old } = freshness(a.sources, race, now)
-  const start = utc(race.race_utc), late = !!f && !!start && !start.day && (utc(f.made_utc)?.ms ?? 0) >= start.ms
-  const stale = old && at !== 'over' && at !== 'running'
+  const begun = at === 'over' || at === 'running', ready = gathered(a), stale = old && ready && !begun
   return <>
     <Header race={race} at={at} now={now} f={f} read={read} stale={stale} />
-    {at === 'over' && f && <p className="warn"><b>This race is over.</b> The result stands on the History page once the archive has it. {late ? 'This forecast was made after the start, so it proves nothing.' : 'Below is the last forecast from before the start.'}</p>}
-    <Stages reached={a.forecast?.stage ?? null} sessions={race.sessions} over={at === 'over' || at === 'running'} />
-    {f ? <Table f={f} /> : <Panel title="No forecast for this race yet"><p>{a.sources.length ? 'The data were read, but no forecast has been made from them. The reasons that are known stand under What is missing.' : at === 'over' ? 'Nothing was gathered before this race, so there is nothing to show. A forecast made now would know the result.' : 'Nothing has been gathered for this race yet. The first forecast appears after the first reading of the sources.'}</p></Panel>}
+    {begun && f && <p className="warn"><b>This race {at === 'over' ? 'is over' : 'has started'}.</b> {origin(f)}{at === 'over' && ' The result stands on the History page once the archive has it.'}</p>}
+    <Stages reached={a.forecast?.stage ?? null} sessions={race.sessions} over={begun} locked={!!f?.from_lock} />
+    {f ? <Table f={f} /> : <Panel title="No forecast for this race yet"><p>{ready ? 'The data were read, but no forecast has been made from them. The reasons that are known stand under What is missing.' : at === 'over' ? 'Nothing was gathered before this race, so there is nothing to show. A forecast made now would know the result.' : 'Nothing has been gathered for this race yet. The first forecast appears after the first reading of the sources.'}</p></Panel>}
     {f && <News f={f} />}
-    <div className="cols"><Facts list={a.facts} f={f} gathered={a.sources.length > 0} />
+    <div className="cols loose"><Facts list={a.facts} f={f} gathered={ready} />
       <div className="stack"><WeatherPanel w={a.weather} now={now} over={at === 'over'} />
         <Panel title="What is missing">{gaps.length ? <ul className="plain">{gaps.map((m) => <li key={m}>{m}</li>)}</ul> : <p>Nothing that this forecast looks for is missing.</p>}</Panel>
         <Sources list={a.sources} now={now} /></div></div>
@@ -77,18 +77,19 @@ function Header({ race, at, now, f, read, stale }: { race: Race; at: ReturnType<
   </section>
 }
 
-function Stages({ reached, sessions, over }: { reached: Forecast['stage'] | null; sessions: Race['sessions']; over: boolean }) {
-  const say = { passed: 'passed', now: over ? 'last forecast' : 'the forecast is here', next: over ? 'not reached' : 'next', later: over ? 'not reached' : 'later' }
+function Stages({ reached, sessions, over, locked }: { reached: Forecast['stage'] | null; sessions: Race['sessions']; over: boolean; locked: boolean }) {
+  const say = { passed: 'passed', now: over ? (locked ? 'the locked forecast' : 'what this forecast knows') : 'the forecast is here', next: over ? 'not reached' : 'next', later: over ? 'not reached' : 'later' }
   return <section className="panel"><div className="head"><h2>How far the forecast is</h2></div>
     <ol className="stages">{stages(reached, sessions).map((s) => <li key={s.id} className={s.state} aria-current={s.state === 'now' ? 'step' : undefined}>
       <h3>{s.name}</h3><span className="soft">{say[s.state]}{!over && (s.state === 'next' || s.state === 'later') && s.opens?.start_utc && <>, {s.id === 'on_the_grid' ? 'before the race, which starts' : `after ${SESSION[s.opens.name] ?? words(s.opens.name)}, which starts`} <Time t={s.opens.start_utc} /></>}</span>
-      <p>{s.state === 'next' ? 'Will add: ' : s.state === 'later' ? 'Later adds: ' : 'Added: '}{s.adds.replace(/^\w/, (m) => m.toLowerCase())}</p></li>)}</ol></section>
+      <p>{over && (s.state === 'next' || s.state === 'later') ? 'Would have added: ' : s.state === 'next' ? 'Will add: ' : s.state === 'later' ? 'Later adds: ' : 'Added: '}{s.adds.replace(/^\w/, (m) => m.toLowerCase())}</p></li>)}</ol></section>
 }
 
 function Table({ f }: { f: Forecast }) {
   const all = sums(f.drivers), best = f.drivers[0], known = f.drivers.some((d) => d.grid?.known), rest = 1 - best.win
   return <Panel title="Who is likely to win" kind={known ? ['predicted', 'measured'] : 'predicted'} note={<>Made <Time t={f.made_utc} /> by {f.model}, version {f.version}. The range of the grid holds the likely starting places. News is the largest change caused by news, in percentage points.{known && ' A grid place marked as set is measured. Everything else is predicted.'}</>}>
     <p><b>{best.name}</b> has the best chance, {chance(best.win)}. The chance that somebody else wins is {chance(rest)}.</p>
+    {doubts(f).map((m) => <p key={m} className="warn">{m}</p>)}
     <Scroll><table className="stick" aria-label="Forecast for every driver"><thead><tr><th>Driver</th><th className="l hide">Team</th><th className="l">Win</th><th>Podium</th><th>Points</th><th>Retire</th><th>Expected grid</th><th>News</th></tr></thead><tbody>
       {f.drivers.map((d) => { const s = shifts(d)[0]; return <tr key={d.driver_id}><td title={d.name}><span className="hide">{d.name}</span><span className="only">{d.code}</span></td><td className="l hide">{d.team}</td><td>{Number.isFinite(d.win) ? <div className="prob"><span><i style={{ width: `${100 * d.win}%` }} /></span><b style={{ fontWeight: 560 }}>{chance(d.win)}</b></div> : '–'}</td><td>{chance(d.podium)}</td><td>{chance(d.points)}</td><td>{chance(d.retire)}</td><td>{!d.grid ? '–' : d.grid.known ? <>{d.grid.middle} <span className="soft">set</span></> : <>{Math.round(d.grid.middle)} <span className="soft">({d.grid.low} to {d.grid.high})</span></>}</td><td>{s ? shiftText(s) : <span className="soft">–</span>}</td></tr> })}</tbody></table></Scroll>
     {all.right ? <p className="soft">Over all drivers the chances add up to {all.win.toFixed(2)} winners, {all.podium.toFixed(2)} podium places and {all.points.toFixed(1)} places in the points.</p>
@@ -126,7 +127,7 @@ const Sources = ({ list, now }: { list: Source[]; now: number }) => <Panel title
 
 function Locks({ list }: { list: Lock[] }) {
   const m = moves(list), name = (id: string) => STAGES.find((s) => s.id === id)?.name ?? words(id)
-  return <Panel title="Locked forecasts" kind={m.seqs.length ? 'predicted' : undefined} note="A lock is a forecast stored before the start. It is never changed. Each lock holds the checksum of the one before it, so a later change would show. Only locks are scored.">
+  return <Panel title="Locked forecasts" kind={m.seqs.length ? 'predicted' : undefined} note="A lock is a forecast stored before the start. It is never changed. Each lock holds the checksum of the one before it, so a changed line would show, but a file that was rewritten as a whole, or that lost its last lines, would not. Only locks are scored.">
     {!list.length ? <p>No forecast has been locked for this race.</p> : <>
       {m.seqs.length > 1 ? <><h3>Chance to win, from lock to lock</h3><Lines series={m.lines.map((l, k) => ({ name: l.code, color: COLOURS[k], points: l.points }))} x={[m.seqs[0], m.seqs.at(-1)!]} height={230} xLabel="Lock" format={chance0} xFormat={(v) => (Number.isInteger(v) ? String(v) : '')} label="Chance to win from lock to lock" zero ends /></>
         : <p className="soft">{m.seqs.length ? 'There is one lock so far. From the second on, a chart shows how the chances moved.' : 'The server sent no chances with these locks, so their movement cannot be drawn.'}</p>}
@@ -148,7 +149,8 @@ function Record() {
   const t = data === undefined ? null : track(data)
   return <Panel title="How good such forecasts have been" kind={t?.study.length ? 'predicted' : undefined} note={t?.study.length ? <>Brackets hold 95% intervals. The winner error is a log loss, the other two are Brier scores. Lower is better, and below zero in the last column means better than the comparison. <b>The seasons 2014 to 2026 were used before to build and compare models, so this is development work and not a clean test.</b> The next clean test is the 2027 season.</> : undefined}>
     {!t ? <State error={error} what="Loading the track record" again={again} /> : <>
-      {t.study.length ? <Scores rows={t.study} label="Scores of the study by stage" /> : <p>No scores by stage are stored yet, so nobody can say how good these forecasts are.</p>}
+      {t.study.length ? <>{t.period && <h3>{t.period}, the seasons that decided whether the model is used</h3>}<Scores rows={t.study} label={`Scores by stage${t.period ? `, ${t.period}` : ''}`} />
+        {t.later.length > 0 && <><h3>{t.laterPeriod ?? 'Later seasons'}, scored with the same settings</h3><Scores rows={t.later} label={`Scores by stage, ${t.laterPeriod ?? 'later seasons'}`} /></>}</> : <p>No scores by stage are stored yet, so nobody can say how good these forecasts are.</p>}
       <h3>Locked forecasts after their races</h3>
       {t.locks.length ? <Scores rows={t.locks} label="Scores of the locked forecasts by stage" /> : <p className="soft">No race with a locked forecast has been scored yet.</p>}
       {t.note && <p className="note">{t.note}</p>}</>}</Panel>

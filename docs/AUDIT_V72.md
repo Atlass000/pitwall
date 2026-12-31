@@ -77,23 +77,23 @@ With the default setting only the FIA news feed is read, so H1 and H2 will be ra
 - The locked forecast, the real one from before the start, is not used for the table.
 - *Fixed:* after the start the API gives the last valid lock with `from_lock: true`, else a calculation that says so. The grid and the penalties stay. The texts of the page are repaired separately.
 
+**M5, page part: fixed.** Once a race has started, the page says either that the forecast was locked before the start, with its checksum, or that it was worked out later and proves nothing. Never both.
+
 **M6. The known weakness at the start of a season is told too softly.** `docs/PROTOCOL_V72.md` line 135 says that the model was worse than the simple table in rounds 1 to 3 of 2023 to 2026, "so the forecast says this in `missing`". It does not. `doubts`, `pitwall/nextrace.py` line 727, reads 2014 to 2022 only and writes "was not shown to be better". The report has +0.319 (+0.082 to +0.570) after qualifying and +0.267 (+0.009 to +0.559) on the grid, both worse. The page does not show 2023 to 2026 at all: the API sends it as `later`, and `track` in `web/src/nextrace.ts` line 149 leaves it out. The next race is a round 1. *Fixed in the forecast:* `missing` names the stages that were worse, with the numbers of the report. What the page shows of `later` is repaired separately.
+
+**M6, page part: fixed.** The track record shows both periods. What speaks against the model stands next to the forecast table.
 
 ### Low
 
 - **L1. Impossible values pass.** `weekend.py` lines 181 and 198. A rain chance of 300%, an air temperature of 900 degrees and place -1 were stored. When OpenF1 sends each row twice, practice has 44 rows for 22 cars.
-<<<<<<< HEAD
   - **Fixed** on `v72/weekend`, commit `ebd66e1`. Impossible weather values, places and lap counts are left out and noted. Equal rows count once. A table that names a driver or a place twice with different values is refused.
-- **L2. Lock against a wrong start.** `nextrace.lock`, line 936, trusts the start in `state.json`. With the start moved a day, a lock after the planned start was accepted. `score` compares with the official start, so such a lock is not scored. Nothing says so at the time.
-=======
 - **L2. Lock against a wrong start.** `nextrace.lock`, line 936, trusts the start in `state.json`. With the start moved a day, a lock after the planned start was accepted. `score` compares with the official start, so such a lock is not scored. Nothing says so at the time. *Fixed:* such a lock is refused with the reason.
->>>>>>> v72/model
-- **L3. Text of the locks.** The page says "a later change would show". The protocol rightly adds that a rewritten file or cut last lines do not show. The page should say it too.
+- **L3. Text of the locks.** The page says "a later change would show". The protocol rightly adds that a rewritten file or cut last lines do not show. The page should say it too. **Fixed.** The page says it under the locks.
 - **L4. Damaged state.** `nextrace.finished`, line 594, ends with AttributeError when `results` is a list. Other wrong shapes that were tried were handled. *Fixed.*
 - **L5. Finishing order as a tie-break.** `nextrace.py` line 150. Cars without a qualifying place are ranked in finishing order. Ordered by name instead, 7 of 13,289 rows changed. The effect on the scores is below what was measured here. *Fixed and measured:* 0.00004 in log loss at most, see `docs/PROTOCOL_V72.md`.
 - **L6. Monaco.** Sources disagree on sprint qualifying. The Formula 1 page fits 16:30 local time, which the file has. Motorsport.com gives 17:00. The file does not say so.
   - **Fixed** on `v72/weekend`, commit `ebd66e1`. The season file has a note on Monaco and, for the same reason, on Qatar. It is shown in the notes of the weekend.
-- **L7. Live at 1440 pixels.** The column "Top ten" is outside the table and needs scrolling. On a phone "Podium" is hidden too.
+- **L7. Live at 1440 pixels.** The column "Top ten" is outside the table and needs scrolling. On a phone "Podium" is hidden too. **Fixed.** All columns fit at 1440 pixels. Win, podium and top ten now stand right after the driver, and a phone shows them without scrolling. `tests/browser_live.py` checks both.
 
 ## Fresh headlines
 

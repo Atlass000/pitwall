@@ -32,8 +32,8 @@ const known = (page: string): View => (page in VIEWS ? (page as View) : 'race')
 const bare = !location.hash
 
 // The address follows the page and the clock. While the replay runs it is written once a second, because browsers refuse more.
-let page = known(address().page), wrote = 0
-const link = () => { const { season, round, lap, code } = clock.get().sel; return `#${page}/${season}/${round}/${lap}/${code}` }
+let page = known(address().page), aim = address().aim, wrote = 0
+const link = () => { if (page === 'next' && aim) return `#next/${aim.season}/${aim.round}`; const { season, round, lap, code } = clock.get().sel; return `#${page}/${season}/${round}/${lap}/${code}` }
 const note = () => { if (clock.get().playing && performance.now() - wrote < 1000) return; wrote = performance.now(); if (location.hash !== link()) history.replaceState(null, '', link()) }
 clock.watch(note)
 
@@ -42,7 +42,7 @@ function App() {
   const open = (v: View, push = true) => { if (!AREAS[0][1].includes(v)) clock.pause(); page = v; if (push) { history.pushState(null, '', link()); scrollTo(0, 0) } else note(); show(v) }
   useEffect(() => {
     note()
-    const f = () => { const a = address(); page = known(a.page); clock.pick(a.sel); open(page, false) } // the reader went back, or changed the address
+    const f = () => { const a = address(); page = known(a.page); if (!a.aim) clock.pick(a.sel); aim = a.aim ?? (page === 'next' ? null : aim); open(page, false); redraw({}) } // the reader went back, or changed the address
     addEventListener('popstate', f)
     return () => removeEventListener('popstate', f)
   }, [])
@@ -63,7 +63,7 @@ function App() {
       {view === 'circuit' && (list || races.error ? <CircuitView races={list} error={races.error} /> : <State what="Loading the race list" />)}
       {view === 'live' && <LiveView races={list} />}
       {view === 'tyres' && <TyresView />}{view === 'drivers' && <DriversView />}{view === 'telemetry' && <TelemetryView />}{view === 'championship' && <ChampionshipView key={`${season?.season}/${season?.after}`} start={season} />}
-      {view === 'next' && <NextView />}{view === 'history' && <HistoryView />}{view === 'forecasts' && <ForecastsView />}{view === 'statistics' && <StatisticsView />}{view === 'research' && <ResearchView />}
+      {view === 'next' && <NextView picked={aim} pick={(r) => { aim = r; history.pushState(null, '', link()); redraw({}) }} />}{view === 'history' && <HistoryView />}{view === 'forecasts' && <ForecastsView />}{view === 'statistics' && <StatisticsView />}{view === 'research' && <ResearchView />}
       {view === 'wing' && <WingView />}{view === 'engineering' && <EngineeringView />}{view === 'models' && <ModelsView />}{view === 'data' && <DataView />}
       {view === 'phases' && <PhasesView />}{view === 'coverage' && <CoverageView />}{view === 'stint' && <StintView />}{view === 'fingerprint' && <FingerprintView />}
     </main>

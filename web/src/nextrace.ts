@@ -4,7 +4,7 @@ export type StageId = 'before_weekend' | 'after_practice' | 'after_qualifying' |
 export type Session = { name: string; start_utc: string | null; state: 'done' | 'waiting' | 'cancelled' | 'unknown' }
 export type Chances = { win: number; podium: number; points: number }
 export type Driver = Chances & { driver_id: string; name: string; code: string; team: string; retire: number | null; grid: { middle: number; low: number; high: number; known: boolean } | null; without_news: Chances | null }
-export type Forecast = { stage: StageId; made_utc: string; known_until_utc: string; model: string; version: string; drivers: Driver[]; used: { fact_id: string; driver_id: string | null; effect: string }[]; ignored: { fact_id: string; why: string }[]; missing: string[] }
+export type Forecast = { stage: StageId; made_utc: string; known_until_utc: string; model: string; version: string; from_lock?: boolean; sha256?: string | null; drivers: Driver[]; used: { fact_id: string; driver_id: string | null; effect: string }[]; ignored: { fact_id: string; why: string }[]; missing: string[] }
 export type Fact = { id: string; kind: string; driver_id: string | null; constructor_id: string | null; places: number | null; title: string; source: { name: string; url: string } | null; published_utc: string | null; read_utc: string | null; status: 'official' | 'reported'; usable: boolean; why_not: string | null }
 export type Source = { name: string; url: string | null; read_utc: string | null; state: 'ok' | 'failed' | 'refused'; note: string | null }
 export type Weather = { source: string; read_utc: string | null; race: { rain_chance: number | null; rain_mm: number | null; air_c: number | null; wind_ms: number | null } | null }
@@ -45,6 +45,13 @@ export function ago(text: string | null | undefined, now: number): string {
   if (!t) return 'at an unknown time'
   const d = now - t.ms
   return d < MINUTE ? 'just now' : d < HOUR ? `${many(Math.floor(d / MINUTE), 'minute')} ago` : d < DAY ? `${many(Math.floor(d / HOUR), 'hour')} ago` : `${many(Math.floor(d / DAY), 'day')} ago`
+}
+
+/** #next/2027/3 names a race of this page. Longer addresses belong to the clock of the Race area and name none here. */
+export type Aim = { season: number; round: number } | null
+export function aimOf(hash: string): Aim {
+  const m = /^#?next\/(\d{4})\/(\d{1,2})\/?$/.exec(hash)
+  return m && +m[2] > 0 ? { season: +m[1], round: +m[2] } : null
 }
 
 export type Phase = 'no date' | 'before' | 'running' | 'over'
@@ -118,6 +125,13 @@ export function moves(locks: Lock[], most = 5): { seqs: number[]; lines: { code:
   return { seqs: has.map((l) => l.seq), lines: ids.map(([id, b]) => ({ code: b.code, points: has.map((l) => [l.seq, l.forecast!.drivers.find((d) => d.driver_id === id)?.win ?? null]) })) }
 }
 
+/** Where the forecast of a started race comes from. Exactly one of two sentences. Without a word of the server it counts as worked out later. */
+export const origin = (f: Forecast) => (f.from_lock ? `This forecast was locked before the start${f.sha256 ? `, checksum ${f.sha256.slice(0, 12)}` : ''}.` : 'This forecast was worked out later from what was known before the start, so it proves nothing.')
+/** What speaks against the model itself, for example its record in the first rounds. This stands next to the forecast. */
+export const doubts = (f: Forecast) => f.missing.filter((m) => /\brounds?\b.*\bmodel\b|\bmodel\b.*\brounds?\b|baseline|simple (rule|table)|scores of this model|chances .*too (high|low)/i.test(m))
+/** News and weather count as read only when the data of the weekend were read. The calendar alone has sources too. */
+export const gathered = (a: Answer) => { const c = a.calendar.find((x) => x.season === a.race?.season && x.round === a.race.round); return a.sources.length > 0 && (c?.has_state ?? true) }
+
 /** What is missing, in plain words: what the model says, and what the page can see by itself. */
 export function missing(a: Answer, over = false): string[] {
   const out = [...(a.forecast?.missing ?? [])]
@@ -131,10 +145,10 @@ export type Value = { value: number; low: number | null; high: number | null }
 const SCORED = ['nll', 'top1', 'podium', 'points', 'grid_inside'] as const
 export type Measure = (typeof SCORED)[number]
 export type Score = { stage: StageId; races: number | null; values: Partial<Record<Measure, Value>>; against: { name: string; mean: number; low: number; high: number } | null }
-export type Track = { study: Score[]; locks: Score[]; note: string | null }
+export type Track = { study: Score[]; period: string | null; later: Score[]; laterPeriod: string | null; locks: Score[]; note: string | null }
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
 /** Open: the contract does not fix the shape of the report. This is what the page reads:
- * {note, stages: [{stage, races, scores: {nll, top1, podium, points, grid_inside}, vs_baseline: {name, nll: {mean, low, high}}}], locks: {stages: [...]}}
+ * {note, period, stages: [{stage, races, scores: {nll, top1, podium, points, grid_inside}, vs_baseline: {name, nll: {mean, low, high}}}], later: {period, stages}, locks: {stages}}
  * where a score is {value, low, high} or a number. The names are those of docs/PROTOCOL_V72.md: podium and points are Brier scores. `stages` may also be an object with the stage as its key. Anything else is left out. */
 export function track(x: unknown): Track {
   const o = (v: unknown) => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {})
@@ -145,6 +159,6 @@ export function track(x: unknown): Track {
     for (const m of SCORED) { const v = from[m], w = o(v); if (num(v)) values[m] = { value: v, low: null, high: null }; else if (num(w.value)) values[m] = { value: w.value, low: num(w.low) ? w.low : null, high: num(w.high) ? w.high : null } }
     return Object.keys(values).length ? [{ stage: id, races: num(s.races) ? s.races : null, values, against: num(b.mean) && num(b.low) && num(b.high) ? { name: typeof all.name === 'string' ? all.name : 'the simple rule', mean: b.mean, low: b.low, high: b.high } : null }] : []
   })
-  const r = o(x)
-  return { study: read(r.stages), locks: read(o(r.locks).stages), note: typeof r.note === 'string' ? r.note : null }
+  const r = o(x), later = o(r.later), years = (v: unknown) => (typeof v === 'string' ? v.replace(/^(\d{4})-(\d{4})$/, '$1 to $2') : null)
+  return { study: read(r.stages), period: years(r.period), later: read(later.stages), laterPeriod: years(later.period), locks: read(o(r.locks).stages), note: typeof r.note === 'string' ? r.note : null }
 }
