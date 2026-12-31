@@ -60,7 +60,7 @@ function Follow({ now, p }: { now: Now; p: Picture }) {
   const { race, now: at, source } = p, lap = p.laps.at(-1), f = [...p.laps].reverse().find((l) => l.forecast), ahead = at?.over ? undefined : f, stop = async () => { const r = await ask('/stop', {}); if (r.error) setError(r.error) }
   return <div data-live={p.seq} data-stream={p.stream} style={{ display: 'grid', gap: 18 }}>
     <Head now={now} p={p} stop={stop} error={error} />
-    {race && <div className="race">
+    {race && <div className="race live">
       <div className="stack">
         <Panel title="Running order now" kind={ahead ? ['measured', 'predicted'] : 'measured'} note={<>{ahead ? `Win, podium and top ten are the forecast after lap ${ahead.lap}. ` : ''}A gap is the time behind the leader. Order, gaps and tyres are the newest values of the feed.{lap?.absent.length ? ` No sign that these cars started: ${lap.absent.join(', ')}.` : ''}</>}>
           {p.board.length ? <Board rows={p.board} f={ahead} /> : <State what="Waiting for the first cars" />}</Panel>
@@ -101,10 +101,10 @@ const gap = (c: Car, first: boolean) => (c.now === 'absent' ? 'not started' : c.
 
 const own = { color: 'var(--predicted)' } // the columns that are not measured
 function Board({ rows, f }: { rows: Car[]; f?: Picture['laps'][number] }) {
-  return <Scroll><table data-board><thead><tr><th>Driver</th><th>Gap</th><th>Tyre</th>{f && <th className="l" style={own}>Win</th>}<th>Stops</th><th>Last lap</th>{f && <><th style={own}>Podium</th><th style={own}>Top ten</th></>}</tr></thead><tbody>
+  return <Scroll><table data-board><thead><tr><th>Driver</th>{f && <><th className="l" style={own}>Win</th><th style={own}>Podium</th><th style={own}>Top ten</th></>}<th>Gap</th><th>Tyre</th><th>Stops</th><th>Last lap</th></tr></thead><tbody>
     {rows.map((c, k) => { const i = f ? f.codes.indexOf(c.code) : -1, on = c.now === 'running' && i >= 0 && !!f && f.running[i], chance = (v?: number[]) => (on && v ? `${v[i] > 0 && v[i] < 0.01 ? '<1' : Math.round(100 * v[i])}%` : '')
       return <tr key={c.code} className={c.now === 'running' ? '' : 'out'}><td title={`${c.driver}, ${c.team}`}><span className="soft rank">{c.now === 'running' ? c.place ?? '–' : ''}</span> <span className="chip" style={{ background: c.colour ? '#' + c.colour : 'var(--line)' }} /><b>{c.code}</b></td>
-        <td>{gap(c, k === 0)}</td><td>{c.tyre && c.now === 'running' ? <><Tyre c={c.tyre} /> {c.age}</> : ''}</td>{f && <td>{on && <Prob v={f.forecast!.win[i]} />}</td>}<td>{c.now === 'absent' ? '' : c.stops}</td><td>{c.last && c.now === 'running' ? lapTime(c.last) : ''}</td>{f && <><td>{chance(f.forecast!.podium)}</td><td>{chance(f.forecast!.points)}</td></>}</tr> })}
+        {f && <><td>{on && <Prob v={f.forecast!.win[i]} />}</td><td>{chance(f.forecast!.podium)}</td><td>{chance(f.forecast!.points)}</td></>}<td>{gap(c, k === 0)}</td><td>{c.tyre && c.now === 'running' ? <><Tyre c={c.tyre} /> {c.age}</> : ''}</td><td>{c.now === 'absent' ? '' : c.stops}</td><td>{c.last && c.now === 'running' ? lapTime(c.last) : ''}</td></tr> })}
   </tbody></table></Scroll>
 }
 

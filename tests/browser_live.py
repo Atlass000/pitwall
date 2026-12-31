@@ -230,6 +230,10 @@ def main(build, out="/tmp/v72-live", race="2025/8", speed="60", engine="chromium
                 if k >= 20 and "shown" not in facts:
                     facts["shown"] = k
                     shot("2-race")
+                    fits = "() => { const s = document.querySelector('[data-board]').parentElement; return s.scrollWidth <= s.clientWidth + 1 }"
+                    seen_first = "() => { const s = document.querySelector('[data-board]').parentElement.getBoundingClientRect(); return [...document.querySelectorAll('[data-board] th')].filter(h => ['Win', 'Podium'].includes(h.innerText) && h.getBoundingClientRect().right <= s.right).length }"
+                    ok("laptop: all columns of the running order fit", desk.evaluate(fits))
+                    ok("phone: win and podium are seen without scrolling", phone.evaluate(seen_first) == 2)
                     ok("a recording is never called live", desk.get_by_text("Recording, not live").count() == 1 and not desk.locator("main span", has_text=re.compile("^Live$")).count())
                 if desk.get_by_text("The race is over.").count() and desk.get_by_text("The recording has ended").count():
                     break

@@ -1,7 +1,7 @@
 """The page "Next race" in a real browser, in every state, at 1440 and 390 px. Needs Playwright and a built page, but no server and no data.
 
 cd web && npx vite build --outDir /tmp/v72-page-dist
-python tests/browser_next.py /tmp/v72-page-dist [output folder]
+python tests/browser_next.py /tmp/v72-page-dist [output folder] [chromium|firefox|webkit]
 
 EVERYTHING THE PAGE SHOWS HERE IS INVENTED: the race, the drivers, the news and the numbers. The answers follow docs/CONTRACT_V72.md and
 are given by this file in place of the server. They are not part of the app. The clock of the browser is set to a fixed moment.
@@ -80,7 +80,8 @@ def answer(**more):
 
 
 VALUE = lambda v, w: dict(value=v, low=v - w, high=v + w)
-REPORT = dict(note="Invented scores of a test.", stages=[dict(stage=s, races=60, scores=dict(nll=VALUE(n, 0.2), top1=VALUE(t, 0.12), podium=0.08, points=0.15, grid_inside=0.9), vs_baseline=dict(name="the points table", nll=dict(mean=-g, low=-g - 0.1, high=-g + 0.1))) for s, n, t, g in (("before_weekend", 1.9, 0.38, 0.05), ("after_practice", 1.8, 0.41, 0.12), ("after_qualifying", 1.4, 0.52, 0.4), ("on_the_grid", 1.35, 0.54, 0.45))], locks=dict(stages=[]))
+REPORT = dict(note="Invented scores of a test.", period="2014-2022", stages=[dict(stage=s, races=60, scores=dict(nll=VALUE(n, 0.2), top1=VALUE(t, 0.12), podium=0.08, points=0.15, grid_inside=0.9), vs_baseline=dict(name="the points table", nll=dict(mean=-g, low=-g - 0.1, high=-g + 0.1))) for s, n, t, g in (("before_weekend", 1.9, 0.38, 0.05), ("after_practice", 1.8, 0.41, 0.12), ("after_qualifying", 1.4, 0.52, 0.4), ("on_the_grid", 1.35, 0.54, 0.45))], locks=dict(stages=[]))
+REPORT["later"] = dict(period="2023-2026", stages={s["stage"]: {k: v for k, v in s.items() if k != "stage"} for s in REPORT["stages"]})
 NOTHING = dict(forecast=None, facts=[], weather=None, sources=[], locks=[])
 FAILED = [dict(name="Invented Stewards", url="https://example.org/doc", read_utc=before(days=1, hours=21), state="ok", note=None), dict(name="Invented Newspaper", url="http://example.org/plain", read_utc=before(days=1, hours=21), state="refused", note="The site answered 403. It was not asked again."), dict(name="Invented Weather Service", url="https://example.org/w", read_utc=None, state="failed", note="No answer after 20 seconds.")]
 
@@ -94,20 +95,25 @@ def race(**k):
 
 
 WEEK = ("fp1", "fp2", "fp3", "qualifying")
+LOCK = {**forecast("after_practice", before(days=1, hours=21), known=True), "from_lock": True, "sha256": sha(2)}
+LOCKED, LATER = f"locked before the start, checksum {sha(2)[:12]}.", "worked out later from what was known before the start, so it proves nothing"
+EARLY = "In the first 3 rounds of a season the model was worse than its simple baseline (invented)."
 faulty = forecast()
 faulty["drivers"][0]["win"] = 0.9
 # name: answer or HTTP status, the moment, texts that must be there, texts that must not
 STATES = {
-    "full": (answer(), before(days=1, hours=20), ["1 day 20 hours", "Sun, 7 Mar 2027, 18:00", "Europe/Istanbul", "15:00 UTC", "podium −11.0", "(−7.0)", "Starts five places further back.", "Not used: New parts have no effect that was ever measured.", "Not used: It names no driver of this race.", "35%", "not of Pitwall", sha(2)[:12], "used before", "38% (26% to 50%)", "−0.05 (−0.15 to +0.05)", "add up to 1.00 winners", "after Qualifying, which starts Sat, 6 Mar 2027, 20:00"], ["These data are old", "over", "do not add up"]),
+    "full": (answer(), before(days=1, hours=20), ["1 day 20 hours", "Sun, 7 Mar 2027, 18:00", "Europe/Istanbul", "15:00 UTC", "podium −11.0", "(−7.0)", "Starts five places further back.", "Not used: New parts have no effect that was ever measured.", "Not used: It names no driver of this race.", "35%", "not of Pitwall", sha(2)[:12], "used before", "2014 to 2022, the seasons that decided", "2023 to 2026, scored with the same settings", "rewritten as a whole", "38% (26% to 50%)", "−0.05 (−0.15 to +0.05)", "add up to 1.00 winners", "after Qualifying, which starts Sat, 6 Mar 2027, 20:00"], ["These data are old", "over", "do not add up"]),
     "no_state": (answer(**NOTHING, race=race(sessions=[])), before(days=66), ["66 days 0 hours", "Nothing has been gathered for this race yet", "No source has been read", "No forecast has been locked", "No weather forecast"], ["Who is likely to win", "What the news changed"]),
     "no_forecast": (answer(forecast=None, locks=[]), before(days=1, hours=20), ["no forecast has been made from them", "Not used: there is no forecast yet"], ["Who is likely to win"]),
+    "early_round": (answer(forecast={**forecast("before_weekend"), "missing": [EARLY]}), before(days=1, hours=20), [EARLY], []),
+    "calendar_only": (answer(**{**NOTHING, "forecast": forecast("before_weekend", news=False), "sources": [dict(name="Invented calendar", url="https://example.org/c", read_utc=before(days=60), state="ok", note=None)]}, calendar=[{**x, "has_state": False} for x in answer()["calendar"]]), before(days=5), ["No source has been read for this race yet"], ["These data are old", "was found in the sources"]),
     "stale": (answer(), before(hours=10), ["These data are old", "last read 1 day ago", "Load again"], []),
     "no_news": (answer(facts=[], weather=None, forecast={**forecast("before_weekend", news=False), "used": [], "ignored": [], "missing": []}, locks=[{k: v for k, v in x.items() if k != "forecast"} for x in answer()["locks"]]), before(days=1, hours=20), ["No news about this race was found", "No news changed this forecast", "sent no chances with these locks", "There is no weather forecast"], []),
     "failed_source": (answer(sources=FAILED, weather=None), before(days=1, hours=20), ["Invented Newspaper refused to answer.", "Invented Weather Service could not be read.", "answered 403", "at an unknown time"], []),
     "sprint_grid": (answer(race=race(sprint=True, done=WEEK), forecast={**forecast("on_the_grid", before(minutes=50), known=True), "missing": []}, sources=[{**FAILED[0], "read_utc": before(minutes=50)}]), before(minutes=30), ["Sprint weekend", "30 minutes 0 seconds", "set", "Nothing that this forecast looks for is missing"], ["These data are old"]),
-    "running": (answer(race=race(done=WEEK), forecast=forecast("on_the_grid", before(minutes=50), known=True)), iso(RACE + timedelta(minutes=40)), ["Under way", "started 40 minutes ago", "last forecast"], ["These data are old", "until the start"]),
-    "over": (answer(race=race(done=(*WEEK, "race")), forecast=forecast("on_the_grid", before(minutes=50), known=True)), iso(RACE + timedelta(days=3)), ["This race is over", "last forecast from before the start"], ["These data are old", "until the start"]),
-    "over_late": (answer(race=race(done=(*WEEK, "race")), forecast=forecast("on_the_grid", iso(RACE + timedelta(hours=1)), known=True)), iso(RACE + timedelta(days=3)), ["made after the start, so it proves nothing"], ["last forecast from before"]),
+    "running": (answer(race=race(done=WEEK), forecast=LOCK), iso(RACE + timedelta(minutes=40)), ["Under way", "started 40 minutes ago", LOCKED], [LATER, "These data are old", "until the start"]),
+    "over": (answer(race=race(done=(*WEEK, "race")), forecast=LOCK), iso(RACE + timedelta(days=3)), ["This race is over", LOCKED, "the locked forecast"], [LATER, "These data are old", "until the start"]),
+    "over_late": (answer(race=race(done=(*WEEK, "race")), forecast={**forecast("after_qualifying", iso(RACE)), "made_utc": iso(RACE + timedelta(days=3)), "from_lock": False, "sha256": None}), iso(RACE + timedelta(days=3)), [LATER], ["was locked before the start"]),
     "over_empty": (answer(**NOTHING, race=race(done=(*WEEK, "race"))), iso(RACE + timedelta(days=3)), ["Nothing was gathered before this race", "No weather forecast was stored"], []),
     "no_date": (answer(race=race(race_utc=None, sessions=[dict(name="race", start_utc=None, state="unknown")])), before(days=1, hours=20), ["No date yet", "The start time of the race is not published yet"], ["until the start", "Invalid"]),
     "day_only": (answer(race=race(race_utc="2027-03-07", sessions=[])), before(days=5), ["5 days", "until race day", "no start time yet"], ["Invalid"]),
@@ -119,7 +125,13 @@ STATES = {
 }
 
 
+# Browsers word a refused request differently. Only such lines are forgiven, and only where the answer is refused on purpose. A script error is never among them.
+REFUSED = re.compile(r"Failed to load resource|NetworkError|Load failed|access control checks|Cross-Origin Request Blocked|status (of|code:?) \d+|due to access control", re.I)
+
+
 class Files(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2"}  # Windows may name them otherwise
+
     def end_headers(self):
         for k, v in HEADERS.items():
             self.send_header(k, v)
@@ -129,14 +141,15 @@ class Files(SimpleHTTPRequestHandler):
         pass
 
 
-def main(dist, out=None):
+def main(dist, out=None, engine="chromium"):
+    sys.stdout.reconfigure(errors="replace")
     problems, audit, axe = [], {}, os.getenv("AXE")
     if out:
         Path(out).mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer(("127.0.0.1", PORT), partial(Files, directory=dist))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = getattr(p, engine).launch()
         for name, width, height in (("desktop", 1440, 900), ("phone", 390, 844)):
             for state, (body, now, want, never) in STATES.items():
                 context = browser.new_context(viewport=dict(width=width, height=height), timezone_id="Europe/Istanbul", bypass_csp=bool(axe) and state in ("full", "over"))
@@ -154,6 +167,8 @@ def main(dist, out=None):
                         return route.abort()
                     if isinstance(b, int):
                         return route.fulfill(status=b, json=dict(detail="The calendar is not stored on this computer (invented)."))
+                    if path.startswith(("/championship", "/history/")):
+                        return route.fulfill(status=204)  # another page, opened for a moment. What it shows without an answer is not looked at here
                     if path == "/health":
                         return route.fulfill(json=dict(ok=True))
                     if path == "/next/report":
@@ -164,7 +179,7 @@ def main(dist, out=None):
                     return route.fulfill(json=b) if path == "/next" else route.fulfill(status=404, json=dict(detail=f"Unknown path {path}"))
 
                 page.route("**/api/v1/**", serve)
-                page.on("console", lambda m, *, bad=bad, refused=refused: bad("console: " + m.text) if m.type == "error" and not (refused and "Failed to load resource" in m.text) else None)
+                page.on("console", lambda m, *, bad=bad, refused=refused: bad(f"console: {m.text} {m.location.get('url', '')}") if m.type == "error" and not (refused and REFUSED.search(m.text)) else None)
                 page.on("pageerror", lambda e, *, bad=bad: bad(f"page error: {e}"))
                 page.clock.set_fixed_time(now)
                 page.goto(f"http://127.0.0.1:{PORT}/#next/2026/7/20/")
@@ -184,6 +199,8 @@ def main(dist, out=None):
                     bad(f"{unnamed} controls without a name")
                 if out:
                     page.screenshot(path=str(Path(out) / f"{name}_{state}.png"), full_page=True)
+                if state == "early_round" and page.locator(".panel", has_text="Who is likely to win").get_by_text(EARLY).count() != 1:
+                    bad("the warning does not stand next to the forecast")
                 if state == "full":
                     if page.evaluate("window.hit") or page.locator("main img, main script").count():
                         bad("text from outside was run or rendered as HTML")
@@ -203,7 +220,7 @@ def main(dist, out=None):
                 context.close()
         browser.close()
     server.shutdown()
-    print("\n".join(problems) or f"Passed: {len(STATES)} states at 2 widths with invented data, keyboard, links, untrusted text, back from offline")
+    print("\n".join(problems) or f"Passed: {len(STATES)} states at 2 widths in {engine} with invented data, keyboard, links, untrusted text, back from offline")
     print("axe:", json.dumps(audit) if axe else "skipped, AXE does not name axe.min.js")
     return problems
 
@@ -214,11 +231,20 @@ def keyboard(page, asked):
     first.focus()
     page.keyboard.press("Enter")
     page.get_by_role("heading", name="Invented Grand Prix 2 2027").wait_for()
+    assert page.evaluate("location.hash") == "#next/2027/2", "the race stands in the address"
     assert "/next/2027/2" in asked, "the chosen race was asked for"
     assert page.evaluate("document.activeElement.getAttribute('aria-label')") == "Which race" and page.evaluate("scrollY") == 0, "the focus goes to the top"
     page.keyboard.press("Tab")
     assert page.evaluate("document.activeElement.tagName") == "SELECT", "the race list is next"
     page.get_by_label("Race", exact=True).select_option("2027/3")
+    page.get_by_role("heading", name="Invented Grand Prix 3 2027").wait_for()
+    page.go_back()
+    page.get_by_role("heading", name="Invented Grand Prix 2 2027").wait_for()
+    page.go_forward()
+    page.reload()
+    page.get_by_role("heading", name="Invented Grand Prix 3 2027").wait_for()
+    page.get_by_role("button", name="Championship").click()
+    page.get_by_role("button", name="Next race", exact=True).click()
     page.get_by_role("heading", name="Invented Grand Prix 3 2027").wait_for()
     page.get_by_role("button", name="Back to the next race").press("Enter")
     page.get_by_role("heading", name="Invented Grand Prix 2027").wait_for()

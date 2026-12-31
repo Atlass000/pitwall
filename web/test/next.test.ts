@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ago, chance, countdown, daysTo, freshness, link, missing, moves, person, phase, reasons, shifts, shiftText, stages, sums, track, use, utc, when, type Answer, type Driver, type Fact, type Forecast, type Lock, type Session, type Source } from '../src/nextrace.ts'
+import { ago, aimOf, chance, countdown, daysTo, doubts, freshness, gathered, link, missing, moves, origin, person, phase, reasons, shifts, shiftText, stages, sums, track, use, utc, when, type Answer, type Driver, type Fact, type Forecast, type Lock, type Session, type Source } from '../src/nextrace.ts'
 
 // All names and numbers here are invented.
 const M = 60_000, H = 60 * M, D = 24 * H, START = '2027-03-07T15:00:00Z', T = Date.parse(START)
@@ -142,5 +142,33 @@ test('the report is read by stage, in order, and what does not fit is left out',
   assert.deepEqual(t.study[0], { stage: 'before_weekend', races: 40, values: { nll: value, top1: { value: 0.4, low: null, high: null } }, against: { name: 'grid', mean: -0.1, low: -0.2, high: 0 } })
   assert.deepEqual(track({ stages: { on_the_grid: { ...row, vs_baseline: { mean: 1, low: 0, high: 2 } } } }).study[0].against, { name: 'the simple rule', mean: 1, low: 0, high: 2 })
   assert.deepEqual(t.locks, [{ stage: 'after_practice', races: 1, values: { nll: { value: 2, low: null, high: null } }, against: null }])
-  for (const junk of [null, undefined, 3, 'x', [], {}, { stages: null, locks: [] }]) assert.deepEqual(track(junk), { study: [], locks: [], note: null })
+  for (const junk of [null, undefined, 3, 'x', [], {}, { stages: null, locks: [] }]) assert.deepEqual(track(junk), { study: [], period: null, later: [], laterPeriod: null, locks: [], note: null })
+})
+
+test('the report keeps the two periods apart', () => {
+  const row = { races: 3, scores: { nll: 1 } }, t = track({ period: '2014-2022', stages: { after_practice: row }, later: { period: '2023-2026', stages: { after_practice: { ...row, scores: { nll: 2 } }, on_the_grid: row } } })
+  assert.deepEqual([t.period, t.laterPeriod], ['2014 to 2022', '2023 to 2026'])
+  assert.deepEqual([t.study.length, t.later.length, t.study[0].values.nll?.value, t.later[0].values.nll?.value], [1, 2, 1, 2])
+})
+
+test('a started race has one origin of its forecast and never two', () => {
+  assert.equal(origin(forecast({ from_lock: true, sha256: 'a'.repeat(64) })), 'This forecast was locked before the start, checksum aaaaaaaaaaaa.')
+  assert.equal(origin(forecast({ from_lock: true })), 'This forecast was locked before the start.')
+  for (const from_lock of [false, undefined]) { const t = origin(forecast({ from_lock, sha256: null })); assert.match(t, /worked out later/); assert.doesNotMatch(t, /locked|checksum/) }
+})
+
+test('doubts about the model are told apart from missing data', () => {
+  const bad = ['In the first 3 rounds of a season the model was not shown to be better than its simple baseline.', 'In rounds 1 to 3 of 2023 to 2026 the model was worse.', 'High chances of points are too high.', 'The scores of this model are not here.']
+  assert.deepEqual(doubts(forecast({ missing: ['The cars of the last race in the history are used (2026, round 24).', ...bad, 'No practice yet.'] })), bad)
+})
+
+test('an address with two numbers names a race of this page, and all others do not', () => {
+  assert.deepEqual(aimOf('#next/2027/3'), { season: 2027, round: 3 })
+  for (const other of ['', '#next', '#next/2027', '#next/2027/0', '#next/2026/7/30/', '#race/2027/3', '#next/x/3']) assert.equal(aimOf(other), null, other)
+})
+
+test('a calendar alone is not a reading of the weekend', () => {
+  const race = { season: 2027, round: 1, name: 'x', circuit_id: 'x', circuit: null, race_utc: START, sprint: false, sessions: [] }, source: Source = { name: 'Calendar', url: null, read_utc: START, state: 'ok', note: null }
+  const a = (has_state?: boolean): Answer => ({ race, forecast: null, facts: [], weather: null, sources: [source], locks: [], circuit_history: [], calendar: has_state === undefined ? [] : [{ ...race, has_state }], note: null })
+  assert.deepEqual([a(false), a(true), a()].map(gathered), [false, true, true])
 })
