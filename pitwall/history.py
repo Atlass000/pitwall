@@ -67,6 +67,9 @@ def fetch(url, most):
 def newest(path=ZIP):
     """Take the newest F1DB release, which a new season needs. GitHub states the checksum of the file. The new tables replace the old ones only when they hold at least the same races and pass the checks. Returns the release, or None if it is here already."""
     release = json.loads(fetch(LATEST, 2_000_000))
+    number = lambda name: [int(v) for v in re.findall(r"\d+", str(name))]
+    if (H / "report.json").exists() and number(release["tag_name"]) < number(version()):
+        raise ValueError(f"The newest release is said to be {release['tag_name']}, which is older than the stored {version()}, so it is not used")
     file = next((a for a in release["assets"] if a["name"] == "f1db-csv.zip"), None)
     if not file or not str(file.get("digest")).startswith("sha256:") or not file["browser_download_url"].startswith("https://github.com/f1db/f1db/releases/download/"):
         raise ValueError("The newest F1DB release has no file with a checksum")
@@ -80,6 +83,9 @@ def newest(path=ZIP):
     found = checks(fresh)
     if (H / "races.parquet").exists() and (gone := set(table("races").id) - set(fresh["races"].id)):
         raise ValueError(f"The new release lacks {len(gone)} races that are stored here, so it is not used")
+    for name in ("results", "qualifying", "sprint"):  # a race can be listed while its result is missing
+        if (H / f"{name}.parquet").exists() and (short := set(table(name).race_id) - set(fresh[name].race_id)):
+            raise ValueError(f"The new release lacks the {name} of {len(short)} races that are stored here, so it is not used")
     if found["duplicate_results"] or any(m["year"] < fresh["races"].year.max() for m in found["mismatches"]):
         raise ValueError("The new release does not pass the checks of the totals, so it is not used")
     path.parent.mkdir(parents=True, exist_ok=True)
