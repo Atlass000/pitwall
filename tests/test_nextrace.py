@@ -64,6 +64,7 @@ def adds_up(f):
     for k, total in (("win", 1), ("podium", 3), ("points", min(10, n))):
         assert sum(d[k] for d in f["drivers"]) == pytest.approx(total, abs=1e-3)
         assert all(0 <= d[k] <= 1 for d in f["drivers"])
+    assert all(d["points"] + d["retire"] <= 1 + 2e-5 and d["without_news"]["points"] <= 1 for d in f["drivers"])  # a retired car scores nothing, without exception. 2e-5 is rounding
     assert all(d["win"] <= d["podium"] + 2e-5 and d["podium"] <= d["points"] + 2e-5 and 0 < d["retire"] < 1 and 1 <= d["grid"]["low"] <= d["grid"]["middle"] <= d["grid"]["high"] <= n for d in f["drivers"])
     assert [d["win"] for d in f["drivers"]] == sorted((d["win"] for d in f["drivers"]), reverse=True)
 
@@ -75,6 +76,36 @@ def test_chances_add_up_and_a_sure_winner_stays_below_one():
     p = nextrace.chances(score, nextrace.Noise([f"d{i}" for i in range(20)], 500).race)
     assert p["win"].sum() == pytest.approx(1) and p["podium"].sum() == pytest.approx(3) and p["points"].sum() == pytest.approx(10)
     assert (p["win"] <= p["podium"] + 1e-9).all() and (p["podium"] <= p["points"] + 1e-9).all() and p["points"].max() <= 1
+
+
+def test_a_car_that_retires_in_a_draw_scores_nothing():
+    n = 22
+    noise = nextrace.Noise([f"d{i}" for i in range(n)], 4000)
+    chance = np.linspace(.05, .5, n)
+    gone = nextrace.retired(noise.exit, chance)
+    assert gone.mean(0) == pytest.approx(chance, abs=.03) and ((~gone).sum(1) >= 10).all()
+    p = nextrace.chances(np.linspace(6, 0, n)[None], noise.race, gone)
+    assert [p[k].sum() for k in ("win", "podium", "points")] == pytest.approx([1, 3, 10])
+    assert (p["win"] <= p["podium"] + 1e-9).all() and (p["podium"] <= p["points"] + 1e-9).all() and (p["points"] + gone.mean(0) <= 1 + 1e-9).all()
+    always = np.zeros((4000, n), bool)
+    always[:, 0] = True
+    p = nextrace.chances(np.linspace(6, 0, n)[None], noise.race, always)
+    assert p["win"][0] == p["podium"][0] == p["points"][0] == 0
+    few = nextrace.retired(noise.exit[:, :6], np.full(6, .95))
+    assert ((~few).sum(1) >= 3).all()
+
+
+@built
+def test_retirement_is_one_picture_at_every_stage():
+    """The page showed points 99% and retire 9% for one car. A full field of 22 cars, invented order."""
+    more = [("liam-lawson", "racing-bulls"), ("arvid-lindblad", "racing-bulls"), ("nico-hulkenberg", "audi"), ("gabriel-bortoleto", "audi"), ("fernando-alonso", "aston-martin"), ("lance-stroll", "aston-martin"), ("sergio-perez", "cadillac"), ("valtteri-bottas", "cadillac")]
+    cars = [dict(driver_id=d, constructor_id=t) for d, t in CARS + more]
+    q = run_until("qualifying", invented(entries=cars))
+    grid = q | dict(grid=[dict(driver_id=c["driver_id"], position=i + 1) for i, c in enumerate(cars)], read_utc=nextrace.stamp(at(-3)))
+    for s in (invented(entries=cars), run_until("fp3", invented(entries=cars)), q, grid):
+        f = nextrace.forecast(s, nextrace.moment(s["read_utc"]))
+        assert len(f["drivers"]) == 22
+        adds_up(f)
 
 
 def test_the_luck_of_a_driver_does_not_depend_on_the_others():
@@ -250,7 +281,7 @@ def test_later_races_cannot_change_an_earlier_forecast(monkeypatch):
             if "points" in t:
                 t.loc[late, "points"] = 99.
         return t
-    clear = lambda: [f.cache_clear() for f in (nextrace._known, nextrace.fitted, nextrace.fitted_exit, nextrace.results_known)]
+    clear = lambda: [f.cache_clear() for f in (nextrace._known, nextrace.fitted, nextrace.results_known)]
     monkeypatch.setattr(nextrace, "table", other)
     clear()
     try:
@@ -418,9 +449,10 @@ def test_api_with_and_without_a_weekend(desk, tmp_path, monkeypatch):
     assert r.status_code == 200 and r.json()["race"] is None and r.json()["note"]
     race = dict(round=1, name="Invented A", circuit_id="melbourne", race_utc=nextrace.stamp(RACE), date="2027-03-14", sprint=False, sessions=[dict(name="race", start_utc=nextrace.stamp(RACE))])
     entries = [dict(driver_id=d, constructor_id=t) for d, t in CARS]
-    (tmp_path / "season_2027.json").write_text(json.dumps(dict(season=2027, sources=[dict(name="invented", url="", read_utc=None, state="ok", note="test")], races=[race], entries=entries)))
+    (tmp_path / "season_2027.json").write_text(json.dumps(dict(season=2027, read_utc="2026-12-31T14:00:00Z", sources=[dict(name="invented", url=""), dict(name="invented", url="", read_utc=None, state="failed", note="test")], races=[race], entries=entries)))
     r = get("/api/v1/next").json()
     assert set(r) == {"race", "forecast", "facts", "weather", "sources", "locks", "circuit_history", "calendar", "note"}
+    assert [(x["read_utc"], x["state"]) for x in r["sources"][:2]] == [("2026-12-31T14:00:00Z", "ok"), (None, "failed")]  # the time of the season file, unless the source says something itself
     assert r["forecast"]["stage"] == "before_weekend" and r["race"]["round"] == 1 and "No data of this weekend" in r["note"] and len(r["circuit_history"]) == 10 and not r["calendar"][0]["has_state"]
     assert set(r["race"]) == {"season", "round", "name", "circuit_id", "circuit", "race_utc", "sprint", "sessions"}
     assert set(r["forecast"]) == {"season", "round", "name", "stage", "made_utc", "known_until_utc", "model", "version", "kind", "drivers", "used", "ignored", "missing"}
@@ -444,10 +476,13 @@ def test_the_stored_report_follows_the_plan():
     r = json.loads(nextrace.REPORT.read_text())
     assert r["choice"] == nextrace.CHOICE and "used test seasons" in r["note"]
     page = routes_next.report()
+    assert [s for s, v in page["stages"].items() if "grid_inside" not in v["scores"]] == ["on_the_grid"]
     assert {k: v["vs_baseline"]["name"] for k, v in page["stages"].items()} == nextrace.BASE and all(v["races"] == 182 for v in page["stages"].values())
     for s in nextrace.STAGES:
         assert r["development"][s]["baseline"] == nextrace.BASE[s]
-        assert "first_scored" in r
+        assert "first_scored" in r and "before_amendment" in r and r["amendment"]["used"] and r["amendment"]["development"]["chosen"] == nextrace.CHOICE[s]["retire"]
+        for period in nextrace.PERIODS:  # the version before the amendment, scored again beside the new one
+            assert r["stages"][s][period]["models"]["first"]["nll"] == pytest.approx(r["before_amendment"]["stages"][s][period]["model"]["nll"], abs=1e-6)
         assert r["stages"][s]["better_than_baseline"] == (r["stages"][s]["2014-2022"]["models"]["Model"]["vs_baseline"]["nll"]["high"] < 0)
     for period in ("2014-2022", "2023-2026"):
         width = [r["stages"][s][period]["models"]["Model"]["grid_width"] for s in nextrace.STAGES]
