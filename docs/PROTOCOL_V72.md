@@ -101,7 +101,9 @@ On 2004 to 2013 the race models that learn from three places were clearly better
 
 The candidates differ by less than 0.005 in several places, so the early factor and the inputs against the team mate are not findings. Rule 1 settled them. Retirement: logistic regression.
 
-## Results
+## Results of the first version
+
+**The app now uses the amended version. Its scores are at the end of this file.** This part stays as it was.
 
 Run once with the frozen choices, then once more after a fault in the data was repaired, see below. **2014 to 2026 are used test seasons, so this is development evidence.** Differences are model minus baseline, a minus is better, with 95% intervals over races.
 
@@ -128,7 +130,7 @@ After practice the championship order was the stronger baseline in the test seas
 | after practice to after qualifying | -0.130 (-0.205 to -0.052) | -0.360 (-0.489 to -0.230) |
 | after qualifying to on the grid | -0.024 (-0.061 to +0.020) | -0.015 (-0.055 to +0.025) |
 
-## What is weak
+## What is weak in the first version
 
 - **The favourite is hardly right more often than with the simple order.** The gain is in how sure the forecast is, not in who is named first.
 - **Before the weekend, 2023 to 2026:** the interval contains zero.
@@ -183,3 +185,48 @@ A scaled chance was considered and left out. The page would then show a retireme
 2. Then one reporting run on 2014 to 2022 and 2023 to 2026 with the chosen one and with `first` beside it. Both stay in the report.
 3. Coherence decides, not the score. The new version is used even if it is somewhat worse, and the text says so. Only if the 95% interval of the log loss difference to `first` lies above zero on 2014 to 2022 at any stage, `first` stays at all stages.
 4. The sentence about too high chances of points in `missing` follows from the report, as before: it appears if the highest bin says more than 3 percentage points more than what happened, over all races from 2014 to 2026.
+
+## Result of the amendment
+
+**Choice on 2004 to 2013: `finishers`.** Mean log loss of the four stages 1.613 against 1.649 for `whole`. It was better than `first` at every stage:
+
+| Stage | `first` | `whole` | `finishers` | `finishers` minus `first` |
+|---|---|---|---|---|
+| `before_weekend` | 1.975 | 1.971 | 1.962 | -0.013 (-0.025 to -0.001) |
+| `after_practice` | 1.768 | 1.770 | 1.741 | -0.027 (-0.042 to -0.012) |
+| `after_qualifying` | 1.430 | 1.438 | 1.384 | -0.046 (-0.065 to -0.026) |
+| `on_the_grid` | 1.410 | 1.418 | 1.364 | -0.046 (-0.065 to -0.027) |
+
+**Reporting run on the used test seasons.** Development evidence, as before. A minus is better.
+
+| Seasons | Stage | Log loss, new | `first` | New minus `first` | New minus baseline | Top-ten Brier, new minus `first` |
+|---|---|---|---|---|---|---|
+| 2014-2022 | `before_weekend` | 1.5591 | 1.5556 | +0.0035 (-0.0039 to +0.0110) | -0.205 (-0.326 to -0.098) | -0.0059 (-0.0080 to -0.0039) |
+| 2014-2022 | `after_practice` | 1.4634 | 1.4636 | -0.0001 (-0.0083 to +0.0083) | -0.372 (-0.505 to -0.250) | -0.0070 (-0.0092 to -0.0049) |
+| 2014-2022 | `after_qualifying` | 1.3371 | 1.3332 | +0.0039 (-0.0090 to +0.0173) | -0.200 (-0.338 to -0.076) | -0.0061 (-0.0084 to -0.0038) |
+| 2014-2022 | `on_the_grid` | 1.3101 | 1.3095 | +0.0005 (-0.0129 to +0.0144) | -0.205 (-0.348 to -0.078) | -0.0062 (-0.0087 to -0.0038) |
+| 2023-2026 | `before_weekend` | 1.6185 | 1.6219 | -0.0034 (-0.0124 to +0.0050) | -0.150 (-0.350 to +0.016) | -0.0016 (-0.0038 to +0.0004) |
+| 2023-2026 | `after_practice` | 1.5286 | 1.5392 | -0.0105 (-0.0195 to -0.0014) | -0.625 (-1.014 to -0.292) | -0.0025 (-0.0045 to -0.0006) |
+| 2023-2026 | `after_qualifying` | 1.1637 | 1.1793 | -0.0156 (-0.0277 to -0.0041) | -0.244 (-0.482 to -0.048) | -0.0040 (-0.0063 to -0.0019) |
+| 2023-2026 | `on_the_grid` | 1.1541 | 1.1640 | -0.0100 (-0.0242 to +0.0043) | -0.324 (-0.588 to -0.103) | -0.0043 (-0.0066 to -0.0022) |
+
+- **On 2014 to 2022 the winner is forecast no better than before.** The log loss is slightly higher at three of the four stages, and every interval contains zero. The clear gain of 2004 to 2013 did not repeat there. In 2023 to 2026 it is lower at all stages, and the interval is below zero after practice and after qualifying.
+- **Rule 3:** no interval lies above zero on 2014 to 2022, so the new version is used. All four stages still beat their baseline there. Before the weekend in 2023 to 2026 they still do not.
+- **The chances of points and podiums became better.** The top-ten Brier score fell at every stage, only before the weekend in 2023 to 2026 with an interval that contains zero.
+
+| Seasons | Stage | Highest bin of points: said / happened, `first` | The same, new |
+|---|---|---|---|
+| 2014-2022 | `before_weekend` | 92.0% / 83.4% | 83.1% / 83.0% |
+| 2014-2022 | `after_practice` | 92.9% / 83.7% | 83.3% / 82.8% |
+| 2014-2022 | `after_qualifying` | 92.8% / 84.0% | 83.0% / 83.5% |
+| 2014-2022 | `on_the_grid` | 92.8% / 84.6% | 83.0% / 84.1% |
+| 2023-2026 | `before_weekend` | 91.3% / 86.2% | 85.1% / 85.6% |
+| 2023-2026 | `after_practice` | 91.5% / 86.4% | 85.1% / 85.7% |
+| 2023-2026 | `after_qualifying` | 93.4% / 87.8% | 85.5% / 87.1% |
+| 2023-2026 | `on_the_grid` | 93.6% / 88.4% | 85.6% / 87.4% |
+
+By rule 4 the sentence about too high chances of points is gone from `missing`.
+
+**Still weak.** Rounds 1 to 3 of 2023 to 2026 after qualifying: +0.275 (+0.070 to +0.486) against the simple table. On the grid: +0.220 (-0.005 to +0.468). Against the V6 blend on the grid: +0.009 (-0.023 to +0.044) and +0.039 (-0.007 to +0.088). Cars retire independently of each other in the draws, so a crash that takes out several cars, or a race of rain, is not in them. The draws also hold no car that is classified in the points after a retirement, which happened 12 times in 2004 to 2013.
+
+The scores before the amendment are in `reports/nextrace_v72.json` under `before_amendment`, and those with the sprint fault under `first_scored`.

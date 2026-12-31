@@ -291,7 +291,7 @@ class Stage:
         out = chances(score(self.race), noise.race, gone)
         if self.ten:
             total = out["points"].sum()
-            out["points"] = settle(chances(score(self.ten), noise.race, gone)["points"], out["podium"], 1 - (0 if gone is None else gone.mean(0)), total)
+            out["points"] = settle(chances(score(self.ten), noise.race, gone)["points"], out["podium"], np.ones(len(d)) if gone is None else 1 - gone.mean(0), total)
         out["retire"] = retire if gone is None else gone.mean(0)
         low, middle, high = np.percentile(grid, [5, 50, 95], axis=0, method="nearest")
         return out | dict(low=low, middle=middle, high=high)
