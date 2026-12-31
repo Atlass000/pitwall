@@ -327,6 +327,15 @@ def collect(flag: str) -> Callable[[list[str]], int]:
     return task
 
 
+def nextrace(args: list[str]) -> int:
+    """What is publicly known about the next race. It writes only local/next, so Pitwall may stay open."""
+    with alone("next"):
+        code = module("weekend")(args)
+    if code == 1:
+        say("Bazı kaynaklar okunamadı. Önceki bilgiler saklandı. Biraz sonra yeniden çalıştırın.", "Some sources could not be read. What they said earlier is kept. Run it again a little later.")
+    return code
+
+
 def train(args: list[str]) -> int:
     """Goes on with an interrupted training. --fresh begins again. The result is an experiment in local/train, the dashboard keeps its own model."""
     if "--fresh" in args or {"--check", "--benchmark"} & set(args):
@@ -381,7 +390,7 @@ def backup(args: list[str]) -> int:
 TASKS: dict[str, tuple[Callable[[list[str]], int], str]] = dict(
     setup=(setup, "SETUP"), start=(start, "START"), stop=(stop, "STOP"), check=(check, "SYSTEM_CHECK"),
     update=(collect("--run"), "UPDATE_DATA"), telemetry=(collect("--telemetry"), "DOWNLOAD_TELEMETRY"), verify=(module("collector", "--verify"), "VERIFY_DATA"),
-    train=(train, "TRAIN_MODELS"), test=(test, "RUN_TESTS"), endurance=(endurance, "RUN_ENDURANCE_TESTS"), bench=(bench, "RUN_BENCHMARKS"),
+    next=(nextrace, "NEXT_RACE"), train=(train, "TRAIN_MODELS"), test=(test, "RUN_TESTS"), endurance=(endurance, "RUN_ENDURANCE_TESTS"), bench=(bench, "RUN_BENCHMARKS"),
     backup=(backup, "BACKUP"), release=(script("make_release.py"), "EXPORT_RELEASE"))
 
 

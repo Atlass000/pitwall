@@ -40,6 +40,7 @@ class Feed:
     note: str
     form: str = "rss"
     gap: float = 2.  # seconds between two requests, at least the Crawl-delay of robots.txt
+    site: str = ""  # where its links lead, if that is not where the feed is. Only tests use it
 
 
 FEEDS = (
@@ -263,7 +264,7 @@ UNSURE = (r"\b(could|might|would|should|possibl[ey]|potential(ly)?|probabl[ey]|l
           r"|(?<!\d )\bmay\b(?! \d)")
 CLEAR = r"\b(avoid(s|ed)?|escap(e|es|ed)|dodg(e|es|ed)|spared|clear(s|ed)|overturn(s|ed)?|rescind(s|ed)?|cancel(s|led)?|scrap(s|ped)?|quash(es|ed)?|revok(es|ed)|annul(s|led)?|reprieve|no (further action|action|penalty|grid penalty|grid drop)|without (a )?penalty|off the hook|not penali[sz]ed|unpunished|lifted)\b"
 WELL = r"\b((declared|passed|deemed) fit|fit to race|cleared to (race|drive)|will race|return(s|ed|ing)?|back (in|from|for)|recover(s|ed)?)\b"
-DENIED = r"\b(not|never|no|den(y|ies|ied)|dismiss(es|ed)?|reject(s|ed)?|rules out|rule out|ruling out|refut(es|ed)|den(ial|ying)|insists?|unaware|false|wrongly|rather)\b|n't\b"
+DENIED = r"\b(not|never|no|den(y|ies|ied)|dismiss(es|ed)?|reject(s|ed)?|rules out|rule out|ruling out|refut(es|ed)|den(ial|ying)|insists?|unaware|false|wrongly|rather|hoax|fake|joke|untrue|myth|mistakenly|satire)\b|n't\b"
 PAST = (r"\b(last (year|season|time|week|weekend|month)|years? ago|on this day|throwback|flashback|retro|histor(y|ic)|remember\w*|recall\w*|look(s|ing)? back|reflect(s|ed|ing)?|still (hurts?|angry)|when he|once|former(ly)?|career|classic|"
         r"greatest|worst|best|ranked|season review|of the season|this season|so far|in \d{4}|on (his|her|their))\b")
 LATER = r"\b(20\d\d|next (year|season|race|week|month|round)|long[- ]term|contract|sign(s|ed)|from 20\d\d|full[- ]time|permanent(ly)?|seat|line-?up)\b"
@@ -276,6 +277,11 @@ OUT = r"\b((to |will |set to |forced to )?miss(es|ing)?|(is |has been )?ruled ou
 STAND = r"(?:(?:to |will |set to |called (?:up|in) to |drafted in to )?(?:replaces?|replacing|stands? in for|standing in for|stood in for|steps? in for|stepping in for|deputi[sz]es? for|deputi[sz]ing for|fills? in for|filling in for|substitutes? for|substituting for|subs? for))"
 
 
+def clause(text: str) -> str:
+    """The first half of a sentence such as `Hadjar to miss the race, Lawson steps in`."""
+    return re.split(CAUSE + "|, ", text, maxsplit=1)[0]
+
+
 def why_not(text: str, race: dict[str, Any], kind: str, names: str) -> str | None:
     """The first reason not to believe a headline, in plain words."""
     here, year = races_in(text), re.findall(r"\b(?:19|20)\d\d\b", text)
@@ -284,7 +290,7 @@ def why_not(text: str, race: dict[str, Any], kind: str, names: str) -> str | Non
         (re.search(SERIES, text), "it is about another series"),
         (re.search(ASKING, text), "it is a question"),
         (re.search(UNSURE, text), "it does not say that it is certain"),
-        (re.search(CLEAR, text) or (kind == "not_racing" and re.search(WELL, text)), "it says that it does not happen"),
+        (re.search(CLEAR, text) or (kind == "not_racing" and re.search(WELL, clause(text))), "it says that it does not happen"),
         (re.search(DENIED, text), "it contains a denial"),
         (re.search(PAST, text) or any(int(y) < race["season"] for y in year), "it looks back"),
         (here - {race["circuit_id"]}, "it names another race"),
@@ -315,6 +321,9 @@ def rules(title: str, race: dict[str, Any], entries: list[dict[str, Any]], known
     ids = "|".join(re.escape(surname(e["name"])) for e in entries)
     out = dict(kind=kind, driver_id=named[0][1] if len(named) == 1 else None, constructor_id=None, places=None, why_not=why_not(text, race, kind, ids), clears=False)
     out["clears"] = len(named) == 1 and kind in ("grid_penalty", "pit_lane_start", "not_racing") and out["why_not"] == "it says that it does not happen"
+    if kind == "substitution" and re.search(OUT, clause(text)) and not out["why_not"]:
+        first = stand_in(text, title, out, race, entries, known or {})
+        return absence(clause(text), title, out | dict(kind="not_racing"), race, entries, known) if first["why_not"] else first
     if out["why_not"]:
         return out
     return dict(substitution=stand_in, not_racing=absence, pit_lane_start=lane, grid_penalty=penalty, power_unit=engine, upgrade=parts)[kind](text, title, out, race, entries, known or {})
@@ -339,7 +348,7 @@ def penalty(text, title, out, race, entries, known):
     sizes = {int(m[1]) for m in re.finditer(PLACE, text)}
     if grid and re.search(r"\b(start(s|ing)?|sent|demoted|relegated|drop(s|ped)?|moved)\b.{0,30}\b(back|rear) of (the )?(grid|field)\b|\bback[- ]of[- ](the[- ])?grid (penalty|start)", head):
         return out | dict(places=len(entries))
-    lost = re.search(rf"{PLACE}.{{0,20}}\b(penalt|drop|demotion|sanction)|\b(demoted|relegated|drop(s|ped)?|los(es|t)|moved (back|down)|penali[sz]ed)\b.{{0,12}}{PLACE}|\bpenalt.*\b{PLACE}", text)
+    lost = re.search(rf"{PLACE}.{{0,30}}\b(penalt|drop|demotion|sanction)|\b(demoted|relegated|drop(s|ped)?|los(es|t)|moved (back|down)|penali[sz]ed)\b.{{0,12}}{PLACE}|\bpenalt.*\b{PLACE}", text)
     if grid and lost and len(sizes) == 1 and 1 <= max(sizes) <= 80:
         return out | dict(places=sizes.pop())
     return out | dict(why_not="it does not say how many places are lost" if grid and not sizes else "it is not clearly a penalty on the grid")
@@ -351,7 +360,7 @@ def lane(text, title, out, race, entries, known):
 
 
 def absence(text, title, out, race, entries, known):
-    head, out = subject(text, out, entries)
+    head, out = subject(clause(text), out, entries)
     if out["why_not"]:
         return out
     m = re.search(OUT, head)
@@ -400,7 +409,7 @@ def engine(text, title, out, race, entries, known):
 
 
 def parts(text, title, out, race, entries, known):
-    if not re.search(r"\b(bring(s|ing)?|introduc(es?|ed|ing)|unveil(s|ed)?|debut(s|ed)?|reveal(s|ed)?|fits?|fitted|runs?|running|adds?|confirm(s|ed)?|arrives?|with)\b", text):
+    if not re.search(r"\b(bring(s|ing)?|introduc(es?|ed|ing)|unveil(s|ed)?|unleash(es|ed)?|debut(s|ed)?|reveal(s|ed)?|fits?|fitted|runs?|running|adds?|confirm(s|ed)?|arrives?|with)\b", text):
         return None
     made = teams(text, entries)
     return out | dict(driver_id=None, constructor_id=made[0] if len(made) == 1 else None, why_not=NO_EFFECT["upgrade"] if len(made) == 1 else "it does not name exactly one team")
@@ -530,7 +539,7 @@ def gather(now: datetime, also: tuple[str, ...] = (), feeds: tuple[Feed, ...] = 
                 gap = feed.gap
             sleep(gap)
             body = fetch(feed.url, sleep)
-            found = (documents_of if feed.form == "documents" else items_of)(body, feed.url)
+            found = (documents_of if feed.form == "documents" else items_of)(body, feed.site or feed.url)
             items += [item(feed, *f, now) for f in found]
             entry |= dict(read_utc=utc(now), note=f"{len(found)} titles read")
         except Trouble as e:
