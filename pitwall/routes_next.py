@@ -15,7 +15,7 @@ from .limits import brief, shared
 router = APIRouter(prefix="/api/v1/next", tags=["next"])
 Season = Annotated[int, Field(ge=1950, le=2100)]  # a calendar may be ahead of the archive, so the limits of the archive do not fit here. Whether a race exists is for the calendar to say
 NO_RACE = "No race ahead is known. The calendar of the next season has not been read yet."
-SOURCE = dict(name="F1DB, results and sessions since 1950 (CC BY 4.0)", url="https://github.com/f1db/f1db", read_utc=None, state="ok", note=f"Release {history.VERSION}. Form, points and circuit history come from here.")
+SOURCE = dict(name="F1DB, results and sessions since 1950 (CC BY 4.0)", url="https://github.com/f1db/f1db", read_utc=None, state="ok")
 
 
 def clock() -> datetime:
@@ -62,7 +62,7 @@ def answer(season: int, rd: int) -> dict[str, Any]:
         notes.append("The chain of locks is damaged, so its forecasts are not scored.")
     call = nextrace.names()["circuit"] if history.DB.exists() else {}
     race = dict(season=season, round=rd, name=state.get("name"), circuit_id=state["circuit_id"], circuit=call.get(state["circuit_id"], state["circuit_id"]), race_utc=nextrace.stamp(start) if start else None, sprint=bool(state.get("sprint")), sessions=nextrace.listed(state.get("sessions")))
-    return dict(race=race, forecast=f, facts=nextrace.listed(state.get("facts")), weather=state.get("weather"), sources=[*nextrace.listed(state.get("sources")), SOURCE],
+    return dict(race=race, forecast=f, facts=nextrace.listed(state.get("facts")), weather=state.get("weather"), sources=[*nextrace.listed(state.get("sources")), SOURCE | dict(note=f"Release {history.version()}. Form, points and circuit history come from here.")],
                 locks=[{k: r[k] for k in ("seq", "stage", "made_utc", "sha256")} | dict(forecast=dict(drivers=[{k: d[k] for k in ("driver_id", "code", "win")} for d in r["forecast"]["drivers"]])) for r in chain], circuit_history=circuit_history(state["circuit_id"]) if history.DB.exists() else [], calendar=calendar(), note=" ".join(notes) or None)
 
 

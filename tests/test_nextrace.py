@@ -428,14 +428,14 @@ def test_api_with_and_without_a_weekend(desk, tmp_path, monkeypatch):
     desk(run_until("qualifying"))
     nextrace.lock(2027, 1, at(-20))
     r = get("/api/v1/next/2027/1").json()
-    assert r["forecast"]["stage"] == "after_qualifying" and r["note"] is None and [set(x) for x in r["locks"]] == [{"seq", "stage", "made_utc", "sha256"}]
+    assert r["forecast"]["stage"] == "after_qualifying" and r["note"] is None and [set(x) for x in r["locks"]] == [{"seq", "stage", "made_utc", "sha256", "forecast"}]
     monkeypatch.setattr(routes_next, "clock", lambda: at(9))
     assert "has started" in get("/api/v1/next/2027/1").json()["note"]
     assert get("/api/v1/next").json()["race"] is None
     assert get("/api/v1/next/2027/2").status_code == 404 and get("/api/v1/next/1/1").status_code == 422 and get("/api/v1/next/2027/99").status_code == 422
     (nextrace.folder(2027, 1) / "state.json").write_text("[]")
     assert get("/api/v1/next/2027/1").status_code == 422
-    assert set(get("/api/v1/next/report").json()) == {"study", "locks"}
+    assert set(get("/api/v1/next/report").json()) == {"study", "locks", "note", "period", "stages", "later"}
 
 
 def test_the_stored_report_follows_the_plan():
@@ -443,6 +443,8 @@ def test_the_stored_report_follows_the_plan():
         pytest.skip("study not run")
     r = json.loads(nextrace.REPORT.read_text())
     assert r["choice"] == nextrace.CHOICE and "used test seasons" in r["note"]
+    page = routes_next.report()
+    assert {k: v["vs_baseline"]["name"] for k, v in page["stages"].items()} == nextrace.BASE and all(v["races"] == 182 for v in page["stages"].values())
     for s in nextrace.STAGES:
         assert r["development"][s]["baseline"] == nextrace.BASE[s]
         assert "first_scored" in r

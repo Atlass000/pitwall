@@ -1,7 +1,5 @@
 """The weekend collector and the news rules. Every headline, result and forecast here is INVENTED. Nothing was said by a real source or happened."""
 import json
-import sys
-import types
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -512,15 +510,11 @@ def test_the_command(place, capsys, monkeypatch):
     assert "is kept" in capsys.readouterr().out
 
 
-def test_the_lock_is_asked_only_if_the_model_exists(monkeypatch):
-    lines = []
-    monkeypatch.setitem(sys.modules, "pitwall.nextrace", None)
-    monkeypatch.delattr("pitwall.nextrace", raising=False)
+def test_a_refused_lock_loses_nothing(monkeypatch):
+    lines, got = [], []
+    from pitwall import nextrace
+    monkeypatch.setattr(nextrace, "lock", lambda season, rd: got.append((season, rd)))
     weekend.lock(dict(season=2027, round=1), lines.append)
-    assert "no forecast model" in lines[0]
-    got = []
-    for made in (types.SimpleNamespace(lock=lambda state: got.append(state["round"])), types.SimpleNamespace(lock=lambda season, round: got.append((season, round))), types.SimpleNamespace(lock=lambda state: 1 / 0)):
-        monkeypatch.setitem(sys.modules, "pitwall.nextrace", made)
-        monkeypatch.setattr("pitwall.nextrace", made, raising=False)
-        weekend.lock(dict(season=2027, round=1), lines.append)
-    assert got == [1, (2027, 1)] and "not locked: division by zero" in lines[-1]
+    monkeypatch.setattr(nextrace, "lock", lambda season, rd: 1 / 0)
+    weekend.lock(dict(season=2027, round=1), lines.append)
+    assert got == [(2027, 1)] and "was locked" in lines[0] and "not locked: division by zero" in lines[-1]

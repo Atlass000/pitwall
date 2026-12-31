@@ -179,3 +179,48 @@ def test_stored_features_are_the_calculated_ones_and_never_old(monkeypatch, tmp_
     pd.testing.assert_frame_equal(history.stored_features(), fresh, check_dtype=False)
     monkeypatch.setattr(history, "prerace", lambda first=1994: "calculated again")  # other code, so the stored file no longer counts
     assert history.stored_features() == "calculated again"
+
+
+def test_a_newer_release_is_taken_only_after_its_checks(tmp_path, monkeypatch):
+    """An invented release made from the stored file. Nothing is downloaded."""
+    import hashlib
+    import io
+    import json
+    import zipfile
+
+    from pitwall import history as h
+    if not h.ZIP.exists():
+        pytest.skip("needs the stored release")
+    real = h.ZIP.read_bytes()
+
+    def without_last_race():
+        out, src = io.BytesIO(), zipfile.ZipFile(io.BytesIO(real))
+        with zipfile.ZipFile(out, "w") as z:
+            for i in src.infolist():
+                body = src.read(i)
+                z.writestr(i, body.rstrip(b"\n").rsplit(b"\n", 1)[0] + b"\n" if i.filename == "f1db-races.csv" else body)
+        return out.getvalue()
+    monkeypatch.setattr(h, "H", tmp_path / "history")
+    monkeypatch.setattr(h, "DB", tmp_path / "history.duckdb")
+    monkeypatch.setattr(h, "store_features", lambda: None)
+    path, home, sent = tmp_path / "f1db.zip", "https://github.com/f1db/f1db/releases/download/", {}
+
+    def release(body, name="v2027.1.0", digest=None, address=None):
+        url = address or f"{home}{name}/f1db-csv.zip"
+        sent.update({h.LATEST: json.dumps(dict(tag_name=name, assets=[dict(name="f1db-csv.zip", digest=digest or "sha256:" + hashlib.sha256(body).hexdigest(), browser_download_url=url)])).encode(), url: body})
+    monkeypatch.setattr(h, "fetch", lambda url, most: sent[url])
+    release(without_last_race(), "v2027.0.0")
+    assert h.newest(path) == "v2027.0.0" == h.version() and h.newest(path) is None
+    release(real)
+    assert h.newest(path) == "v2027.1.0" == h.version()
+    stored = path.read_bytes()
+    release(without_last_race(), "v2027.2.0")
+    with pytest.raises(ValueError, match="lacks 1 races"):
+        h.newest(path)
+    release(b"something else", digest="sha256:" + "0" * 64)
+    with pytest.raises(ValueError, match="checksum"):
+        h.newest(path)
+    release(real, address="https://example.org/f1db-csv.zip", digest="sha256:" + "1" * 64)
+    with pytest.raises(ValueError, match="no file"):
+        h.newest(path)
+    assert path.read_bytes() == stored and h.version() == "v2027.1.0"

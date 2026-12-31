@@ -10,7 +10,6 @@ A source that fails or refuses changes nothing: what it said earlier stays, and 
 Exit codes: 0 done, 1 a source failed or refused, 2 wrong option or no such race.
 """
 import argparse
-import inspect
 import json
 import os
 import sys
@@ -464,14 +463,10 @@ def collect(season: int, rd: int, *, now: datetime | None = None, client: Client
 
 
 def lock(state: State, say: Callable[[str], None] = print) -> None:
-    """Let the model write its forecast into the chain, if this version has the model. It may refuse, for example after the start."""
+    """Let the model write its forecast into the chain. It may refuse, for example after the start."""
+    from . import nextrace
     try:
-        from . import nextrace  # type: ignore[attr-defined, unused-ignore]
-    except ImportError:
-        return say("  Tahmin modeli bu sürümde yok, yalnızca bilgiler toplandı.\n  This version has no forecast model, so only the information was gathered.")
-    first = next(iter(inspect.signature(nextrace.lock).parameters), "")
-    try:
-        nextrace.lock(state) if first == "state" else nextrace.lock(state["season"], state["round"])
+        nextrace.lock(state["season"], state["round"])
         say("  Tahmin kaydedildi.\n  The forecast was locked.")
     except Exception as e:  # the gathered information is safe already, so the reason is shown and nothing is lost
         say(f"  Tahmin kaydedilmedi: {e}\n  The forecast was not locked: {e}")

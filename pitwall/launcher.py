@@ -327,6 +327,15 @@ def collect(flag: str) -> Callable[[list[str]], int]:
     return task
 
 
+def update(args: list[str]) -> int:
+    """Lap times from the collector, then the results since 1950. The second part is one small file and only read when there is a newer one."""
+    code = collect("--run")(args)
+    if code == 0 and "--plan" not in args:
+        if run([python(), "-m", "pitwall.history", "--newest"]):
+            say("1950'den beri sonuçlar yenilenemedi. Eski veriler duruyor, her şey çalışmaya devam eder.", "The results since 1950 could not be renewed. The stored ones are kept and everything goes on working.", "i")
+    return code
+
+
 def nextrace(args: list[str]) -> int:
     """What is publicly known about the next race. It writes only local/next, so Pitwall may stay open."""
     with alone("next"):
@@ -389,7 +398,7 @@ def backup(args: list[str]) -> int:
 
 TASKS: dict[str, tuple[Callable[[list[str]], int], str]] = dict(
     setup=(setup, "SETUP"), start=(start, "START"), stop=(stop, "STOP"), check=(check, "SYSTEM_CHECK"),
-    update=(collect("--run"), "UPDATE_DATA"), telemetry=(collect("--telemetry"), "DOWNLOAD_TELEMETRY"), verify=(module("collector", "--verify"), "VERIFY_DATA"),
+    update=(update, "UPDATE_DATA"), telemetry=(collect("--telemetry"), "DOWNLOAD_TELEMETRY"), verify=(module("collector", "--verify"), "VERIFY_DATA"),
     next=(nextrace, "NEXT_RACE"), train=(train, "TRAIN_MODELS"), test=(test, "RUN_TESTS"), endurance=(endurance, "RUN_ENDURANCE_TESTS"), bench=(bench, "RUN_BENCHMARKS"),
     backup=(backup, "BACKUP"), release=(script("make_release.py"), "EXPORT_RELEASE"))
 
