@@ -224,11 +224,11 @@ def setup(args: list[str]) -> int:
 
 
 # ---------------------------------------------------------------- start and stop
-def start(args: list[str]) -> int:
+def start(args: list[str], page: str = "") -> int:
     py, browse = python(), "--no-browser" not in args
     if Path(sys.prefix).resolve() == (ROOT / ".venv").resolve() and (missing := system.packages()[1]):
         raise Halt(f"Kurulum yarım kalmış, eksik paketler: {', '.join(missing)}. SETUP.cmd dosyasını yeniden çalıştırın.", f"Setup is incomplete. Missing packages: {', '.join(missing)}. Run SETUP.cmd again.", 2)
-    show = lambda port: webbrowser.open(f"http://127.0.0.1:{port}/") if browse else None
+    show = lambda port: webbrowser.open(f"http://127.0.0.1:{port}/{page}") if browse else None
     now = server()
     if now:
         say(f"Pitwall zaten açık: http://127.0.0.1:{now['port']}/", f"Pitwall is already open: http://127.0.0.1:{now['port']}/")
@@ -262,6 +262,11 @@ def start(args: list[str]) -> int:
             p.wait()
     say("Pitwall kapandı.", "Pitwall has closed.")
     return 0
+
+
+def raceday(args: list[str]) -> int:
+    """START, with the page Live in front. The page says whether the live feed is ready, and plays a recording for practice."""
+    return start(args, "#live")
 
 
 def stop(args: list[str]) -> int:
@@ -397,7 +402,7 @@ def backup(args: list[str]) -> int:
 
 
 TASKS: dict[str, tuple[Callable[[list[str]], int], str]] = dict(
-    setup=(setup, "SETUP"), start=(start, "START"), stop=(stop, "STOP"), check=(check, "SYSTEM_CHECK"),
+    setup=(setup, "SETUP"), start=(start, "START"), raceday=(raceday, "RACE_DAY"), stop=(stop, "STOP"), check=(check, "SYSTEM_CHECK"),
     update=(update, "UPDATE_DATA"), telemetry=(collect("--telemetry"), "DOWNLOAD_TELEMETRY"), verify=(module("collector", "--verify"), "VERIFY_DATA"),
     next=(nextrace, "NEXT_RACE"), train=(train, "TRAIN_MODELS"), test=(test, "RUN_TESTS"), endurance=(endurance, "RUN_ENDURANCE_TESTS"), bench=(bench, "RUN_BENCHMARKS"),
     backup=(backup, "BACKUP"), release=(script("make_release.py"), "EXPORT_RELEASE"))
