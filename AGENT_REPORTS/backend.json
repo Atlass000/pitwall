@@ -207,7 +207,7 @@
    "title": "Windows command files",
    "priority": "P0",
    "dependencies": [],
-   "status": "IMPLEMENTED",
+   "status": "TESTED",
    "acceptance": "13 files, thin, no administrator rights, START and STOP touch only their own server",
    "files": [
     "*.cmd",
@@ -223,8 +223,8 @@
     "static checks of the files"
    ],
    "results": "The Python part passes with real processes on Linux",
-   "limitations": "NOT RUN ON WINDOWS. NVIDIA setup not run on a card",
-   "next": "CI job windows-scripts runs them after a push"
+   "limitations": "Run on GitHub's Windows and on the owner's computer, NVIDIA setup included",
+   "next": ""
   },
   {
    "id": "BE-11",

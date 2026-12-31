@@ -34,11 +34,12 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 | BE-7 Drift report | backend | 2025: 2 of 23 inputs moved. 2026: 6, above all the grid of 22 cars, which training never saw | Used test seasons. The report watches and decides nothing |  |
 | BE-8 Backup and restore | backend | 46 files, 36 MB, 1.5 s | Same disk unless a folder is given |  |
 | BE-9 Security review | backend | 60 security tests. 8 open findings: 2 medium, 4 low, 2 for information | No outside review. CodeQL not run here. mypy does not cover engineering and cfd |  |
+| BE-10 Windows command files | backend | The Python part passes with real processes on Linux | Run on GitHub's Windows and on the owner's computer, NVIDIA setup included |  |
 | BE-12 Release builder | backend | 374 files, 3.4 MB, app started from the unpacked ZIP. Rebuilding without Git gives the same content | The trial archive is not the release |  |
 | D-1 Coverage matrix 2023 to 2026 | data | 418 complete, 6 partial, 150 cancelled, 4376 missing | Non-race sessions have no official count to compare with | Run again after a download |
 | D-2 Deep checks of 93 races | data | 0 new problems, 10 known exceptions, 150 notes. 11 injected errors found | Tyre and pit checks cover 47 races | Review new findings for 2023 and 2024 after the download |
 | D-3 Collector | data | Survives 429, 500, cut and half answers, a kill, empty sessions and refusals from a synthetic provider | Never run against a real provider or on Windows | Owner runs --plan, then --run |
-| D-4 ETL for whole races of telemetry | data | 16 of 16 tables equal. 78 laps x 20 cars: 6 s, 305 MB | Synthetic samples | Repeat with a real race |
+| D-4 ETL for whole races of telemetry | data | 16 of 16 tables equal. 78 laps x 20 cars: 6 s, 305 MB | One real race, Monaco 2025: 1,423 of 1,423 finished laps whole | More races |
 | D-5 Coverage and telemetry endpoints | data | Null inside a gap, 404 with a reason, complete laps as in version 6 | Distance across a gap is an estimate | Frontend uses /telemetry/{season}/{round} |
 | D-6 Coverage page | data | Opened in Chromium with a real and a synthetic store | Not wired. Only Chromium | Orchestrator wires it |
 | DRV-1 Lap and sector fingerprint per driver and race | drivers | 1,736 rows, 31 drivers, 91 of 93 races, 85,581 clean laps | No caution windows for 2023 and 2024, only the slow field. Wet laps: 3 races | Repeat when the missing records arrive |
@@ -65,6 +66,7 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 | ML-07 Rule for running cars, as an option | ml | Passed its rule: 4 top-ten finishers at zero become 0. Default inputs identical bit for bit | Not used by the app | Orchestrator decides; new forecasts would need a new version number in config.FORECASTS |
 | ML-08 Model comparison with a rule written first | ml | 14 families, none passes. No model file added | Times measured on a busy machine | Score graph attention once on 2027 |
 | ML-09 Training entry point for the owner's PC | ml | Resume identical bit for bit. Longest race tried 2400 laps | Windows branch and card path never run | See ML-10 |
+| ML-10 Training and inference on the RTX 4060 | ml | Ran on the owner's computer, 31 December 2026. 10 of 10 training tests passed there | One laptop card. The network is small, so the gain is small |  |
 | ML-11 Leakage tests | ml | 37 of 5,506 snapshots of V6 depend on a later row, largest win change 0.063. New rule: 0 | V6 default keeps the fault | Independent audit |
 | ML-12 Page part and endpoint | ml | Checked in Chromium at 1440 and 390 px in a scratch copy, no console errors | Not wired into the app | Wire as described in ml.md |
 | V7-00-2 One contract for race distance and race state | Chief orchestrator | docs/MONACO_78_LAP_REPORT.md | No race control messages for 2023 and 2024, so the red flag of Monaco 2024 is not shown | Independent audit |
@@ -105,7 +107,6 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 
 | Task | Agent | Result | Limits | Next |
 |---|---|---|---|---|
-| BE-10 Windows command files | backend | The Python part passes with real processes on Linux | NOT RUN ON WINDOWS. NVIDIA setup not run on a card | CI job windows-scripts runs them after a push |
 | BE-11 Docker and CI | backend | Compose valid, no workflow findings | Image not built here, CI not run, because nothing was pushed |  |
 | T-5 Endpoint and page part | twin | Endpoint tested. TypeScript check passes | TwinView is not wired in main.tsx. Looked at once at 1300 and 390 pixels with a temporary build, no browser errors, no automated browser test | Wire TwinView |
 
@@ -120,7 +121,6 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 | Task | Agent | Result | Limits | Next |
 |---|---|---|---|---|
 | D-7 Download the missing data | data | Not started | Providers blocked in this environment | Owner runs it on his computer |
-| ML-10 Training and inference on the RTX 4060 | ml |  | No NVIDIA card here | Run on the owner's PC |
 | P-11 SolidWorks, ANSYS Fluent, MATLAB, Simulink | physics |  | Commercial, no licence | Open choices are listed in the document |
 
 ## Not started

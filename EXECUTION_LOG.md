@@ -22,3 +22,5 @@ Times are UTC+3, 24 December 2026. The newest entry is last.
 18. 29 December: LightGBM objects converted, late-race correction written down, scored and passed. 849 tests pass with the private data, 2 skipped.
 19. 30 December: package checksums made by a workflow, because this workspace cannot reach the PyTorch server. The whole suite was run with LightGBM blocked: only the tests that train a model need it.
 20. 30 December: pull request 33 opened. Its first run found three things this workspace could not: two study modules that did not start on Windows, two type errors, and notes missing on commands read earlier. CodeQL found an exception passed to a page. All fixed. Firefox and WebKit passed on Linux and Windows.
+21. 31 December: the owner installed the NVIDIA build and trained on the RTX 4060. One test failed there: the first steps in half precision overflowed and were left out. Fixed, repeated on the card, 10 of 10 passed.
+22. 31 December: the owner fetched the telemetry of Monaco 2025. All 1,423 finished laps of 20 cars are whole. The same answers were added to this workspace and give the same tables.
