@@ -87,9 +87,9 @@ MEASURES = ("nll", "top1", "podium", "points", "grid_inside")
 
 
 def by_stage(stage: str, periods: dict[str, Any], period: str) -> dict[str, Any]:
-    """One row for the page: the chosen model, and the difference to the simple rule of its stage."""
+    """One row for the page: the chosen model, and the difference to the simple rule of its stage. On the grid the places are known, so there is no range to judge."""
     m = periods[period]["models"]["Model"]
-    return dict(races=m["races"], scores={k: m[k] for k in MEASURES if m.get(k) is not None}, vs_baseline=dict(name=nextrace.BASE[stage], nll=m["vs_baseline"]["nll"]))
+    return dict(races=m["races"], scores={k: m[k] for k in MEASURES if m.get(k) is not None and not (k == "grid_inside" and stage == "on_the_grid")}, vs_baseline=dict(name=nextrace.BASE[stage], nll=m["vs_baseline"]["nll"]))
 
 
 @shared(1)

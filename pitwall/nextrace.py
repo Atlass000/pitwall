@@ -1,6 +1,7 @@
 """Forecast of a race that has not happened, from what was public at a given moment. Plan: docs/PROTOCOL_V72.md, interface: docs/CONTRACT_V72.md
 
 python -m pitwall.nextrace study dev            choices on 2004-2013, nothing is written
+python -m pitwall.nextrace study amend          choice of the amendment on 2004-2013, nothing is written
 python -m pitwall.nextrace study                the reporting run with frozen choices, writes reports/nextrace_v72.json
 python -m pitwall.nextrace show [2027 1]        the forecast of the next race, or of one race
 python -m pitwall.nextrace lock [2027 1]        write the forecast of this moment into the chain. Refused after the start
@@ -42,9 +43,10 @@ GRID = ["log_grid", "front_row", "sticky_grid"]
 EXIT = ["dnf_driver", "dnf_team", "form", "team_form", "circuit_rate", "recent_rate"]
 
 # Frozen after the development seasons and before the reporting run. mate: driver against team mate, early: factor for rounds 1 to 3, depth: places the race model learns from,
-# tens: a second race model that learns from ten places gives the chance of points.
-CHOICE: dict[str, dict[str, Any]] = dict(before_weekend=dict(mate=False, early=True, depth=3, tens=True), after_practice=dict(mate=False, early=False, depth=3, tens=True),
-                                         after_qualifying=dict(mate=True, early=False, depth=3, tens=True), on_the_grid=dict(mate=True, early=False, depth=3, tens=True))
+# tens: a second race model that learns from ten places gives the chance of points,
+# retire: cars retire inside the drawn races, and the order is learned from cars that did not. This is the amendment in the plan, chosen on 2004-2013 after the first reporting run.
+CHOICE: dict[str, dict[str, Any]] = dict(before_weekend=dict(mate=False, early=True, depth=3, tens=True, retire="finishers"), after_practice=dict(mate=False, early=False, depth=3, tens=True, retire="finishers"),
+                                         after_qualifying=dict(mate=True, early=False, depth=3, tens=True, retire="finishers"), on_the_grid=dict(mate=True, early=False, depth=3, tens=True, retire="finishers"))
 BASE = dict(before_weekend="Championship order", after_practice="Practice order", after_qualifying="Qualifying order", on_the_grid="Grid order")
 RETIRE = "Logistic"
 PERIODS = ("2014-2022", "2023-2026")
@@ -241,23 +243,25 @@ def early_factor(m: Order, races: list[pd.DataFrame]) -> float:
 class Stage:
     """The two models of one stage: how the grid may look, and what the race makes of a grid."""
 
-    def __init__(self, qualifying: bool, grid: bool, sessions: int, mate: bool, early: bool, depth: int, tens: bool = False):
-        self.qualifying, self.grid, self.sessions, self.early, self.depth, self.tens = qualifying, grid, sessions, early, depth, tens
+    def __init__(self, qualifying: bool, grid: bool, sessions: int, mate: bool, early: bool, depth: int, tens: bool = False, retire: str = "first"):
+        self.qualifying, self.grid, self.sessions, self.early, self.depth, self.tens, self.retire = qualifying, grid, sessions, early, depth, tens, retire
         self.known = FORM + (MATE if mate else []) + ([f"fp_{sessions}"] if sessions else []) + (["q_gap"] if qualifying else [])
 
     def fit(self, past: pd.DataFrame) -> "Stage":
         races = [g for _, g in past.groupby("race_id")]
+        ends = [g[g.started & (g.dnf == 0)] for g in races] if self.retire == "finishers" else races  # retirement is then only in the draws and not a second time in the order
         columns = GRID + (["penalty"] if self.qualifying else []) + self.known
-        self.race = Order(columns, 2., self.depth).fit(races)
-        self.ten = Order(columns, 2., 10).fit(races) if self.tens else None
+        self.race = Order(columns, 2., self.depth).fit(ends)
+        self.ten = Order(columns, 2., 10).fit(ends) if self.tens else None
+        self.exit = Exit().fit(past)
         self.slip = Slip().fit(past)
         self.start = Order(self.known, 2., 10).fit([g.sort_values(["grid", "qpos"]) for g in races]) if not (self.qualifying or self.grid) else None
-        self.factors = (early_factor(self.race, races), early_factor(self.start, [g.sort_values(["grid", "qpos"]) for g in races]) if self.start else 1.) if self.early else (1., 1.)
+        self.factors = (early_factor(self.race, ends), early_factor(self.start, [g.sort_values(["grid", "qpos"]) for g in races]) if self.start else 1.) if self.early else (1., 1.)
         return self
 
     def weights(self) -> dict[str, Any]:
         pack = lambda m: {c: [float(v) for v in x] for c, x in zip(m.cols, zip(m.w, m.mean, m.std))}
-        return dict(race=pack(self.race), points=pack(self.ten) if self.ten else None, grid=pack(self.start) if self.start else None, factors=self.factors, drop=[self.slip.last, self.slip.drop, self.slip.sizes.tolist()])
+        return dict(race=pack(self.race), points=pack(self.ten) if self.ten else None, grid=pack(self.start) if self.start else None, factors=self.factors, drop=[self.slip.last, self.slip.drop, self.slip.sizes.tolist()], retire=self.exit.weights(), draws=self.retire)
 
     def grids(self, d: pd.DataFrame, noise: "Noise", moves: dict[str, float | None]) -> np.ndarray:
         """Drawn grids, one row per draw. `moves` holds known penalties: places, or None for the pit lane."""
@@ -282,10 +286,13 @@ class Stage:
 
         def score(m: Order) -> np.ndarray:
             return factor * sum(w * ((moving[c] if c in moving else d[c].to_numpy(float)) - mean) / std for c, w, mean, std in zip(m.cols, m.w, m.mean, m.std)) + np.zeros(grid.shape)
-        out = chances(score(self.race), noise.race)
+        retire = self.exit.predict(d)
+        gone = None if self.retire == "first" else retired(noise.exit, retire)
+        out = chances(score(self.race), noise.race, gone)
         if self.ten:
-            out["points"] = np.maximum(chances(score(self.ten), noise.race)["points"], out["podium"])
-            out["points"] = fill_to(out["points"][None], np.ones((1, len(d)), bool), min(10, len(d)))[0]
+            total = out["points"].sum()
+            out["points"] = settle(chances(score(self.ten), noise.race, gone)["points"], out["podium"], np.ones(len(d)) if gone is None else 1 - gone.mean(0), total)
+        out["retire"] = retire if gone is None else gone.mean(0)
         low, middle, high = np.percentile(grid, [5, 50, 95], axis=0, method="nearest")
         return out | dict(low=low, middle=middle, high=high)
 
@@ -295,22 +302,44 @@ class Noise:
 
     def __init__(self, drivers, draws: int = DRAWS):
         n = len(drivers)
-        self.u, self.grid, self.race = np.empty((draws, n)), np.empty((draws, n)), np.empty((draws, n))
+        self.u, self.grid, self.race, self.exit = (np.empty((draws, n)) for _ in range(4))
         for i, d in enumerate(drivers):
             rng = np.random.default_rng([SEED, int(hashlib.sha256(str(d).encode()).hexdigest()[:12], 16)])
-            self.u[:, i], self.grid[:, i], self.race[:, i] = rng.random(draws), rng.gumbel(size=draws), rng.gumbel(size=draws)
+            self.u[:, i], self.grid[:, i], self.race[:, i], self.exit[:, i] = rng.random(draws), rng.gumbel(size=draws), rng.gumbel(size=draws), rng.random(draws)
 
 
-def chances(score: np.ndarray, noise: np.ndarray) -> dict[str, np.ndarray]:
-    """Win exactly for every drawn grid, the other places from drawn races. The sums are 1, 3 and 10, and win <= podium <= points."""
+def retired(u: np.ndarray, chance: np.ndarray) -> np.ndarray:
+    """Which cars retire in each drawn race. Ten always finish, or three in a race of ten cars or fewer: the cars closest to staying in stay in."""
+    n = len(chance)
+    most = n - (10 if n > 10 else min(3, n))
+    ratio = u / chance
+    return (ratio < 1) & (np.argsort(np.argsort(ratio, 1), 1) < most)
+
+
+def settle(p: np.ndarray, low: np.ndarray, high: np.ndarray, total: float) -> np.ndarray:
+    """Scale chances to a fixed sum, each between its own limits."""
+    a, b = 0., 1e6
+    for _ in range(80):
+        m = (a + b) / 2 if b < 4 else (a * b) ** .5 if a else b / 1000
+        a, b = (m, b) if np.clip(p * m, low, high).sum() < total else (a, m)
+    return np.clip(p * b, low, high)
+
+
+def chances(score: np.ndarray, noise: np.ndarray, gone: np.ndarray | None = None) -> dict[str, np.ndarray]:
+    """Win exactly for every drawn grid, the other places from drawn races. The sums are 1, 3 and 10, and win <= podium <= points <= 1 - retire.
+
+    `gone` marks the cars that retire in a draw. They cannot win and take no place."""
+    if gone is not None:
+        score = np.where(gone, -1e9, score)
     rank = np.argsort(np.argsort(-(score + noise), 1), 1)
     n = rank.shape[1]
+    there = np.ones(rank.shape, bool) if gone is None else ~gone
     win = np.broadcast_to(softmax(score), rank.shape).mean(0)
-    podium = win + ((rank > 0) & (rank < 3)).mean(0)
-    points = podium + ((rank > 2) & (rank < 10)).mean(0)
-    everyone = np.ones((1, n), bool)
-    podium, points = (fill_to(p[None], everyone, k)[0] if p.max() > 1 and n > k else np.minimum(p, 1) for p, k in ((podium, 3), (points, 10)))
-    return dict(win=win, podium=podium, points=points)
+    podium = win + ((rank > 0) & (rank < 3) & there).mean(0)
+    points = podium + ((rank > 2) & (rank < 10) & there).mean(0)
+    high = there.mean(0)
+    podium = settle(podium, win, high, min(3, n))
+    return dict(win=win, podium=podium, points=settle(points, podium, high, 10. if n > 10 else high.sum()))
 
 
 class RankTable:
@@ -369,6 +398,9 @@ class Exit:
         self.w, self.b = m.coef_[0], float(m.intercept_[0])
         return self
 
+    def weights(self) -> dict[str, Any]:
+        return dict(columns=EXIT, weights=[float(v) for v in self.w], mean=[float(v) for v in self.mean], std=[float(v) for v in self.std], base=self.b)
+
     def predict(self, d: pd.DataFrame) -> np.ndarray:
         if self.kind == "Field rate":
             return np.clip(d.recent_rate.to_numpy(float), .005, .95)
@@ -387,11 +419,6 @@ def fitted(season: int, until: int | None, qualifying: bool, grid: bool, session
         raise InputError("The history has too few races before this season for a forecast.")
     stage = "on_the_grid" if grid else "after_qualifying" if qualifying else "after_practice" if sessions else "before_weekend"
     return Stage(qualifying, grid, sessions, **CHOICE[stage]).fit(past[past.started] if grid else past)
-
-
-@lru_cache(maxsize=4)
-def fitted_exit(season: int, until: int | None) -> Exit:
-    return Exit().fit(window(known(until)[0], season))
 
 
 # ---------------------------------------------------------------- study
@@ -494,6 +521,21 @@ def print_block(block: dict[str, Any]) -> None:
         v = r.get("vs_baseline", {}).get("nll")
         print(f"  {m:32}{r['nll']:.4f} podium={r['podium']:.4f} points={r['points']:.4f} top1={r['top1']:.3f}" + (f" inside={r['grid_inside']:.3f} width={r['grid_width']:.1f}" if "grid_inside" in r else "")
               + (f"  {v['mean']:+.4f} [{v['low']:+.4f}, {v['high']:+.4f}] {v['races_better']}/{v['races']}" if v else ""))
+
+
+def amend_dev() -> dict[str, Any]:
+    """The amendment in the plan: retirement inside the draws, chosen on 2004 to 2013 for all stages at once."""
+    names = ("first", "whole", "finishers")
+    rows = run(known()[0], DEV, {s: {n: CHOICE[s] | dict(retire=n) for n in names} for s in STAGES})
+    rows = rows[rows.model.isin(names)]
+    mean = rows[rows.model != "first"].groupby(["stage", "model"])[["nll", "points"]].mean().groupby("model").mean()
+    near = mean[mean.nll <= mean.nll.min() + .005]
+    out: dict[str, Any] = dict(chosen=str(near.points.idxmin()), mean=mean.to_dict("index"), stages={s: summary(rows[rows.stage == s], "first") for s in STAGES})
+    for s in STAGES:
+        print("== amendment,", s)
+        print_block(out["stages"][s])
+    print("== chosen:", out["chosen"], json.dumps(out["mean"]))
+    return out
 
 
 def study_dev() -> dict[str, Any]:
@@ -772,7 +814,6 @@ def forecast(state: dict[str, Any], now: datetime, draws: int = DRAWS) -> dict[s
     changed = len(with_news) != len(entries) or moves or [e["driver_id"] for e in with_news] != [e["driver_id"] for e in entries]
     d0, p0, _ = ask(entries, {}) if changed else (d, p, m)
     plain = {i: {k: round(float(p0[k][n]), 5) for k in ("win", "podium", "points")} for n, i in enumerate(d0.driver_id)}
-    retire = fitted_exit(season, until).predict(d)
     stage = "on_the_grid" if grid else "after_qualifying" if m.qualifying else "after_practice" if m.sessions else "before_weekend"
     call, known_entry = names(), {e["driver_id"]: e for e in with_news}
     called = {i: str(e.get("name") or call["driver"].get(i) or i.replace("-", " ").title()) for i, e in known_entry.items()}
@@ -782,7 +823,7 @@ def forecast(state: dict[str, Any], now: datetime, draws: int = DRAWS) -> dict[s
     for i, x in enumerate(d.itertuples()):
         e = known_entry[x.driver_id]
         rows.append(dict(driver_id=x.driver_id, name=called[x.driver_id], code=e.get("code") or call["code"].get(x.driver_id), constructor_id=x.constructor_id,
-                         team=team[x.constructor_id], **{k: round(float(p[k][i]), 5) for k in ("win", "podium", "points")}, retire=round(float(retire[i]), 4),
+                         team=team[x.constructor_id], **{k: round(float(p[k][i]), 5) for k in ("win", "podium", "points")}, retire=round(float(p["retire"][i]), 5),
                          grid=dict(middle=int(p["middle"][i]), low=int(p["low"][i]), high=int(p["high"][i]), known=bool(grid)), without_news=plain.get(x.driver_id, dict(win=0., podium=0., points=0.))))
     last = past.over.iloc[-1].to_pydatetime()
     return dict(season=season, round=rd, name=state.get("name"), stage=stage, made_utc=stamp(now), known_until_utc=stamp(min(cut, read) if read else min(cut, last)), model="Order model on drawn grids" if not grid else "Order model on the official grid",
@@ -878,7 +919,7 @@ def state_of(season: int, rd: int) -> tuple[dict[str, Any], bool]:
     row = next(r for r in listed(s["races"]) if r["round"] == rd)
     sessions = [dict(name=x, start_utc=None, state="unknown") if isinstance(x, str) else dict(name=x.get("name"), start_utc=x.get("start_utc"), state="waiting") for x in row.get("sessions") or []]
     return checked(dict(season=season, round=rd, name=row.get("name"), circuit_id=row.get("circuit_id"), race_utc=row.get("race_utc"), sprint=bool(row.get("sprint")), read_utc=None, sessions=sessions, entries=listed(s.get("entries")),
-                        results={}, grid=None, weather=None, facts=[], sources=listed(s.get("sources")))), False
+                        results={}, grid=None, weather=None, facts=[], sources=[dict(read_utc=s.get("read_utc"), state="ok", note=None) | x for x in listed(s.get("sources"))])), False
 
 
 # ---------------------------------------------------------------- locks
@@ -992,7 +1033,7 @@ def lock_scores() -> list[dict[str, Any]]:
 
 
 # ---------------------------------------------------------------- the reporting run and the command line
-def study(development: dict[str, Any]) -> dict[str, Any]:
+def study(development: dict[str, Any], amendment: dict[str, Any]) -> dict[str, Any]:
     data = known()[0]
     out: dict[str, Any] = dict(created_utc=stamp(datetime.now(timezone.utc)), protocol="docs/PROTOCOL_V72.md", kind="measured", note="2014 to 2026 are used test seasons. These scores are development evidence. The next clean test is 2027.",
                                history=json.loads((history.H / "report.json").read_text())["sha256"], choice=CHOICE, development=development, stages={s: {} for s in STAGES})
@@ -1000,7 +1041,7 @@ def study(development: dict[str, Any]) -> dict[str, Any]:
     kept: dict[str, tuple[pd.DataFrame, pd.DataFrame]] = {}
     for period, years in zip(PERIODS, (TEST, SEEN)):
         cars: list[pd.DataFrame] = []
-        rows = run(data, years, False, keep=cars)
+        rows = run(data, years, {s: {"Model": CHOICE[s], "first": CHOICE[s] | dict(retire="first")} for s in STAGES}, keep=cars)
         kept[period] = (rows, together := pd.concat(cars))
         out.setdefault("retirement", {})[period] = exits(data, years)
         out.setdefault("next_stage", {})[period] = {}
@@ -1027,6 +1068,9 @@ def study(development: dict[str, Any]) -> dict[str, Any]:
             out["stages"]["on_the_grid"][period]["v6_blend"] = dict(nll=float(v6.mean()), model_minus_blend=paired(new, v6))
     for s in STAGES:
         out["stages"][s]["better_than_baseline"] = bool(out["stages"][s]["2014-2022"]["models"]["Model"]["vs_baseline"]["nll"]["high"] < 0)
+    changed = {p: {s: {k: paired(*(rows[(rows.stage == s) & (rows.model == m)].set_index("race_id")[k] for m in ("Model", "first"))) for k in ("nll", "podium", "points")} for s in STAGES} for p, (rows, _) in kept.items()}
+    out["amendment"] = dict(name="Amendment after the first reporting run: retirement inside the drawn races", reason="Coherence, seen on the page: points 99% and retire 9% on one row. Not a score.", development=amendment, model_minus_first=changed,
+                            used=not any(changed[PERIODS[0]][s]["nll"]["low"] > 0 for s in STAGES))
     out["retirement"]["better_than_baseline"] = bool(out["retirement"]["2014-2022"]["Logistic"]["vs_baseline"]["high"] < 0)
     return out
 
@@ -1044,11 +1088,14 @@ def show(f: dict[str, Any]) -> None:
 
 def main(argv: list[str]) -> int:
     task, rest = argv[0] if argv else "", argv[1:]
+    if task == "study" and rest[:1] == ["amend"]:
+        amend_dev()
+        return 0
     if task == "study":
-        development = study_dev()
+        development, amendment = study_dev(), amend_dev()
         if rest[:1] != ["dev"]:
-            first = json.loads(REPORT.read_text(encoding="utf8")).get("first_scored") if REPORT.exists() else None  # rule 4 of the plan: these stay
-            out = study(development) | (dict(first_scored=first) if first else {})
+            old = json.loads(REPORT.read_text(encoding="utf8")) if REPORT.exists() else {}
+            out = study(development, amendment) | {k: old[k] for k in ("first_scored", "before_amendment") if k in old}  # rule 4 of the plan: earlier scores stay
             REPORT.write_text(json.dumps(out, indent=1) + "\n", encoding="utf8")
         return 0
     if task not in ("show", "lock", "score") or len(rest) not in (0, 2) or not all(v.isdigit() for v in rest):
