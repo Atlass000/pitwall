@@ -2,6 +2,7 @@
 import json
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 from fake_provider import Handler, Provider
@@ -718,3 +719,13 @@ def test_a_refused_lock_loses_nothing(monkeypatch):
     monkeypatch.setattr(nextrace, "lock", lambda season, rd: 1 / 0)
     weekend.lock(dict(season=2027, round=1), lines.append)
     assert got == [(2027, 1)] and "was locked" in lines[0] and "not locked: division by zero" in lines[-1]
+
+
+def test_a_penalty_that_is_wiped_goes_and_one_that_is_not_reversed_stays():
+    """Found in the second round of the audit."""
+    entries = weekend.season_file()["entries"] if hasattr(weekend, "season_file") else json.loads((Path(news.__file__).parent / "season_2027.json").read_text())["entries"]
+    said = lambda title: news.cancels(news.simple(title), entries)
+    assert ("start", "lando-norris") in said("Norris has grid penalty wiped after McLaren protest")
+    assert ("start", "lando-norris") in said("Norris penalty reversed, FIA confirms")
+    for title in ("Norris penalty not reversed, FIA confirms", "Norris penalty will not be overturned", "McLaren protest over Norris penalty"):
+        assert not said(title), title

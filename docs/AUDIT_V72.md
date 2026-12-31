@@ -162,9 +162,11 @@ Commit 47392c7 was built apart from the project and tried against the same serve
 - "Norris has grid penalty wiped after McLaren protest" leaves the penalty counted.
 - "Norris penalty not reversed, FIA confirms" drops it, although it stands.
 
+**S1 and S2 fixed.** The page part is merged and `web/dist` is built from it. Both titles are read rightly and are tests now.
+
 **S3, low. The rules now find little.** See the recall below. An absence needs a second source, and the default setting has only one, the FIA. An official title is enough alone.
 
-**S4, low. One number in the plan is rounded differently.** `docs/PROTOCOL_V72.md` gives the top-ten Brier change on the grid for 2023 to 2026 as -0.0043. The report rounds to -0.0044. The repair of the ties moved it by a hair.
+**S4, low. One number in the plan is rounded differently.** `docs/PROTOCOL_V72.md` gives the top-ten Brier change on the grid for 2023 to 2026 as -0.0043. The report rounds to -0.0044. The repair of the ties moved it by a hair. **Fixed.**
 
 **S5, repaired here. A test of this audit failed** on the joined version. `newest` now looks at the name of the release before the checksum, and the test used the name "v1". The test now uses a newer name.
 

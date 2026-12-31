@@ -363,12 +363,12 @@ def cancels(text: str, entries: list[dict[str, Any]]) -> list[tuple[str, str]]:
     """What a sentence takes back: ("start", driver) for a penalty, ("race", driver) for an absence. Each part of the sentence is read alone.
 
     This is read generously: a fact that is wrongly dropped is only a missing one."""
-    if re.search(ASKING, text) or re.search(STANDS, text) or re.search(SERIES, text):
+    if re.search(ASKING, text) or re.search(STANDS, text) or re.search(rf"\b(?:not|never|won't be|isn't|wasn't|cannot be) (?:be |been )?(?:{GONE})\b", text) or re.search(SERIES, text):
         return []
     out = []
     for piece in re.split(r"[,;] | (?:as|while|but) ", text):
         topics = [t for t, pattern in (("start", FREE), ("race", FIT + r"|\bcleared\b")) if re.search(pattern, piece)]
-        if topics and not re.search(UNSURE, piece):
+        if topics and not re.search(UNSURE, re.sub(r"\b(after|following) (\w+ )?(protest|challenge|request|bid)\b", "", piece)):
             head = re.split(CAUSE, piece, maxsplit=1)[0]  # "for impeding Piastri" takes nothing back from Piastri
             out += [(t, d) for t in topics for _, d in people(head, entries) or people(piece, entries) or people(text, entries)]
     return out

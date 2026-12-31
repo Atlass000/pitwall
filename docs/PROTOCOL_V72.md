@@ -208,7 +208,7 @@ A scaled chance was considered and left out. The page would then show a retireme
 | 2023-2026 | `before_weekend` | 1.6185 | 1.6219 | -0.0034 (-0.0124 to +0.0050) | -0.150 (-0.350 to +0.016) | -0.0016 (-0.0038 to +0.0004) |
 | 2023-2026 | `after_practice` | 1.5286 | 1.5392 | -0.0105 (-0.0195 to -0.0014) | -0.625 (-1.014 to -0.292) | -0.0025 (-0.0045 to -0.0006) |
 | 2023-2026 | `after_qualifying` | 1.1637 | 1.1793 | -0.0156 (-0.0277 to -0.0041) | -0.244 (-0.482 to -0.048) | -0.0040 (-0.0063 to -0.0019) |
-| 2023-2026 | `on_the_grid` | 1.1541 | 1.1640 | -0.0100 (-0.0242 to +0.0043) | -0.324 (-0.588 to -0.103) | -0.0043 (-0.0066 to -0.0022) |
+| 2023-2026 | `on_the_grid` | 1.1541 | 1.1640 | -0.0100 (-0.0242 to +0.0043) | -0.324 (-0.588 to -0.103) | -0.0044 (-0.0066 to -0.0022) |
 
 - **On 2014 to 2022 the winner is forecast no better than before.** The log loss is slightly higher at three of the four stages, and every interval contains zero. The clear gain of 2004 to 2013 did not repeat there. In 2023 to 2026 it is lower at all stages, and the interval is below zero after practice and after qualifying.
 - **Rule 3:** no interval lies above zero on 2014 to 2022, so the new version is used. All four stages still beat their baseline there. Before the weekend in 2023 to 2026 they still do not.
