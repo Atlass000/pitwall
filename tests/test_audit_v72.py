@@ -20,10 +20,10 @@ START = datetime(2027, 3, 14, 15, tzinfo=timezone.utc)
 at = lambda text: datetime.fromisoformat(text).replace(tzinfo=timezone.utc)
 
 
-def usable(title):
-    feed = news.Feed("x", "X", "https://x.example/f", "reported", True, "")
-    item = news.item(feed, title, "https://x.example/a", at("2027-03-13T18:00"), at("2027-03-13T19:00"))
-    return [(f["kind"], f["driver_id"], f["places"]) for f in news.judge([item], BAHRAIN, ENTRIES, {}) if f["usable"]]
+def usable(title, sources=1):
+    """`sources` papers have the same title. Since the audit one report alone takes nobody out of a race (H1)."""
+    items = [news.item(news.Feed("x", f"X{k}", "https://x.example/f", "reported", True, ""), title, f"https://x.example/{k}", at("2027-03-13T18:00"), at("2027-03-13T19:00")) for k in range(sources)]
+    return [(f["kind"], f["driver_id"], f["places"]) for f in news.judge(items, BAHRAIN, ENTRIES, {}) if f["usable"]]
 
 
 @pytest.mark.parametrize("title, fact", [
@@ -33,7 +33,7 @@ def usable(title):
     ("Sainz will not race in Bahrain, Williams confirms", ("not_racing", "carlos-sainz-jr", None)),
 ])
 def test_fresh_headlines_that_state_a_fact(title, fact):
-    assert usable(title) == [fact]
+    assert usable(title, 2) == [fact] and (usable(title) == [fact]) == (fact[0] != "not_racing")
 
 
 @pytest.mark.parametrize("title", [
@@ -43,7 +43,7 @@ def test_fresh_headlines_that_state_a_fact(title, fact):
     "Russell out of Bahrain FP1 after hydraulic leak", "Hamilton to start from pit lane if Ferrari change gearbox",
 ])
 def test_fresh_headlines_that_state_no_fact(title):
-    assert usable(title) == []
+    assert usable(title) == [] == usable(title, 2)
 
 
 @pytest.mark.parametrize("link", ["javascript:alert(1)", "http://www.fia.com/a", "https://www.fia.com.evil.example/", "https://u:p@www.fia.com/a", "https://www.fia.com@evil.example/", "https://fia.com:8443/a", "//evil.example"])
