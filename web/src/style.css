@@ -138,6 +138,17 @@ td button.code:focus-visible { outline: 2px solid var(--alert); }
 .offline { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 10px 26px; background: #4a3a1e; color: #ffe6a6; }
 .plan { align-items: center; }
 
+/* Next race */
+.badge { display: inline-block; font-size: .82rem; font-weight: 560; border: 1px solid var(--soft); border-radius: 4px; padding: 0 7px; white-space: nowrap; } .badge.sure { background: var(--ink); color: var(--ground); border-color: var(--ink); } .badge.broken { border-color: #ffb3a8; color: #ffb3a8; }
+.warn { max-width: none; padding: 9px 12px; background: #4a3a1e; color: #ffe6a6; border-radius: 5px; }
+.stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; font-size: .9rem; }
+.stages li { position: relative; padding-top: 24px; } .stages li::before { content: ''; position: absolute; top: 2px; left: 0; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--soft); } .stages li::after { content: ''; position: absolute; top: 8px; left: 20px; right: -8px; height: 2px; background: var(--line); } .stages li:last-child::after { display: none; }
+.stages .passed::before { background: var(--soft); } .stages .now::before { background: var(--ink); border-color: var(--ink); box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--ink); } .stages .passed::after { background: var(--soft); }
+.stages .now::after { left: 26px; }
+.news, .plain { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; font-size: .92rem; } .plain { gap: 6px; list-style: disc; padding-left: 18px; } .news li { display: grid; gap: 2px; min-width: 0; } .news li + li { border-top: 1px solid var(--line); padding-top: 12px; } .news h3, .news p, .plain li { overflow-wrap: anywhere; }
+.next-head .facts b { font-size: 1.2rem; } td.wrap { white-space: normal; min-width: 26ch; } .only { display: none; }
+.stick th:first-child, .stick td:first-child { position: sticky; left: 0; background: var(--panel); }
+
 /* Panels side by side. Each part takes its share of the wall, and the bars between them move the shares. */
 .multi { display: grid; gap: 12px; }
 .wall { display: flex; height: max(540px, calc(100vh - 214px)); min-width: 0; } .part { display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: var(--left) 1 0; } .part:last-child { flex-grow: var(--right); }
@@ -159,6 +170,7 @@ td button.code:focus-visible { outline: 2px solid var(--alert); }
   .top, .sub, main, footer.note { padding-left: 14px; padding-right: 14px; }
   .panel { padding: 13px 12px; } .hide { display: none; } .prob { min-width: 88px; } td, th { padding-left: 5px; padding-right: 5px; }
   .clock { grid-template: "no state" auto "line line" auto "controls controls" auto "zoom zoom" auto "said said" auto / max-content minmax(0, 1fr); gap: 4px 12px; padding: 12px; } .clock .status { align-self: center; max-width: none; } .lapno { font-size: 2rem; min-width: 0; }
+  .only { display: inline; } .stages { grid-template-columns: minmax(0, 1fr); } .stages li { padding: 0 0 0 28px; } .stages li::after { top: 24px; bottom: -10px; left: 6px; right: auto; width: 2px; height: auto; } .stages .now::after { left: 6px; top: 26px; }
   .controls, .keys { width: 100%; } .extra .jump { flex-wrap: wrap; } #jump { flex: 1 1 200px; max-width: none; } .slot .tags { gap: 8px; } .slot .tag { font-size: .76rem; } .show { display: inline-block; margin-left: auto; } .extra, .zoom { display: none; } .clock.more .extra, .clock.more .zoom { display: flex; } .zoom { padding-top: 6px; } .zoom button { width: 40px; height: 36px; } .play { min-width: 82px; } .play.end svg { display: none; } .play.end { padding: 0 9px; } .speed select { max-width: 104px; padding: 6px; }
   .help dl { grid-template-columns: 1fr; } .help dl div { grid-template-columns: 130px 1fr; } .offline { padding: 10px 14px; }
 }
