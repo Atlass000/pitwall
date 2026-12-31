@@ -48,6 +48,22 @@ def lost():
     return set(pd.read_parquet(manifest).url) - {i.record["url"] for i in archive.items(RAW)} if manifest.exists() else set()
 
 
+def pending_build():
+    """A completed download can outlive an interrupted or deferred database build."""
+    import duckdb
+
+    db = STORE / "pitwall.duckdb"
+    cached = {item.record["url"]: item.record["sha256"] for item in archive.items(RAW)}
+    if not db.exists():
+        return bool(cached)
+    # Check the live database. Parquet may have advanced before a failed database swap.
+    with duckdb.connect(str(db), read_only=True) as con:
+        built = dict(con.execute("SELECT url, sha256 FROM manifest").fetchall())
+    if built.keys() - cached.keys():
+        raise SystemExit("The database uses missing downloads. Restore the raw archive before rebuilding.")
+    return cached != built
+
+
 @contextmanager
 def only_one():
     """Two collectors at once would break the rate limit. The system frees this lock when the program ends, however it ends."""
@@ -273,7 +289,14 @@ def work(a):
     print("\n".join(plan.describe(todo)), flush=True)
     if any(j.group == plan.CALENDAR for j in todo):
         print("  Races held since then are added to the plan once the calendar has been read.")
-    if a.plan or not todo:
+    if a.plan:
+        return 0
+    if not todo:
+        if not a.no_build and (a.run or high or a.sessions or a.intervals):
+            with only_one():
+                if pending_build():
+                    print("Indexing previously downloaded answers. No new requests are needed.")
+                    rebuild()
         return 0
     cost = plan.cost(todo)
     if not room(cost) or not agreed(cost, a.yes):

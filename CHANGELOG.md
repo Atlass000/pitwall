@@ -1,5 +1,8 @@
 # Changelog
 
+## 7.1.2, 31 December 2026
+- Fixed: when a telemetry download had ended but the database was not built, the next run said there was nothing left and the answers stayed out of the database. They are now added without a new request. Found and fixed by the owner with Codex.
+
 ## 7.1.1, 31 December 2026
 - Fixed: SETUP.cmd opened from inside the ZIP file now stops with an explanation. On the owner's computer Windows removed files from that temporary folder during setup, and 23 tests then failed.
 - Fixed: one test needed a right that ordinary Windows users do not have.
