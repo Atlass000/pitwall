@@ -547,7 +547,7 @@ def local_feeds() -> tuple[news.Feed, ...]:
 
 def collect(season: int, rd: int, *, now: datetime | None = None, client: Client | None = None, also: tuple[str, ...] = (), feeds: tuple[news.Feed, ...] | None = None, say: Callable[[str], None] = print) -> State:
     """Ask every source, merge with what is stored, write state.json in one step and return it."""
-    race = planned(season, rd) | dict(season=season, jolpica_round=rd)
+    race: State = planned(season, rd) | dict(season=season, jolpica_round=rd)
     now, old, base, notes = (now or datetime.now(timezone.utc)).astimezone(timezone.utc), load(season, rd), calendar(season), list[str]()
     entries = [dict(e) for e in base["entries"]]
     desk = Desk(now, old, client, say, notes)
