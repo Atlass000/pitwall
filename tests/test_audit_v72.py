@@ -108,7 +108,7 @@ def test_no_lock_from_the_start_on(folder):
 
 def test_a_release_with_a_wrong_checksum_or_from_elsewhere_is_refused(tmp_path, monkeypatch):
     def offer(digest, url):
-        release = dict(tag_name="v1", assets=[dict(name="f1db-csv.zip", digest="sha256:" + digest, browser_download_url=url)])
+        release = dict(tag_name="v9999.1.0", assets=[dict(name="f1db-csv.zip", digest="sha256:" + digest, browser_download_url=url)])
         monkeypatch.setattr(history, "fetch", lambda u, most: json.dumps(release).encode() if u == history.LATEST else b"INVENTED")
         with pytest.raises(ValueError, match="checksum"):
             history.newest(tmp_path / "x.zip")

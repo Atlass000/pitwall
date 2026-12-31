@@ -142,3 +142,76 @@ The headlines under H2 and some under H1 and M1 were written later, after readin
 - A whole race at real speed. The full test suite was not run.
 
 `tests/test_audit_v72.py` holds 32 tests of what is right today. The findings had no tests, because those would fail. Those of the findings marked as fixed are in `tests/test_weekend.py`. One test here was changed with H1: an absence needs two reports now.
+
+# Second round
+
+Done on 31 December 2026 on the joined version, commit 042a514. Every point was repeated by running it, not by reading. No product code was changed.
+
+**Short answer.** No headline took a driver out or moved him wrongly any more. One thing went wrong in the joining: **the repair of the page is not in version 7.2.**
+
+## What is open, worst first
+
+**S1, high. The repaired page was never merged.** Commit 47392c7 on `v72/page` is not part of 042a514. `git merge-base --is-ancestor 47392c7 HEAD` says no, and nothing in `web/src` differs from the first round. The built page in `web/dist` therefore has the old text too. Still open because of that:
+- M6: the page shows the scores of 2014 to 2022 only.
+- M5: the page does not say that it shows a lock, and says nothing at the top while a race is running without a lock.
+- L3: the page still says "a later change would show" without the limits.
+
+Commit 47392c7 was built apart from the project and tried against the same server. It repairs all three.
+
+**S2, low. Two follow-up titles are read wrongly.** They came after "Norris handed five-place grid penalty for Bahrain Grand Prix".
+- "Norris has grid penalty wiped after McLaren protest" leaves the penalty counted.
+- "Norris penalty not reversed, FIA confirms" drops it, although it stands.
+
+**S3, low. The rules now find little.** See the recall below. An absence needs a second source, and the default setting has only one, the FIA. An official title is enough alone.
+
+**S4, low. One number in the plan is rounded differently.** `docs/PROTOCOL_V72.md` gives the top-ten Brier change on the grid for 2023 to 2026 as -0.0043. The report rounds to -0.0044. The repair of the ties moved it by a hair.
+
+**S5, repaired here. A test of this audit failed** on the joined version. `newest` now looks at the name of the release before the checksum, and the test used the name "v1". The test now uses a newer name.
+
+## Headlines
+
+The 40 new headlines were written before the new `news.py` was opened. 17 hold a fact. About half are hard. "Two reports" means that a second source has the same title.
+
+| Headlines | Right | Wrong | Missed | Precision | Recall |
+|---|---|---|---|---|---|
+| First 64, one report | 8 | 0 | 13 | 1.00 | 0.38 |
+| First 64, two reports or official | 14 | 0 | 7 | 1.00 | 0.67 |
+| New 40, one report | 8 | 0 | 9 | 1.00 | 0.47 |
+| New 40, two reports or official | 12 | 0 | 5 | 1.00 | 0.71 |
+
+The first 64 were known when the rules were changed, so only the new 40 are a fresh test. With 8 and 12 found facts the precision is not certain. The new titles hold relatives, a physio, a gala dinner, a poster, a horse and a virtual race. None took a driver out, not even as an official title or from two sources.
+
+Examples of missed facts: "Illness forces Lindblad out of Bahrain Grand Prix", "Leclerc's Ferrari to start Bahrain Grand Prix from pit lane after rebuild", "Stewards uphold Russell's five-place grid penalty for Bahrain".
+
+## Each high and medium finding again
+
+| Finding | Result |
+|---|---|
+| H1 | Repaired. All seven titles give nothing, also from two sources and as official |
+| H2 | Repaired for all ten titles and for a driver who is fit again. Of 12 new follow-ups 10 were right, see S2 |
+| M1 | Repaired. All six titles give nothing |
+| M2 | Repaired. All five bad values were tried again. The run ends, the other sources stay and `state.json` is written. A Jolpica time "TBC" and an OpenF1 row dated "soon" are skipped, and the source still counts as read |
+| M3 | Repaired. A feed of 1.9 MB takes 0.02 seconds |
+| M4 | Repaired. An older name is refused. With a newer name the same file is refused too, because 10 races lack results |
+| M5 | Repaired in the API, open on the page, see S1 |
+| M6 | Repaired in the forecast, which names the stages and numbers. Open in the table of the page, see S1 |
+
+L1 is repaired: rain of 300%, 900 degrees, place -1 and double rows no longer pass. L2, L4, L6 and L7 were not repeated.
+
+## A race that has started
+
+Tried with invented weekends on the real server, at 390 and 1440 pixels: running and over, with a lock, without one, and with a damaged chain.
+
+| Case | API | Page in 7.2 | Page of 47392c7 |
+|---|---|---|---|
+| Lock exists | the lock, unchanged, although the weekend was read again later | consistent | consistent, names the checksum |
+| No lock | calculated now, says that it proves nothing | consistent when over. When running, only the note at the bottom says it | consistent, says it at the top |
+| Damaged chain | does not use the lock, and says so | consistent | consistent |
+
+The contradiction of the first round is gone. There were no console errors and no sideways scrolling.
+
+## Ties and amendment
+
+The report agrees with `docs/PROTOCOL_V72.md` in everything compared, except S4: the development choice of `finishers`, new and `first` scores with intervals at all stages, the comparisons with the baseline and the V6 blend, the highest bins, rounds 1 to 3, and the four numbers of the tie repair. The scores of 2014 to 2022 did not change through that repair. The seven changed rows are the seven that the first round found.
+
+The amended model itself was not written again from nothing. Only its stored numbers were compared.
