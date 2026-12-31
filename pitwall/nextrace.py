@@ -607,9 +607,11 @@ def finished(state: dict[str, Any], cut: datetime) -> dict[str, list[dict[str, A
     return {n: listed(rows) for n, rows in results.items() if listed(rows) and n not in dropped and n in (*TIMED, "qualifying") and over(n) and before(n)}
 
 
-def news(state: dict[str, Any], entries: list[dict[str, Any]], grid_known: bool, cut: datetime) -> tuple[list[dict[str, Any]], dict[str, float | None], list[dict[str, Any]], list[dict[str, Any]]]:
-    """The entry list after the news, the known moves on the grid, and for each fact what it did or why it did nothing."""
-    entries, used, ignored = list(entries), [], []
+def news(state: dict[str, Any], entries: list[dict[str, Any]], grid_known: bool, cut: datetime) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, float | None], list[dict[str, Any]], list[dict[str, Any]]]:
+    """The entry list without and with the news, the known moves on the grid, and for each fact what it did or why it did nothing.
+
+    The entry list of the weekend already holds a stand-in. If the fact says whom he `replaces`, the forecast without news gets that driver back."""
+    before, entries, used, ignored = list(entries), list(entries), [], []
     moves: dict[str, float | None] = {}
     facts: list[dict[str, Any]] = []
     open_seats: list[dict[str, Any]] = []
@@ -633,8 +635,16 @@ def news(state: dict[str, Any], entries: list[dict[str, Any]], grid_known: bool,
         if (kind, d) in done:
             why = "another report about the same car is already counted"
         elif kind == "substitution":
-            if here:
+            out = str(f.get("replaces") or "")
+            gone = next((e for e in entries if e["driver_id"] == out), None)
+            if here and out and not gone:
+                before = [dict(driver_id=out, constructor_id=e["constructor_id"]) if e["driver_id"] == d else e for e in before]
+                effect = f"drives instead of {out}"
+            elif here:
                 effect = "races for this team, already in the entry list"
+            elif gone:
+                entries = [dict(driver_id=d, constructor_id=e["constructor_id"], new=True) if e is gone else e for e in entries]
+                effect = f"drives instead of {out}"
             elif not f.get("constructor_id"):
                 why = "it does not say for which team"
             else:
@@ -667,7 +677,7 @@ def news(state: dict[str, Any], entries: list[dict[str, Any]], grid_known: bool,
         else:
             done.add((kind, d))
             used.append(dict(fact_id=f.get("id"), driver_id=d, effect=effect))
-    return entries, moves, used, ignored
+    return before, entries, moves, used, ignored
 
 
 def field(state: dict[str, Any], entries: list[dict[str, Any]], form: Form, sessions: dict[str, list[dict[str, Any]]], grid: list[dict[str, Any]] | None) -> tuple[pd.DataFrame, int]:
@@ -750,7 +760,7 @@ def forecast(state: dict[str, Any], now: datetime, draws: int = DRAWS) -> dict[s
     if grid and len({x.get("driver_id") for x in grid} & set(seen)) < len(seen) / 2:
         missing.append("The published grid does not fit the entry list, so it is not used.")
         grid = []
-    with_news, moves, used, ignored = news(state, entries, bool(grid), cut)
+    entries, with_news, moves, used, ignored = news(state, entries, bool(grid), cut)
     if len(with_news) < 3:
         raise InputError("Fewer than three cars are left in the entry list, so there is nothing to forecast.")
 
@@ -784,7 +794,7 @@ def gaps(state: dict[str, Any], d: pd.DataFrame, form: Form, past: pd.DataFrame,
     out = []
     absent = state["round"] - 1 - int((past.year == state["season"]).sum())
     if absent > 0:
-        out.append(f"The history has no result of {absent} earlier race{'s' if absent > 1 else ''} of this season, so form and points are older than they could be.")
+        out.append(f"The history has no result of {absent} earlier race{'s' if absent > 1 else ''} of this season. Form and points end before {'them' if absent > 1 else 'it'}.")
     for s in listed(state.get("sessions")):
         n, label = s.get("name"), str(s.get("name")).replace("_", " ")
         if s.get("state") == "cancelled":

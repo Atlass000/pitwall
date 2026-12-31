@@ -81,7 +81,7 @@ Where a stage has several baselines, the one with the best log loss on 2004 to 2
 | `grid_penalty` | the car drops by the stated number of places in every drawn grid. Once the official grid is known the fact changes nothing, because the grid already contains it |
 | `pit_lane_start` | the car starts behind all others, also when the official grid is known |
 | `not_racing` | the car leaves the entry list |
-| `substitution` | changes the entry list, see `pitwall/nextrace.py` |
+| `substitution` | the stand-in takes the seat, or already has it in the entry list. If the fact says whom he replaces, the forecast without news gets that driver back |
 | `power_unit`, `upgrade`, `other` | none. The reason is stated |
 
 A fact counts only if it is usable and was published at or before the time of the forecast. Each forecast is also made without news, with the same random draws.

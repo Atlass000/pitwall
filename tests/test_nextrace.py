@@ -104,14 +104,14 @@ def test_news_has_defined_effects_and_every_other_fact_a_reason():
                         fact("substitution", "invented-driver", 6, constructor_id="williams"), fact("substitution", "another-driver", 7, constructor_id="ferrari"), fact("grid_penalty", "nobody", 8, places=5), fact("grid_penalty", "esteban-ocon", 9),
                         fact("grid_penalty", "pierre-gasly", 10, places=5, usable=False, why_not="two drivers are named"), fact("pit_lane_start", "oliver-bearman", 11), fact("grid_penalty", "oliver-bearman", 12, places=10), fact("pit_lane_start", "kimi-antonelli", 13, published_utc=None),
                         fact("not_racing", "kimi-antonelli", 14, published_utc=nextrace.stamp(at(-19))), fact("made_up_kind", "kimi-antonelli", 15), fact("not_racing", None, 16)])
-    cars, moves, used, ignored = nextrace.news(s, s["entries"], False, at(-20))
-    assert moves == {"lando-norris": 3., "oliver-bearman": None}
+    before, cars, moves, used, ignored = nextrace.news(s, s["entries"], False, at(-20))
+    assert before == s["entries"] and moves == {"lando-norris": 3., "oliver-bearman": None}
     assert {c["driver_id"] for c in cars} == {d for d, _ in CARS} - {"carlos-sainz-jr"} | {"invented-driver"}
     assert [u["fact_id"] for u in used] == ["f5", "f6", "f11", "f2"]
     assert len(used) + len(ignored) == len(s["facts"]) and all(i["why"] for i in ignored)
     why = {i["fact_id"]: i["why"] for i in ignored}
     assert "after the time" in why["f14"] and why["f10"] == "two drivers are named" and "already counted" in why["f1"] and "whose seat" in why["f7"]
-    _, moves, _, ignored = nextrace.news(s, s["entries"], True, at(-20))
+    _, _, moves, _, ignored = nextrace.news(s, s["entries"], True, at(-20))
     assert moves == {"oliver-bearman": None} and any("already contains" in i["why"] for i in ignored)
 
 
@@ -315,6 +315,20 @@ def test_a_substitute_takes_the_seat():
     adds_up(f)
     assert "lando-norris" not in a and a["invented-reserve"]["name"] == "Invented Reserve" and a["invented-reserve"]["without_news"]["win"] == 0 and a["invented-reserve"]["team"] == "McLaren"
     assert any("Invented Reserve has no race" in m for m in f["missing"])
+
+
+@built
+def test_a_stand_in_who_is_already_in_the_entry_list():
+    """This is how the weekend file says it: the list holds the stand-in and the fact names the driver he replaces."""
+    plain = nextrace.forecast(invented(), at(-99), **FEW)
+    s = invented(facts=[fact("substitution", "yuki-tsunoda", 1, constructor_id="mclaren", replaces="lando-norris", published_utc=nextrace.stamp(at(-110)))])
+    old = nextrace.forecast(s, at(-99), **FEW)  # a list from before the news
+    s["entries"][0] = dict(driver_id="yuki-tsunoda", constructor_id="mclaren")
+    f = nextrace.forecast(s, at(-99), **FEW)
+    adds_up(f)
+    assert f["used"] == [dict(fact_id="f1", driver_id="yuki-tsunoda", effect="drives instead of lando-norris")] == old["used"]
+    assert by(f)["yuki-tsunoda"]["win"] == by(old)["yuki-tsunoda"]["win"] and by(f)["yuki-tsunoda"]["without_news"]["win"] == 0
+    assert by(f)["george-russell"]["without_news"]["win"] == by(plain)["george-russell"]["win"] < by(f)["george-russell"]["win"]
 
 
 @built
