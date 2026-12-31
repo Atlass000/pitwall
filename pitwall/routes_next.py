@@ -63,7 +63,7 @@ def answer(season: int, rd: int) -> dict[str, Any]:
                 f["made_utc"] = nextrace.stamp(now)
                 notes.append("The race has started and no valid lock from before the start exists. This forecast was calculated after the start, from what was public before it. It proves nothing about the model.")
         except InputError as e:
-            notes.append(f"There is no forecast. {e}")
+            notes.append(f"There is no forecast. {e.text}")
     else:
         notes.append("There is no forecast, because the history is not built.")
     chain, bad = nextrace.locks(season, rd)

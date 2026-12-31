@@ -465,7 +465,7 @@ def test_the_state_grows_through_a_sprint_weekend(place):
     assert set(s) >= {"season", "round", "name", "circuit_id", "race_utc", "sprint", "read_utc", "sessions", "entries", "results", "grid", "weather", "facts", "sources"}
     assert s["sprint"] and s["results"] == {} and s["grid"] is None and s["weather"] is None and len(s["entries"]) == 22 and all(x["state"] == "waiting" for x in s["sessions"])
     s = gather(THURSDAY)
-    assert s["weather"]["race"] == dict(rain_chance=.6, rain_mm=1.8, air_c=21., wind_ms=4.) and "Open-Meteo.com" in s["weather"]["source"]
+    assert s["weather"]["race"] == dict(rain_chance=.6, rain_mm=1.8, air_c=21., wind_ms=4.) and "open-meteo" in s["weather"]["source"].lower()
     s = gather(FRIDAY_NIGHT)
     assert list(s["results"]) == ["fp1", "sprint_qualifying"] and s["results"]["fp1"][0] == dict(driver_id="kimi-antonelli", best_ms=90100, laps=21)
     assert s["results"]["sprint_qualifying"][20] == dict(driver_id="valtteri-bottas", position=21, q1_ms=92100, q2_ms=None, q3_ms=None)

@@ -28,7 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from ..checks import deny
-from ..config import LOCAL, InputError
+from ..config import LOCAL, InputError, inside
 from ..telemetry.raw import when
 from . import openf1
 from .race import DELAY, WAIT, Race
@@ -262,7 +262,7 @@ async def begin(start: Start, begun: float | None = None, record: str | None = N
     part.replace(note)
     for file in sorted(folder().glob("*.jsonl"), key=lambda f: f.stat().st_mtime)[:-FILES]:
         file.unlink(missing_ok=True)
-    return Hub(source, model, folder() / record)
+    return Hub(source, model, inside(folder(), record))
 
 
 async def change(start: Start | None, **more: Any) -> None:

@@ -40,6 +40,15 @@ class InputError(ValueError):
         self.text = text  # pages show this sentence and nothing else of the exception
 
 
+def inside(root: Path, name: str) -> Path:
+    """The path of a name below root. A name that leads out of it is refused, wherever the name came from."""
+    base = os.path.normpath(root)
+    full = os.path.normpath(os.path.join(base, name))
+    if not full.startswith(base + os.sep):
+        raise InputError("This name leads out of its folder.")
+    return Path(full)
+
+
 # What a model file may name. A pickle can name anything Python can import, and opening it runs that. Whatever is not listed here is refused, even when the
 # checksum is right: a checksum shows that a file is unchanged, not that it can be trusted. A new kind of model needs a line here before it can be saved.
 SAFE = {

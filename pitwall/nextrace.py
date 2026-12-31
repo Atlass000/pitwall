@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 from . import history
-from .config import LOCAL, REPORTS, InputError
+from .config import LOCAL, REPORTS, InputError, inside
 from .forecast import DEV, SEEN, TEST, WINDOW, Order, favourite
 from .history import best_gap, table
 from .predict import fill_to, paired, softmax
@@ -894,7 +894,7 @@ def gaps(state: dict[str, Any], d: pd.DataFrame, form: Form, past: pd.DataFrame,
 
 # ---------------------------------------------------------------- calendar and files
 def folder(season: int, rd: int) -> Path:
-    return FOLDER / f"{season}-{rd:02}"
+    return inside(FOLDER, f"{season}-{rd:02}")
 
 
 def read_json(file: Path) -> Any:
@@ -938,7 +938,7 @@ def next_race(now: datetime) -> dict[str, Any] | None:
 
 def planned(season: int, rd: int) -> tuple[dict[str, Any], dict[str, Any]] | None:
     """The season file and its row for this race, untouched by what a weekend file says."""
-    file = SEASONS / f"season_{season}.json"
+    file = inside(SEASONS, f"season_{season}.json")
     s = read_json(file) if file.exists() else {}
     row = next((r for r in listed(s.get("races")) if r.get("round") == rd), None)
     return (s, row) if row else None

@@ -130,8 +130,14 @@ def test_an_overflow_in_half_precision_repeats_the_step():
         t = train.Trainer(model, "cpu", races=2, steps=10)
         t.scaler = torch.amp.GradScaler("cpu", init_scale=scale, backoff_factor=2. ** -20)
         t.net.eval()  # without dropout, which would draw other numbers in the repeated step
+        flat = lambda pick: torch.cat([pick(p).detach().ravel().clone() for p in t.net.parameters()])
+        before, rate = flat(lambda p: p), t.sched.get_last_lr()[0]
         loss, norm = t.update(races)
         assert np.isfinite(loss) and np.isfinite(norm) and t.sched.last_epoch == 1
-        ends.append((t.repeated, torch.cat([p.detach().ravel() for p in t.net.parameters()])))
+        ends.append((t.repeated, flat(lambda p: p) - before, flat(lambda p: torch.zeros_like(p) if p.grad is None else p.grad)))
     assert ends[0][0] == 0 and ends[1][0] > 0
-    assert torch.allclose(ends[0][1], ends[1][1], atol=1e-6)
+    # Adam divides by the size of the gradient. Where that is only rounding, near 1e-10, the step is rounding too and differs between processors.
+    real = ends[0][2].abs() > 1e-6
+    assert real.float().mean() > .9
+    assert (ends[1][1][real].abs() > rate / 2).all()  # the step was taken, not left out
+    assert torch.allclose(ends[0][1][real], ends[1][1][real], rtol=0, atol=1e-6)

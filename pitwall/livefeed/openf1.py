@@ -285,7 +285,7 @@ class OpenF1:
             await ws.send(hello(self.token))
             code = (await reply(2))[1]
             if code:
-                self.token = ""  # perhaps it ended early, so the next try asks for a new one
+                self.token = ""  # nosec B105 empty, not a password. Perhaps it ended early, so the next try asks for a new one
                 if code in (4, 5) and self.reconnects > 5:
                     raise Refused(f"The live feed of OpenF1 refuses this account (code {code}).")
                 raise ConnectionError(f"The live feed of OpenF1 said no (code {code}).")

@@ -505,7 +505,7 @@ def test_live_access_is_off_without_a_good_file(web, tmp_path):
 def test_secrets_never_leave_over_an_open_line():
     with pytest.raises(openf1.Refused):
         openf1.ask("http://api.openf1.org/token", form=b"x")
-    assert openf1.API.startswith("https://api.openf1.org") and openf1.STREAM.startswith("wss://mqtt.openf1.org:")
+    assert openf1.API == "https://api.openf1.org" and openf1.STREAM.startswith("wss://mqtt.openf1.org:")
 
     class Elsewhere(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -572,3 +572,11 @@ def audit(args):
 if __name__ == "__main__":
     import sys
     audit(sys.argv[1:])
+
+
+def test_a_name_cannot_lead_out_of_its_folder(tmp_path):
+    from pitwall.config import InputError, inside
+    assert inside(tmp_path, "2027-01") == tmp_path / "2027-01"
+    for name in ("../x", "a/../../x", "/etc/passwd", "", "."):
+        with pytest.raises(InputError):
+            inside(tmp_path, name)
