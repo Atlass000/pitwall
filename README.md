@@ -31,6 +31,8 @@ The gain is not all due to the network. A linear model with the same inputs did 
 
 2025 and 2026 are used test seasons, so everything new on them is development work. The next clean test is 2027. What was checked, by whom and with which grade is in the [acceptance matrix](ACCEPTANCE_MATRIX.md) and the [audit](docs/AUDIT_V7.md).
 
+**New in version 7.2: the next race and the race day.** The page *Next race* forecasts a race that has not happened, from form, practice, qualifying, the grid and dated news. On 182 races from 2014 to 2022 it beat a simple rule at every stage: the championship order before the weekend by 0.205 in log loss (0.09 to 0.33), the qualifying order after qualifying by 0.200. These seasons were used before, so 2027 has to confirm it. In the first three rounds of a season it was not better, and the effect of news has never been scored ([plan and results](docs/PROTOCOL_V72.md), [news](docs/NEWS.md)). The page *Live* follows a race lap by lap. It has run on recordings only, never on a real live feed ([live](docs/LIVE.md)).
+
 **Before the start.** A second study used [F1DB](https://github.com/f1db/f1db) results since 1950, and a [plan written before scoring](docs/PROTOCOL_V6.md). On 182 races from 2014 to 2022, never used before, the winner forecast scored 1.301 against 1.515 for grid position alone: −0.214 (−0.356 to −0.091). Most of that gain comes from 13 races won from sixth or lower. Against a harder baseline that also knows recent form, the gain is −0.071 (−0.128 to −0.018). An [independent audit](docs/AUDIT_V6.md) rebuilt these scores and lists what it found wrong. On those seasons the title simulation only tied a one-line points-gap rule by Brier score, so the simple rule stayed the default. A later study on 46 unused seasons favours the simulation, see the table above.
 
 Several other models lost to simple rules. They are listed in the [validation report](docs/VALIDATION_REPORT.md) and on the Model results page.
@@ -49,7 +51,9 @@ Copy your earlier `local` folder into the project first if you have one. `UPDATE
 
 ```
 python -m pitwall.etl        raw downloads to Parquet and DuckDB
-python -m pitwall.history    results since 1950, add --download the first time
+python -m pitwall.history    results since 1950, add --download the first time, --newest for a newer release
+python -m pitwall.weekend    what is publicly known about the next race
+python -m pitwall.nextrace study    forecasts before a race at four stages
 python -m pitwall.forecast test    pre-race winner, retirement and title study, 5 minutes. Needs: pip install -e .[study]
 python -m pitwall.tyres      tyre wear by age, two minutes
 python -m pitwall.sim.study    race simulator and pit agent of version 6, about an hour

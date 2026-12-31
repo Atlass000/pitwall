@@ -15,3 +15,6 @@
 | 2026-12-29 | Turkish messages stay | The Codex copy removed them. The owner's working language is Turkish | Take the change |
 | 2026-12-30 | Version 7.1 goes to GitHub as a pull request, merged by the owner | The owner asked for the upload on 29 December | Push to main |
 | 2026-12-31 | The code gets the MIT licence | The owner chose it. Data and derived models keep the terms of their sources | Apache 2.0, no licence |
+| 2026-12-31 | Retirement is drawn together with the result in the forecast before a race | The page showed 99% for points and 9% for retiring on one car. Coherence decided, not a score. The loss did not get worse on 2014 to 2022 | Keep the better looking number |
+| 2026-12-31 | Only the FIA news feed is on by default | The terms of the other feeds are unclear or forbid storing. The owner can switch them on by name | Read all known feeds |
+| 2026-12-31 | A newer F1DB release is taken by the checksum that GitHub states, after checks of the totals | A fixed release would stop at the end of 2026 | Fix a new checksum by hand after every race |

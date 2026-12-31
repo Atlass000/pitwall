@@ -77,6 +77,10 @@ TESTED means that the author's tests pass. It is not yet an independent check.
 | V71-1 Take LightGBM out of the app | Chief orchestrator | pip-audit finds nothing in requirements/app.txt | Training still uses it |  |
 | V71-2 Correct the last five laps of the forecast | Chief orchestrator | reports/late_race.json | One season of evidence, 2025 and 2026 are used | Clean test on 2027 |
 | V71-3 Checksums for every package, three browser engines, random inputs | Chief orchestrator | GitHub runs of the pull request | WebKit on Windows is not Safari |  |
+| V72-1 Forecast before a race at four stages | Chief orchestrator | reports/nextrace_v72.json | Used seasons only | Score the locks of 2027 |
+| V72-2 Weekend data and news as facts | Chief orchestrator | docs/NEWS.md | Never run against a real provider | First real run on the owner's computer |
+| V72-3 Page Next race | Chief orchestrator | tests/browser_next.py | - |  |
+| V72-4 Race day | Chief orchestrator | docs/LIVE.md | Never run on a real live feed | Needs paid access of the owner |
 | P-1 Audit of the version 6 lap model | physics | Closed forms agree. Motor share of braking too high (0.60 against about 0.40) | Lap model left unchanged | Decide whether to correct the share and republish the lap results |
 | P-2 Four-wheel limits, load transfer, ellipse, slip | physics | All closed-form tests pass | Steady state, no transients, no ride height | None |
 | P-3 Full race with carried states | physics | 10 of 10 runs pass. 78 laps: 6154.5 s and 6252.6 s | Estimated line, assumed heat constants, not validated against real races | Real telemetry and height of Monaco |

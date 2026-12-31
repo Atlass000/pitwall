@@ -6,7 +6,7 @@ Every step ran in Chromium 159 against the real server with the final version 7 
 |---|---|---|---|
 | `tests/browser_monaco.py`, four times | Monaco 2023 to 2026 from the grid to the flag, lap by lap, back to 77, restart, every last lap in the simulator and the strategy, no result shown early | 43 each | passed |
 | The same test on invented races | 90, 100, 150 laps and a race stopped after 51 of 78 | 43, 42, 42, 38 | passed |
-| `tests/browser_check.py` | Every page at 1440 and 390 pixels, no script error, no sideways scrolling | 24 sections | passed |
+| `tests/browser_check.py` | Every page at 1440 and 390 pixels, no script error, no sideways scrolling | 26 sections | passed |
 | `browser_workstation.py timeline,clock` | Zoom, drag, keys, touch, jumps to stops, cautions and new leaders in four races. One clock for all pages. A late answer is never painted | 75 | passed |
 | `browser_workstation.py multi,circuit,sizes,states` | Multiview with saved layouts, 3D circuit, seven window sizes, server gone and back, broken answers, races with missing data | 51 | passed |
 | `browser_workstation.py endurance` | Ten full replays, 200 driver changes, 80 page changes, frame times | 9 | passed |

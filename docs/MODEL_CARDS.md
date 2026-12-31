@@ -59,3 +59,6 @@ The points-gap rule is the default, the season simulation is a candidate. Detail
 
 ### Race networks that were tried
 Fourteen model types on the same races, none in use: [MODEL_COMPARISON_REPORT.md](MODEL_COMPARISON_REPORT.md). Networks from `python -m pitwall.train` stay in `local/train`.
+
+## Forecast before a race, four stages (7.2)
+Linear order models, one for each stage, averaged over drawn grids and drawn retirements. Fitted to the eight seasons before the race when it is asked, so there is no weights file. Inputs: form, team form, pace in practice and qualifying, circuit, grid. Used for races that have not started. Choices on 2004 to 2013, reported on 2014 to 2026, which are used seasons. Weak in the first three rounds. News move the grid or the entry list by fixed rules and are not learned. Details: [PROTOCOL_V72.md](PROTOCOL_V72.md).
