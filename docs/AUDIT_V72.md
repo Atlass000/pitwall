@@ -1,0 +1,126 @@
+# Audit of version 7.2
+
+Done on 31 December 2026 by an auditor who wrote none of the code. Branch `v72/audit`, code of commit 04f599f. No product code was changed. The private store was only read. Retirement inside the draws was left out, because it is being changed elsewhere.
+
+**Short answer.** The scores are right and no leak was found. A recording is never called live. The weak part is the news: some headlines remove a driver who is racing, and most reports of a withdrawn penalty are not understood.
+
+## Findings
+
+### High
+
+**H1. A headline about somebody or something else takes a driver out of the race.** `pitwall/news.py`, `absence`, lines 362 to 373, and `subject`, lines 332 to 338. The rule looks for a family name, then "miss" or "ruled out of", then the race. It does not check that the name is the subject, or what follows the name of the race. Each of these gave a usable `not_racing`:
+
+| Invented headline | Taken out |
+|---|---|
+| Bearman's race engineer to miss Bahrain Grand Prix | Bearman |
+| Lawson's father to miss Bahrain Grand Prix | Lawson |
+| Verstappen's race engineer Lambiase ruled out of Bahrain Grand Prix | Verstappen |
+| Max Verstappen fan ruled out of Bahrain Grand Prix after stadium ban | Verstappen |
+| Russell Crowe ruled out of Bahrain Grand Prix | Russell |
+| Norris to miss Bahrain Grand Prix parade | Norris |
+| Lance Stroll to skip Bahrain drivers' press conference | Stroll |
+
+`nextrace.news` then removes the driver, and `python -m pitwall.weekend` locks that forecast by itself. To repeat it: `news.judge([news.item(feed, title, link, when, read)], race, entries, known)` with a time on the Saturday before the race.
+
+**H2. A withdrawn penalty mostly stays.** `pitwall/news.py`, `CLEAR`, line 265, and `clears`, line 323. First came "Norris handed five-place grid penalty for Bahrain Grand Prix", then a later title. "Rescinded" removed the penalty. These nine did not, and the penalty stayed usable:
+- Norris penalty overturned on appeal
+- Norris penalty reversed
+- Stewards withdraw Norris grid penalty
+- Norris grid penalty withdrawn after new evidence
+- Norris grid penalty removed by stewards
+- Norris grid penalty dropped
+- FIA deletes Norris penalty
+- Norris reinstated to pole after review
+- McLaren wins right of review: Norris keeps front row
+
+"Overturned" is in the list of words, but "appeal" is found first and counts as doubt, so the title clears nothing. The same happens to a driver who is fit again: "Stroll fit to race in Bahrain after all" did not cancel "Stroll to miss Bahrain Grand Prix". The error lasts until the official grid is read, and for an absent driver until the entry list of qualifying is read.
+
+With the default setting only the FIA news feed is read, so H1 and H2 will be rare. They matter as soon as the owner adds a feed.
+
+### Medium
+
+**M1. Other invented facts.** Same file, `penalty` (line 341) and `stand_in` (line 376). Usable, but wrong for this race:
+- "Colapinto five-place grid penalty suspended for 12 months" and "Norris handed suspended five-place grid penalty in Bahrain"
+- "Hadjar given five-place grid penalty for next race"
+- "Perez given five-place grid penalty in Bahrain GP simulator race"
+- "Doohan replaces Gasly in Alpine simulator role ahead of Bahrain"
+- "Verstappen will replace Norris at top of Bahrain drivers' market"
+
+**M2. One bad value stops the whole reading.** `pitwall/weekend.py` lines 191, 198, 235 to 238 and 405, and `pitwall/news.py` line 124. The checks of an answer do not look at dates or at the type of numbers. The program then ends with a Python error. No state is written, the other sources are lost and no lock is made. The contract says that a failed source changes nothing. The old state does stay whole. Repeated with the invented provider of `tests/test_weekend.py`:
+
+| Changed value | Error |
+|---|---|
+| Jolpica date or time "TBC" | ValueError |
+| Jolpica round "x" | ValueError |
+| OpenF1 `date_start` "soon" | ValueError |
+| Open-Meteo rain chance "high" | TypeError |
+| One feed item dated `0001-01-01T00:00:00+14:00` | OverflowError |
+
+**M3. A small feed can hold the program for minutes.** `pitwall/news.py`, `plain`, lines 96 to 102. The time grows with the square of the number of `<` signs, and the title is cleaned before its length is checked. A title of `&lt;` repeated 10,000, 20,000 and 40,000 times took 0.04, 0.18 and 0.86 seconds. The last feed has 160 kB, and 2 MB are allowed. Two million signs given directly to `plain` did not finish in about 100 seconds.
+
+**M4. An older F1DB release can replace a newer one.** `pitwall/history.py`, `newest`, lines 81 to 84. Only the list of races is compared, not the results. F1DB lists races before they are run, and missing results of the newest season pass the check of the totals. A release made without the results of the last ten races of 2026 was accepted: 27,577 result rows replaced 27,797. The text of the function says that the new tables must "hold at least the same races". Races without results pass that.
+
+**M5. After a race the page contradicts itself and forgets the grid.** `pitwall/nextrace.py` line 759, `pitwall/routes_next.py` line 52, `web/src/next.tsx` lines 37 and 41.
+- If the weekend is read again after the start, the grid no longer counts. The forecast falls back from `on_the_grid` to `after_qualifying`. Penalties are gone too, because they are marked as "the official grid already contains it".
+- The forecast is calculated anew and gets the start as its time. So the page says "This forecast was made after the start, so it proves nothing". Lower down it says "The forecast is the one from before the start". Both were seen at 390 and 1440 pixels.
+- The locked forecast, the real one from before the start, is not used for the table.
+
+**M6. The known weakness at the start of a season is told too softly.** `docs/PROTOCOL_V72.md` line 135 says that the model was worse than the simple table in rounds 1 to 3 of 2023 to 2026, "so the forecast says this in `missing`". It does not. `doubts`, `pitwall/nextrace.py` line 727, reads 2014 to 2022 only and writes "was not shown to be better". The report has +0.319 (+0.082 to +0.570) after qualifying and +0.267 (+0.009 to +0.559) on the grid, both worse. The page does not show 2023 to 2026 at all: the API sends it as `later`, and `track` in `web/src/nextrace.ts` line 149 leaves it out. The next race is a round 1.
+
+### Low
+
+- **L1. Impossible values pass.** `weekend.py` lines 181 and 198. A rain chance of 300%, an air temperature of 900 degrees and place -1 were stored. When OpenF1 sends each row twice, practice has 44 rows for 22 cars.
+- **L2. Lock against a wrong start.** `nextrace.lock`, line 936, trusts the start in `state.json`. With the start moved a day, a lock after the planned start was accepted. `score` compares with the official start, so such a lock is not scored. Nothing says so at the time.
+- **L3. Text of the locks.** The page says "a later change would show". The protocol rightly adds that a rewritten file or cut last lines do not show. The page should say it too.
+- **L4. Damaged state.** `nextrace.finished`, line 594, ends with AttributeError when `results` is a list. Other wrong shapes that were tried were handled.
+- **L5. Finishing order as a tie-break.** `nextrace.py` line 150. Cars without a qualifying place are ranked in finishing order. Ordered by name instead, 7 of 13,289 rows changed. The effect on the scores is below what was measured here.
+- **L6. Monaco.** Sources disagree on sprint qualifying. The Formula 1 page fits 16:30 local time, which the file has. Motorsport.com gives 17:00. The file does not say so.
+- **L7. Live at 1440 pixels.** The column "Top ten" is outside the table and needs scrolling. On a phone "Podium" is hidden too.
+
+## Fresh headlines
+
+64 invented headlines were written before `news.py` was opened, for Bahrain 2027. 21 hold a usable fact.
+
+| Right | Wrong | Missed | Precision | Recall |
+|---|---|---|---|---|
+| 17 | 5 | 4 | 0.77 | 0.81 |
+
+They were written to be difficult, so real titles may give a better precision. One label, the "drivers' market", is a play on words. `docs/NEWS.md` reports a precision of 1.00 with 6 and 11 facts. That is too few to rely on. The missed facts were safe misses, for example "demoted five grid places" and a title in which one driver escapes and another is punished.
+
+The headlines under H2 and some under H1 and M1 were written later, after reading the rules. They are not in the table.
+
+## Checked and right
+
+**Forecast before the race**
+- The race model on the grid was written again without any project code: inputs, fit and score. For 109 races of 2014, 2018, 2021, 2024 and 2026 the log loss per race agrees with the report to 0.00015.
+- The six main baselines for both periods agree to four decimals.
+- Sprint and race results change no stage. Results of a session count only after it. Late, undated and unreadable facts are ignored.
+- Win, podium and points add up to 1, 3 and 10, and are in the right order for each driver.
+- A lock at the start and one second later is refused. A changed line is found.
+
+**Weekend and news**
+- Document types, entities, UTF-16, scripts in titles, `javascript:` links, foreign hosts and links with passwords are refused or cleaned. A title with HTML shows as text on the page.
+- Two drivers, questions, doubt, other series, other races, practice and most denials were rejected. Contradicting reports cancel each other.
+- `state.json` is swapped in one step. After each crash of M2 the old one was whole.
+- Season file: all 22 drivers, teams and numbers, all 24 race dates and start times, the ten sprints, and the session times of rounds 1 to 8 agree with the sources, except L6.
+- `newest` refuses a wrong checksum, another host, a missing race, a broken file and a lost result of an older season.
+
+**Live**
+- Australia is a stated exception, so other races were taken. 2025 rounds 3 and 17 and 2026 round 9 equal the stored forecasts in every lap. With faults switched on, 2025 round 24 differs in 2 of 57 laps, by 0.012 at most, and 2026 round 14 in 1 of 56 laps, by 0.005. The server counts these late messages.
+- A foreign origin, another port, a null origin and a foreign host get 403, also on the WebSocket. Another computer cannot start a race. The page number 33 gets 503.
+- Invented secrets in `openf1.json` were in no answer and in no log line.
+- After `kill -9` the old forecasts came back unchanged.
+- Memory stayed between 306 and 325 MB over 12 starts.
+- Every view of a recording says "Recording, not live".
+
+**Pages.** No console error, no sideways scrolling of the page and no control without a name at 390 and 1440 pixels.
+
+## Not checked
+
+- No real provider was asked. OpenF1 live access was not tried, not even against the imitation.
+- The scores of the first three stages were not calculated again, only their baselines before the weekend and after qualifying. Podium, points and retirement scores were not calculated again.
+- No screen reader, no measurement of contrast, only Chromium.
+- Access through a reverse proxy on the same computer. Without a forwarded address everybody would look local there.
+- A whole race at real speed. The full test suite was not run.
+
+`tests/test_audit_v72.py` holds 32 tests of what is right today. The findings have no tests, because those would fail.
