@@ -446,6 +446,7 @@ def test_setup_goes_on_where_it_stopped(desk, monkeypatch, capsys):
     monkeypatch.setattr(launcher, "RAW", desk / "raw")
     monkeypatch.setattr(launcher, "ROOT", desk)
     monkeypatch.setattr(launcher.system, "venv_python", lambda: desk / ".venv" / "python")
+    monkeypatch.setattr(launcher.system, "PYTHONS", (sys.version_info[:2],))  # the container runs a newer Python than setup accepts
     monkeypatch.setattr(launcher, "works", Path.exists)
     monkeypatch.setattr(launcher, "forecasts_current", lambda: True)
     monkeypatch.setattr(launcher, "tables_current", lambda: True)
@@ -540,7 +541,8 @@ def test_backup_and_check_through_the_launcher(home):
     code, text = ends(launch(home, "backup", "restore", str(file)))
     assert code == 0 and "restored" in text and (home / "local" / "store" / "pitwall.duckdb").exists()
     code, text = ends(launch(home, "check"), 200)
-    assert code == 0 and "Python" in text and "GPU" in text and str(home) in text
+    fits = sys.version_info[:2] in system.PYTHONS  # the container runs a newer Python, and there the check has to say so
+    assert code == (0 if fits else 1) and ("does not fit" in text) != fits and "Python" in text and "GPU" in text and str(home) in text
 
 
 # ---------------------------------------------------------------- the command files, read and not run
