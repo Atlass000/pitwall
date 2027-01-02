@@ -8,6 +8,7 @@ import sys
 import time
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -22,6 +23,7 @@ from pitwall.telemetry import client as net
 from pitwall.telemetry import raw as archive
 
 ROOT = Path(__file__).resolve().parent.parent
+TODAY = pd.Timestamp("2026-12-31", tz="UTC").timestamp()  # the day on which the archive of `farm` is collected
 real = pytest.mark.skipif(not (STORE / "pitwall.duckdb").exists() or (STORE / "SYNTHETIC.txt").exists(), reason="needs the private race data")
 
 
@@ -544,6 +546,8 @@ def farm(tmp_path_factory):
     w.dropouts = [(1, 160., 172.), (3, -9999., 30.)]
     w.dead = {(2, "brake")}
     folder, m = tmp_path_factory.mktemp("farm"), pytest.MonkeyPatch()
+    # The plan asks for every season up to today, so a new year would change what the tests of this archive count.
+    m.setattr(plan, "time", SimpleNamespace(time=lambda: TODAY, gmtime=time.gmtime))
     with Provider(w) as p:
         raw, store = place(m, folder, p)
         assert collector.main(["--run"]) == 0 and collector.main(["--telemetry", "--races", "2025/1", "--window", "5"]) == 0
